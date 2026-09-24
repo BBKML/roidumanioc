@@ -37,6 +37,7 @@ class MarketplaceController extends Controller
         // 'id'/'kind' permettent au bouton "Commander" de pointer vers la vraie ressource
         // (annonce ou produit) plutôt que directement vers /login, pour que
         // redirect()->intended() ramène l'invité dessus une fois connecté/inscrit.
+        // 'image' est déjà une URL complète ici — voir la même note dans HomeController::index().
         $offers = $listings->map(fn (MarketplaceListing $l) => [
             'id' => $l->id,
             'kind' => 'listing',
@@ -44,7 +45,7 @@ class MarketplaceController extends Controller
             'title' => $l->title,
             'location' => $l->location,
             'price' => $l->price_label,
-            'image' => $l->image_path,
+            'image' => $l->image_path ? asset($l->image_path) : asset('img/champ-manioc.jpg'),
         ])->concat($products->map(fn (ShopProduct $p) => [
             'id' => $p->id,
             'kind' => 'product',
@@ -52,7 +53,7 @@ class MarketplaceController extends Controller
             'title' => $p->name,
             'location' => 'Le Roi du Manioc',
             'price' => number_format($p->price, 0, ',', ' ').' FCFA',
-            'image' => $p->image_path,
+            'image' => $p->imageUrl() ?? asset('img/champ-manioc.jpg'),
         ]))->values();
 
         return view('marketplace.index', [

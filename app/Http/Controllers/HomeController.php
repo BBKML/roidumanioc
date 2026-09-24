@@ -28,6 +28,10 @@ class HomeController extends Controller
         // 'id'/'kind' permettent au bouton "Commander" de pointer vers la vraie ressource
         // (annonce ou produit) plutôt que directement vers /login, pour que
         // redirect()->intended() ramène l'invité dessus une fois connecté/inscrit.
+        // 'image' est déjà une URL complète ici (asset()/Storage::url() selon le cas — cf.
+        // MarketplaceListing::image_path, toujours une photo statique bundlée, vs.
+        // ShopProduct::imageUrl(), qui peut être un vrai fichier uploadé) : la vue ne doit
+        // plus la faire passer par $img()/asset() une seconde fois.
         $offers = $listings->map(fn (MarketplaceListing $l) => [
             'id' => $l->id,
             'kind' => 'listing',
@@ -35,7 +39,7 @@ class HomeController extends Controller
             'title' => $l->title,
             'location' => $l->location,
             'price' => $l->price_label,
-            'image' => $l->image_path,
+            'image' => $l->image_path ? asset($l->image_path) : asset('img/champ-manioc.jpg'),
             'official' => (bool) $l->is_official,
         ])->concat($products->map(fn (ShopProduct $p) => [
             'id' => $p->id,
@@ -44,7 +48,7 @@ class HomeController extends Controller
             'title' => $p->name,
             'location' => 'Le Roi du Manioc',
             'price' => number_format($p->price, 0, ',', ' ').' FCFA',
-            'image' => $p->image_path,
+            'image' => $p->imageUrl() ?? asset('img/champ-manioc.jpg'),
             'official' => true,
         ]))->take(4)->values();
 

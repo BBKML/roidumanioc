@@ -19,7 +19,7 @@
           <tr class="row" wire:key="product-{{ $product->id }}">
             <td>
               <div class="cell-main">
-                @if ($product->image_path)<img src="{{ \Illuminate\Support\Facades\Storage::url($product->image_path) }}" alt="">@endif
+                @if ($product->image_path)<img src="{{ $product->imageUrl() }}" alt="">@endif
                 {{ $product->name }}
               </div>
             </td>
@@ -66,7 +66,7 @@
         @if ($image)
           <img src="{{ $image->temporaryUrl() }}" alt="">
         @else
-          <img src="{{ $image_path ? \Illuminate\Support\Facades\Storage::url($image_path) : '' }}" alt="" @style(['visibility:hidden' => ! $image_path]) onerror="this.style.visibility='hidden'">
+          <img src="{{ \App\Models\ShopProduct::resolveImageUrl($image_path) }}" alt="" @style(['visibility:hidden' => ! $image_path]) onerror="this.style.visibility='hidden'">
         @endif
         <div class="grow">
           <input type="file" wire:model="image" accept="image/*">

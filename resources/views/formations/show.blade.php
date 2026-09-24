@@ -36,7 +36,7 @@
         <a href="{{ route('formations.index') }}" class="btn ghost" style="margin-left:.6rem">← Toutes les formations</a>
       </div>
       <div class="mission-figure">
-        <img loading="lazy" decoding="async" src="{{ $img($formation->image_path) }}" alt="{{ $formation->title }}">
+        <img loading="lazy" decoding="async" src="{{ $formation->imageUrl() ?? $img(null) }}" alt="{{ $formation->title }}">
       </div>
     </div>
   </div>

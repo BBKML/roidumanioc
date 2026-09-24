@@ -166,7 +166,7 @@
       @foreach ($formations as $formation)
         <a href="{{ route('formations.show', $formation) }}" class="course" style="text-decoration:none;color:inherit">
           <div class="ph">
-            <img loading="lazy" decoding="async" src="{{ $img($formation->image_path) }}" alt="{{ $formation->title }}">
+            <img loading="lazy" decoding="async" src="{{ $formation->imageUrl() ?? $img(null) }}" alt="{{ $formation->title }}">
             <span class="tag{{ $formation->isFree() ? ' free' : '' }}">{{ $formation->isFree() ? __('site.formation.free_tag') : __('site.formation.premium_tag') }}</span>
           </div>
           <div class="cb">
@@ -201,7 +201,7 @@
     <div class="offers reveal">
       @foreach ($offers as $offer)
         <article class="offer">
-          <div class="ph"><img loading="lazy" decoding="async" src="{{ $img($offer['image']) }}" alt="{{ $offer['title'] }}"></div>
+          <div class="ph"><img loading="lazy" decoding="async" src="{{ $offer['image'] }}" alt="{{ $offer['title'] }}"></div>
           <div class="ob">
             <span class="t">{{ $offer['label'] }}</span>
             <h4>{{ $offer['title'] }}</h4>

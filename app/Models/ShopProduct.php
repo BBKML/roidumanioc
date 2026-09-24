@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasResolvableImagePath;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class ShopProduct extends Model
 {
+    use HasResolvableImagePath;
+
     protected $fillable = [
         'name', 'category', 'price', 'stock', 'description', 'image_path', 'is_active', 'position',
     ];

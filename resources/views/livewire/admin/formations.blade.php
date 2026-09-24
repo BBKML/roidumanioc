@@ -19,7 +19,7 @@
           <tr class="row" wire:key="formation-{{ $formation->id }}">
             <td class="card-title">
               <div class="cell-main">
-                @if ($formation->image_path)<img src="{{ \Illuminate\Support\Facades\Storage::url($formation->image_path) }}" alt="">@endif
+                @if ($formation->image_path)<img src="{{ $formation->imageUrl() }}" alt="">@endif
                 {{ $formation->title }}
                 @if ($formation->isFree())<span class="badge-free">Gratuit</span>@else<span class="badge-prem">Premium</span>@endif
               </div>
@@ -60,7 +60,7 @@
         @if ($image)
           <img src="{{ $image->temporaryUrl() }}" alt="">
         @else
-          <img src="{{ $image_path ? \Illuminate\Support\Facades\Storage::url($image_path) : '' }}" alt="" @style(['visibility:hidden' => ! $image_path]) onerror="this.style.visibility='hidden'">
+          <img src="{{ \App\Models\Formation::resolveImageUrl($image_path) }}" alt="" @style(['visibility:hidden' => ! $image_path]) onerror="this.style.visibility='hidden'">
         @endif
         <div class="grow">
           <input type="file" wire:model="image" accept="image/*">

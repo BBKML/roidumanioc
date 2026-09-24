@@ -11,7 +11,7 @@
     @forelse ($formations as $f)
       <div class="mkt-card" style="padding:0;overflow:hidden" wire:key="cat-{{ $f->id }}">
         @if ($f->image_path)
-          <img src="{{ asset($f->image_path) }}" alt="" style="width:100%;height:130px;object-fit:cover;object-position:center 20%">
+          <img src="{{ $f->imageUrl() }}" alt="" style="width:100%;height:130px;object-fit:cover;object-position:center 20%">
         @endif
         <div style="padding:1rem">
           <div style="display:flex;gap:.4rem;margin-bottom:.5rem;flex-wrap:wrap">

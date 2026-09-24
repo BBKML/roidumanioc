@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EnrollmentStatus;
 use App\Enums\FormationAccess;
 use App\Enums\FormationStatus;
+use App\Models\Concerns\HasResolvableImagePath;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 
 class Formation extends Model
 {
-    use SoftDeletes;
+    use HasResolvableImagePath, SoftDeletes;
 
     protected $fillable = [
         'title', 'slug', 'category', 'description',

@@ -46,7 +46,7 @@
         <div class="offers reveal">
           @foreach ($offers as $offer)
             <article class="offer">
-              <div class="ph"><img loading="lazy" decoding="async" src="{{ $img($offer['image']) }}" alt="{{ $offer['title'] }}"></div>
+              <div class="ph"><img loading="lazy" decoding="async" src="{{ $offer['image'] }}" alt="{{ $offer['title'] }}"></div>
               <div class="ob">
                 <span class="t">{{ $offer['label'] }}</span>
                 <h4>{{ $offer['title'] }}</h4>
