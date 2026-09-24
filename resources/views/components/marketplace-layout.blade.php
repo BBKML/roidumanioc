@@ -30,6 +30,17 @@
 @livewireStyles
 </head>
 <body style="margin:0">
+{{--
+    F06 (audit Stitch) : header/footer étaient frères de {{ $slot }}, sans ancêtre `.mkt` —
+    leurs var(--mkt-*) (déclarées uniquement sous le sélecteur `.mkt{}` de marketplace.css,
+    jamais sur :root) ne résolvaient donc à rien. On les enveloppe avec le slot dans un
+    conteneur `.mkt` NU (ni `.mkt-page` ni `.mkt-embedded`) : chaque vue met déjà son propre
+    `<div class="mkt mkt-page">` autour de SON contenu (padding-top:112px pour dégager le
+    header fixe) — ajouter `.mkt-page` ici aussi doublerait ce padding. Le `.mkt` nu ne fait
+    que fournir les variables/fond/police de base au header et au footer, qui n'en avaient
+    aucune ailleurs.
+--}}
+<div class="mkt">
 
 <header class="mkt-header">
   <div class="mkt-header-utility">
@@ -112,6 +123,8 @@
     </div>
   </div>
 </footer>
+
+</div>
 
 @livewireScripts
 </body>
