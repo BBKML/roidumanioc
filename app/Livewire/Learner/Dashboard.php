@@ -158,6 +158,8 @@ class Dashboard extends Component
                 'buyerNeedsOpenCount' => $profile->buyerNeeds()->where('status', BuyerNeedStatus::Ouvert)->count(),
                 'buyerNeedsTotalCount' => $profile->buyerNeeds()->count(),
                 'buyerRequestsReceivedCount' => $profile->connectionRequests()->count(),
+                'buyerRequestsPendingCount' => $profile->connectionRequests()
+                    ->where('status', ConnectionRequestStatus::EnAttente)->count(),
                 'buyerCollaborationsOngoing' => $collaborations
                     ->whereNotIn('status', [CollaborationStatus::Terminee, CollaborationStatus::Annulee, CollaborationStatus::Litige])
                     ->count(),

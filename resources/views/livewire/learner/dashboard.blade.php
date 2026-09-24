@@ -53,7 +53,7 @@
         <div class="mkt-card pad-lg" wire:key="enr-{{ $enrollment->id }}">
           <div style="display:flex;gap:1rem">
             @if ($f->image_path)
-              <img src="{{ asset($f->image_path) }}" alt="" style="width:96px;height:72px;border-radius:10px;object-fit:cover;object-position:center 20%;flex:none">
+              <img src="{{ $f->imageUrl() }}" alt="" style="width:96px;height:72px;border-radius:10px;object-fit:cover;object-position:center 20%;flex:none">
             @endif
             <div style="min-width:0">
               <h3 style="font-size:1.05rem">{{ $f->title }}</h3>
@@ -179,6 +179,7 @@
         <div class="mkt-kpi">
           <div class="mkt-kpi-top"><span class="mkt-kpi-label">Demandes reçues</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15 15 9"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg></span></div>
           <div class="mkt-kpi-value">{{ $buyerRequestsReceivedCount }}</div>
+          <div class="mkt-kpi-hint {{ $buyerRequestsPendingCount ? '' : 'flat' }}">{{ $buyerRequestsPendingCount }} en attente</div>
         </div>
         <div class="mkt-kpi">
           <div class="mkt-kpi-top"><span class="mkt-kpi-label">Collaborations</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c8 0 16-8 16-16-8 0-16 8-16 16z"/><path d="M4 20c2-6 6-10 12-12"/></svg></span></div>
