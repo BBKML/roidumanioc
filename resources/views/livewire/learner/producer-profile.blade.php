@@ -19,10 +19,17 @@
   <form wire:submit="save" class="mkt-card pad-lg" style="max-width:640px">
     <div class="mkt-card-head"><h3>Profil producteur</h3></div>
 
-    <div class="field">
-      <label>Nom de l'exploitation / de l'activité</label>
-      <input type="text" wire:model="business_name">
-      @error('business_name') <span class="inline-err">{{ $message }}</span> @enderror
+    <div class="field-row">
+      <div class="field">
+        <label>Nom de l'exploitation / de l'activité</label>
+        <input type="text" wire:model="business_name">
+        @error('business_name') <span class="inline-err">{{ $message }}</span> @enderror
+      </div>
+      <div class="field">
+        <label>Numéro RCCM <span class="muted">(facultatif)</span></label>
+        <input type="text" wire:model="rccm_number" placeholder="Ex. CI-KGO-2018-B-1429">
+        @error('rccm_number') <span class="inline-err">{{ $message }}</span> @enderror
+      </div>
     </div>
 
     <div class="field-row">
@@ -74,6 +81,48 @@
       @error('logo') <span class="inline-err">{{ $message }}</span> @enderror
     </div>
 
+    <div class="field">
+      <label>Photo de couverture <span class="muted">(facultatif — bannière de la fiche publique)</span></label>
+      @if ($cover_image)
+        <img src="{{ $cover_image->temporaryUrl() }}" alt="" style="max-width:280px;border-radius:10px;margin-bottom:.5rem">
+      @elseif ($cover_image_path)
+        <img src="{{ \Illuminate\Support\Facades\Storage::url($cover_image_path) }}" alt="" style="max-width:280px;border-radius:10px;margin-bottom:.5rem">
+      @endif
+      <input type="file" wire:model="cover_image" accept="image/*">
+      <div wire:loading wire:target="cover_image" class="muted" style="font-size:.78rem;margin-top:.3rem">Téléversement…</div>
+      @error('cover_image') <span class="inline-err">{{ $message }}</span> @enderror
+    </div>
+
+    <div class="field">
+      <label>Faits mis en avant <span class="muted">(facultatif — jusqu'à {{ \App\Livewire\Learner\ProducerProfile::MAX_SHOWCASE_FACTS }}, affichés en chiffres clés sur la fiche publique)</span></label>
+      @error('showcase') <span class="inline-err">{{ $message }}</span> @enderror
+
+      @if (count($showcase))
+        <div style="display:flex;flex-direction:column;gap:.5rem;margin-bottom:.6rem">
+          @foreach ($showcase as $i => $fact)
+            <div class="field-row" wire:key="fact-{{ $i }}" style="align-items:flex-start">
+              <div class="field">
+                <label class="muted" style="font-size:.76rem">Valeur</label>
+                <input type="text" wire:model="showcase.{{ $i }}.value" placeholder="Ex. 850 Ha">
+                @error("showcase.{$i}.value") <span class="inline-err">{{ $message }}</span> @enderror
+              </div>
+              <div class="field">
+                <label class="muted" style="font-size:.76rem">Libellé</label>
+                <input type="text" wire:model="showcase.{{ $i }}.label" placeholder="Ex. Superficie certifiée">
+                @error("showcase.{$i}.label") <span class="inline-err">{{ $message }}</span> @enderror
+              </div>
+              <button type="button" wire:click="removeShowcaseFact({{ $i }})" data-confirm="Retirer ce fait ?"
+                      class="iact danger" style="margin-top:1.6rem">&times;</button>
+            </div>
+          @endforeach
+        </div>
+      @endif
+
+      @if (count($showcase) < \App\Livewire\Learner\ProducerProfile::MAX_SHOWCASE_FACTS)
+        <button type="button" class="mkt-btn secondary sm" wire:click="addShowcaseFact">+ Ajouter un fait</button>
+      @endif
+    </div>
+
     @unless ($exists)
       <div class="field">
         <label class="switch-row" style="margin:0;font-size:.84rem">
@@ -85,7 +134,7 @@
       </div>
     @endunless
 
-    <button type="submit" class="mkt-btn" wire:loading.attr="disabled" wire:target="save,logo">
+    <button type="submit" class="mkt-btn" wire:loading.attr="disabled" wire:target="save,logo,cover_image">
       {{ $exists ? 'Enregistrer' : 'Devenir producteur' }}
     </button>
   </form>

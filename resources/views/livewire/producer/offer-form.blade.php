@@ -54,6 +54,19 @@
 
     <div class="field-row">
       <div class="field">
+        <label>Grade qualité <span class="muted">(facultatif)</span></label>
+        <input type="text" wire:model="quality_grade" placeholder="Ex. Grade A Export">
+        @error('quality_grade') <span class="inline-err">{{ $message }}</span> @enderror
+      </div>
+      <div class="field">
+        <label>Quantité minimale de commande <span class="muted">(facultatif, MOQ)</span></label>
+        <input type="number" step="0.01" min="0.01" wire:model="min_order_quantity">
+        @error('min_order_quantity') <span class="inline-err">{{ $message }}</span> @enderror
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
         <label>Disponible à partir du <span class="muted">(facultatif)</span></label>
         <input type="date" wire:model="available_from">
         @error('available_from') <span class="inline-err">{{ $message }}</span> @enderror
@@ -77,6 +90,36 @@
       <label>Description <span class="muted">(facultatif)</span></label>
       <textarea wire:model="description" rows="4"></textarea>
       @error('description') <span class="inline-err">{{ $message }}</span> @enderror
+    </div>
+
+    <div class="field">
+      <label>Grille tarifaire dégressive <span class="muted">(facultatif — jusqu'à {{ \App\Livewire\Producer\OfferForm::MAX_PRICE_TIERS }} paliers)</span></label>
+      @error('priceTiers') <span class="inline-err">{{ $message }}</span> @enderror
+
+      @if (count($priceTiers))
+        <div style="display:flex;flex-direction:column;gap:.5rem;margin-bottom:.6rem">
+          @foreach ($priceTiers as $i => $tier)
+            <div class="field-row" wire:key="tier-{{ $i }}" style="align-items:flex-start">
+              <div class="field">
+                <label class="muted" style="font-size:.76rem">À partir de ({{ $unit }})</label>
+                <input type="number" step="0.01" min="0.01" wire:model="priceTiers.{{ $i }}.min_quantity">
+                @error("priceTiers.{$i}.min_quantity") <span class="inline-err">{{ $message }}</span> @enderror
+              </div>
+              <div class="field">
+                <label class="muted" style="font-size:.76rem">Prix (FCFA)</label>
+                <input type="number" min="1" wire:model="priceTiers.{{ $i }}.price">
+                @error("priceTiers.{$i}.price") <span class="inline-err">{{ $message }}</span> @enderror
+              </div>
+              <button type="button" wire:click="removePriceTier({{ $i }})" data-confirm="Retirer ce palier ?"
+                      class="iact danger" style="margin-top:1.6rem">&times;</button>
+            </div>
+          @endforeach
+        </div>
+      @endif
+
+      @if (count($priceTiers) < \App\Livewire\Producer\OfferForm::MAX_PRICE_TIERS)
+        <button type="button" class="mkt-btn secondary sm" wire:click="addPriceTier">+ Ajouter un palier</button>
+      @endif
     </div>
 
     <div class="field">

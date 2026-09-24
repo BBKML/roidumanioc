@@ -7,6 +7,7 @@ use App\Enums\CropUnit;
 use App\Models\CropOffer;
 use App\Models\CropOfferPhoto;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -23,17 +24,28 @@ class OfferForm extends Component
 
     const MAX_PHOTOS = 5;
 
+    // F15 (audit Stitch) : grille tarifaire dégressive — même borne que MAX_PHOTOS,
+    // aucun écran n'a de raison d'en afficher davantage (fiche produit publique en grille).
+    const MAX_PRICE_TIERS = 10;
+
     public ?CropOffer $offer = null;
 
     public string $product_name = '';
 
     public ?string $variety = null;
 
+    public ?string $quality_grade = null;
+
     public ?string $quantity = null;
+
+    public ?string $min_order_quantity = null;
 
     public string $unit = 'kg';
 
     public ?int $price_indicative = null;
+
+    /** @var array<int, array{min_quantity: string, price: string}> */
+    public array $priceTiers = [];
 
     public string $location = '';
 
@@ -56,7 +68,9 @@ class OfferForm extends Component
             $this->offer = $offer;
             $this->product_name = $offer->product_name;
             $this->variety = $offer->variety;
+            $this->quality_grade = $offer->quality_grade;
             $this->quantity = (string) $offer->quantity;
+            $this->min_order_quantity = $offer->min_order_quantity !== null ? (string) $offer->min_order_quantity : null;
             $this->unit = $offer->unit->value;
             $this->price_indicative = $offer->price_indicative;
             $this->location = $offer->location;
@@ -64,6 +78,10 @@ class OfferForm extends Component
             $this->available_from = $offer->available_from?->format('Y-m-d');
             $this->description = $offer->description;
             $this->status = $offer->status->value;
+            $this->priceTiers = $offer->priceTiers->map(fn ($tier) => [
+                'min_quantity' => (string) $tier->min_quantity,
+                'price' => (string) $tier->price,
+            ])->all();
         } else {
             $this->location = Auth::user()->producerProfile->zone;
         }
@@ -79,7 +97,9 @@ class OfferForm extends Component
         return [
             'product_name' => ['required', 'string', 'max:150'],
             'variety' => ['nullable', 'string', 'max:100'],
+            'quality_grade' => ['nullable', 'string', 'max:100'],
             'quantity' => ['required', 'numeric', 'min:0.01', 'max:99999999.99'],
+            'min_order_quantity' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99'],
             'unit' => ['required', Rule::enum(CropUnit::class)],
             'price_indicative' => ['nullable', 'integer', 'min:1'],
             'location' => ['required', 'string', 'max:150'],
@@ -93,7 +113,37 @@ class OfferForm extends Component
                 }
             }],
             'newPhotos.*' => ['image', 'max:4096'],
+            'priceTiers' => ['array', 'max:'.self::MAX_PRICE_TIERS, function ($attribute, $value, $fail) {
+                $quantities = collect($value)->pluck('min_quantity')->filter(fn ($q) => $q !== null && $q !== '')->map(fn ($q) => (float) $q);
+
+                if ($quantities->count() !== $quantities->unique()->count()) {
+                    $fail('Deux paliers ne peuvent pas avoir la même quantité minimale.');
+
+                    return;
+                }
+
+                if ($quantities->values()->all() !== $quantities->sort()->values()->all()) {
+                    $fail('Les paliers doivent être triés par quantité minimale croissante.');
+                }
+            }],
+            'priceTiers.*.min_quantity' => ['required', 'numeric', 'min:0.01', 'max:99999999.99'],
+            'priceTiers.*.price' => ['required', 'integer', 'min:1'],
         ];
+    }
+
+    public function addPriceTier(): void
+    {
+        if (count($this->priceTiers) >= self::MAX_PRICE_TIERS) {
+            return;
+        }
+
+        $this->priceTiers[] = ['min_quantity' => '', 'price' => ''];
+    }
+
+    public function removePriceTier(int $index): void
+    {
+        unset($this->priceTiers[$index]);
+        $this->priceTiers = array_values($this->priceTiers);
     }
 
     public function removeExistingPhoto(CropOfferPhoto $photo): void
@@ -127,10 +177,24 @@ class OfferForm extends Component
 
         $data = $this->validate();
         unset($data['newPhotos']);
+        $tiersData = $data['priceTiers'];
+        unset($data['priceTiers']);
 
         $isNew = ! $this->offer;
         $offer = $this->offer ?? new CropOffer(['producer_profile_id' => $producerProfile->id]);
-        $offer->fill($data)->save();
+
+        DB::transaction(function () use ($offer, $data, $tiersData) {
+            $offer->fill($data)->save();
+
+            $offer->priceTiers()->delete();
+            foreach (array_values($tiersData) as $position => $tier) {
+                $offer->priceTiers()->create([
+                    'min_quantity' => $tier['min_quantity'],
+                    'price' => $tier['price'],
+                    'position' => $position,
+                ]);
+            }
+        });
 
         $nextPosition = (int) $offer->photos()->max('position');
         foreach ($this->newPhotos as $photo) {

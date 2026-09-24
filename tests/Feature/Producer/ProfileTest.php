@@ -243,4 +243,76 @@ class ProfileTest extends TestCase
 
         $this->assertNotSame('Une de trop', ProducerProfileModel::where('user_id', $user->id)->firstOrFail()->business_name);
     }
+
+    /**
+     * F15 (audit Stitch) : rccm_number/cover_image_path/showcase existaient en base et
+     * s'affichaient publiquement (Public\ProducerShow) sans aucun formulaire pour les
+     * renseigner — comblé ici.
+     */
+    public function test_learner_sets_rccm_cover_image_and_showcase_facts(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)->test(ProducerProfile::class)
+            ->set('business_name', 'Ferme Bakayoko & Frères')
+            ->set('zone', 'Korhogo')
+            ->set('activity_type', 'recolte')
+            ->set('rccm_number', 'CI-KGO-2018-B-1429')
+            ->set('cover_image', UploadedFile::fake()->image('cover.jpg'))
+            ->set('acceptedTerms', true)
+            ->call('addShowcaseFact')
+            ->set('showcase.0.label', 'Superficie certifiée')
+            ->set('showcase.0.value', '850 Ha')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $profile = ProducerProfileModel::where('user_id', $user->id)->firstOrFail();
+        $this->assertSame('CI-KGO-2018-B-1429', $profile->rccm_number);
+        $this->assertNotNull($profile->cover_image_path);
+        Storage::disk('public')->assertExists($profile->cover_image_path);
+        $this->assertSame([['label' => 'Superficie certifiée', 'value' => '850 Ha']], $profile->showcase);
+    }
+
+    public function test_showcase_facts_require_both_label_and_value(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)->test(ProducerProfile::class)
+            ->set('business_name', 'Ferme Kouassi')
+            ->set('zone', 'Daloa')
+            ->set('activity_type', 'recolte')
+            ->set('acceptedTerms', true)
+            ->call('addShowcaseFact')
+            ->set('showcase.0.label', 'Superficie certifiée')
+            ->call('save')
+            ->assertHasErrors(['showcase.0.value']);
+
+        $this->assertSame(0, ProducerProfileModel::count());
+    }
+
+    public function test_replacing_the_cover_image_deletes_the_previous_one(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)->test(ProducerProfile::class)
+            ->set('business_name', 'Ferme Kouassi')
+            ->set('zone', 'Daloa')
+            ->set('activity_type', 'recolte')
+            ->set('cover_image', UploadedFile::fake()->image('a.jpg'))
+            ->set('acceptedTerms', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $firstPath = ProducerProfileModel::where('user_id', $user->id)->firstOrFail()->cover_image_path;
+
+        Livewire::actingAs($user->fresh())->test(ProducerProfile::class)
+            ->set('cover_image', UploadedFile::fake()->image('b.jpg'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Storage::disk('public')->assertMissing($firstPath);
+        Storage::disk('public')->assertExists(ProducerProfileModel::where('user_id', $user->id)->firstOrFail()->cover_image_path);
+    }
 }
