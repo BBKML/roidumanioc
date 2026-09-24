@@ -121,8 +121,17 @@ class Dashboard extends Component
                 'producerProfile' => $profile,
                 'producerOffersPublishedCount' => $profile->cropOffers()->where('status', CropOfferStatus::Publiee)->count(),
                 'producerOffersTotalCount' => $profile->cropOffers()->count(),
-                'producerRequestsReceivedCount' => $profile->connectionRequests()->count(),
+                // "Reçues" = l'autre partie (l'acheteur) est à l'origine de la demande —
+                // pas connection_requests()->count() brut, qui mélangeait aussi celles que
+                // CE producteur a lui-même envoyées en répondant à un besoin (audit UX,
+                // signalé en usage réel : un producteur n'ayant jamais rien reçu affichait
+                // quand même un nombre > 0 ici). requester_user_id distingue les deux sans
+                // ambiguïté (l'auto-mise-en-relation est bloquée à la création, donc il ne
+                // peut jamais s'agir de ce même profil des deux côtés).
+                'producerRequestsReceivedCount' => $profile->connectionRequests()
+                    ->where('requester_user_id', '!=', $user->id)->count(),
                 'producerRequestsPendingCount' => $profile->connectionRequests()
+                    ->where('requester_user_id', '!=', $user->id)
                     ->where('status', ConnectionRequestStatus::EnAttente)->count(),
                 'producerCollaborationsOngoing' => $collaborations
                     ->whereNotIn('status', [CollaborationStatus::Terminee, CollaborationStatus::Annulee, CollaborationStatus::Litige])
@@ -157,8 +166,13 @@ class Dashboard extends Component
                 'buyerProfile' => $profile,
                 'buyerNeedsOpenCount' => $profile->buyerNeeds()->where('status', BuyerNeedStatus::Ouvert)->count(),
                 'buyerNeedsTotalCount' => $profile->buyerNeeds()->count(),
-                'buyerRequestsReceivedCount' => $profile->connectionRequests()->count(),
+                // Même correction que côté producteur ci-dessus : "reçues" = l'autre partie
+                // (le producteur) est à l'origine, pas un compte brut des demandes envoyées
+                // ET reçues confondues.
+                'buyerRequestsReceivedCount' => $profile->connectionRequests()
+                    ->where('requester_user_id', '!=', $user->id)->count(),
                 'buyerRequestsPendingCount' => $profile->connectionRequests()
+                    ->where('requester_user_id', '!=', $user->id)
                     ->where('status', ConnectionRequestStatus::EnAttente)->count(),
                 'buyerCollaborationsOngoing' => $collaborations
                     ->whereNotIn('status', [CollaborationStatus::Terminee, CollaborationStatus::Annulee, CollaborationStatus::Litige])

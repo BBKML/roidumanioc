@@ -86,6 +86,40 @@ class DashboardTest extends TestCase
     }
 
     /**
+     * Audit UX (signalé en usage réel) : "Demandes reçues" comptait connectionRequests()
+     * brut, sans distinguer qui est à l'origine — un producteur qui répond lui-même à un
+     * besoin (donc l'auteur de SA PROPRE demande) la voyait quand même comptée comme
+     * "reçue". requester_user_id doit désormais exclure ce cas, et ne garder que les
+     * demandes réellement initiées par l'acheteur.
+     */
+    public function test_producer_requests_received_only_counts_requests_the_producer_did_not_initiate(): void
+    {
+        $user = $this->makeProducer();
+        $offer = CropOffer::create([
+            'producer_profile_id' => $user->producerProfile->id,
+            'product_name' => 'Manioc frais', 'quantity' => 10, 'unit' => 'kg',
+            'location' => 'Daloa', 'status' => 'publiee', 'is_available' => true,
+        ]);
+
+        $buyer = User::factory()->create();
+        $buyerProfile = BuyerProfile::create(['user_id' => $buyer->id, 'buyer_type' => 'transformateur', 'zone' => 'Abidjan']);
+        $need = BuyerNeed::create([
+            'buyer_profile_id' => $buyerProfile->id, 'product_wanted' => 'Farine de manioc',
+            'quantity' => 5, 'unit' => 'tonne', 'location' => 'Abidjan', 'frequency' => 'ponctuel', 'status' => 'ouvert',
+        ]);
+
+        // Le producteur répond lui-même à un besoin publié : il est l'auteur de CETTE demande.
+        app(CreateConnectionRequest::class)->handle($user, 'producteur', $need);
+        // L'acheteur contacte l'offre du producteur : c'est LUI l'auteur, une vraie demande reçue.
+        app(CreateConnectionRequest::class)->handle($buyer, 'acheteur', $offer);
+
+        $this->assertSame(2, $user->producerProfile->connectionRequests()->count());
+
+        $component = Livewire::actingAs($user)->test(Dashboard::class);
+        $this->assertSame(1, $component->viewData('producerRequestsReceivedCount'));
+    }
+
+    /**
      * Sans cette liste, il fallait quitter le tableau de bord et aller sur « Mes demandes »
      * pour retrouver ce qui est en cours (audit UX). Vérifie l'affichage ET l'exclusion
      * d'une demande devenue terminale (refusée).
@@ -165,6 +199,41 @@ class DashboardTest extends TestCase
         $this->assertSame(1, $user->buyerProfile->buyerNeeds()->where('status', 'ouvert')->count());
         $this->assertSame(1, $user->buyerProfile->connectionRequests()->count());
         $this->assertSame(1, $user->favoriteProducers()->count());
+    }
+
+    /**
+     * Même correctif que côté producteur : un acheteur qui contacte lui-même une offre
+     * (donc l'auteur de SA PROPRE demande) ne doit pas la voir comptée comme "reçue" —
+     * signalé en usage réel (un compte n'ayant jamais rien reçu affichait "3 demandes
+     * reçues" alors qu'il avait lui-même envoyé les 3).
+     */
+    public function test_buyer_requests_received_only_counts_requests_the_buyer_did_not_initiate(): void
+    {
+        $user = $this->makeBuyer();
+        BuyerNeed::create([
+            'buyer_profile_id' => $user->buyerProfile->id, 'product_wanted' => 'Manioc frais',
+            'quantity' => 10, 'unit' => 'tonne', 'location' => 'Yamoussoukro', 'frequency' => 'ponctuel', 'status' => 'ouvert',
+        ]);
+
+        $producer = User::factory()->create();
+        $producerProfile = ProducerProfile::create([
+            'user_id' => $producer->id, 'business_name' => 'Ferme du Nord', 'zone' => 'Korhogo', 'activity_type' => 'recolte',
+        ]);
+        $offer = CropOffer::create([
+            'producer_profile_id' => $producerProfile->id, 'product_name' => 'Manioc frais',
+            'quantity' => 10, 'unit' => 'kg', 'location' => 'Korhogo', 'status' => 'publiee', 'is_available' => true,
+        ]);
+        $need = $user->buyerProfile->buyerNeeds()->first();
+
+        // L'acheteur contacte lui-même l'offre du producteur : il est l'auteur de CETTE demande.
+        app(CreateConnectionRequest::class)->handle($user, 'acheteur', $offer);
+        // Le producteur répond au besoin de l'acheteur : c'est LUI l'auteur, une vraie demande reçue.
+        app(CreateConnectionRequest::class)->handle($producer, 'producteur', $need);
+
+        $this->assertSame(2, $user->buyerProfile->connectionRequests()->count());
+
+        $component = Livewire::actingAs($user)->test(Dashboard::class);
+        $this->assertSame(1, $component->viewData('buyerRequestsReceivedCount'));
     }
 
     /** Le cœur du correctif : un compte cumulant les deux espaces voit TOUT sur une seule page. */
