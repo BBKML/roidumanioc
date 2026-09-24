@@ -17,6 +17,11 @@
   --ink-soft:#475569;
   --sand:#e2e8f0;
   --sand-2:#eef2f1;
+  /* F17 (audit Stitch) : vitrine.css n'avait aucun token danger/erreur — .fav-btn.is-fav
+     était le seul rouge du fichier, codé en dur. Même valeur que --danger d'admin.css et
+     --mkt-danger de marketplace.css, pour un même "favori" cohérent sur les deux mondes
+     qu'un visiteur traverse (/producteurs public vs. fiche .mkt). */
+  --danger:#b91c1c;
   --shadow:24px 40px 80px -32px rgba(10,38,12,.45);
   --maxw:1180px;
   --pad:clamp(1.25rem,5vw,3.25rem);
@@ -488,7 +493,7 @@ p{margin:0;}
 .fav-btn svg{width:18px;height:18px;}
 .fav-btn:hover{transform:scale(1.08);}
 .fav-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
-.fav-btn.is-fav{color:#c0392b;background:#fff;}
+.fav-btn.is-fav{color:var(--danger);background:#fff;}
 .offer .ob{padding:1rem 1.1rem 1.2rem;display:flex;flex-direction:column;flex:1;}
 .offer .t{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);}
 .offer h4{font-family:"Plus Jakarta Sans",sans-serif;font-size:1.02rem;font-weight:600;margin:.3rem 0 .15rem;}
