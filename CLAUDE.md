@@ -1479,6 +1479,20 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
   incohérence oubliée : la vitrine et le monde B2B/back-office ne coexistent jamais sur
   le même écran (sauf `home.blade.php`, déjà traité par F04 en séparant les deux
   sections plutôt qu'en unifiant leurs boutons).
+- **F11 (décision : option « modal seul, en CSS »)** : `<x-adm.modal>` a été harmonisé
+  avec le langage `.mkt` — son rayon (16px) était déjà identique à `--mkt-r-xl`,
+  seule son ombre (désormais aussi plate que `--mkt-shadow-md`) et son pied (fond
+  `var(--cream)` retiré, `.mkt-card` ne teinte jamais une sous-zone) ont changé. CSS
+  uniquement : structure HTML, attributs ARIA et JS (`bindModalA11y`, Phase 7)
+  inchangés. `#confirmDialog` partage `.modal`/`.modal-foot` avec `<x-adm.modal>` mais
+  est explicitement exclu (même motif que F07) et garde son ombre/pied d'avant F11. **La
+  barre latérale admin (`admin/nav.blade.php`) et la cloche de notifications restent en
+  l'état** — choix assumé, pas un oubli : ce sont les deux seuls éléments de chrome
+  présents sur littéralement chaque écran admin/apprenant, un changement visuel là
+  aurait le plus grand rayon d'impact de toute la refonte pour le bénéfice le plus
+  faible (couleur déjà unifiée, seule la forme diffère), et la cloche vient de recevoir
+  tout le travail d'accessibilité de la Phase 7 (F13) qu'un remaniement visuel risquerait
+  de fragiliser sans nécessité.
 - **Typographie : Plus Jakarta Sans partout**, y compris le corps de `vitrine.css` — corrige
   la mention « Fraunces/Manrope inchangés » de la section Vitrine ci-dessus, exacte à
   l'époque de la Phase « Mise à niveau design », obsolète depuis cette refonte.
@@ -1540,7 +1554,7 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
 | F08 | `admin.css` `.stat`/`.k`/`.v`/`.d`/`.card.stat-card` orphelines (`<x-adm.stat>` émet du `.mkt-kpi*`) | Corrigé — supprimées, composant documenté (non renommé) |
 | F09 | `vendor/pagination/marketplace.blade.php` : `<a href>` + `wire:click` sans `.prevent` | Corrigé → `wire:click.prevent` |
 | F10 | `marketplace.js` : tiroir de filtres mobile ciblant des ids absents du DOM | Corrigé — implémenté sur `/produits` et `/producteurs` |
-| F11 | Sidebar admin / `<x-adm.modal>` / cloche restés en forme `admin.css` dans des pages `.mkt-embedded` | **Décision en attente** |
+| F11 | Sidebar admin / `<x-adm.modal>` / cloche restés en forme `admin.css` dans des pages `.mkt-embedded` | Corrigé pour `<x-adm.modal>` (ombre/pied alignés sur `.mkt`, CSS seul) ; sidebar et cloche laissées en l'état (décision : choix assumé) |
 | F12 | `<x-adm.modal>` sans rôle/aria/Échap/piège de focus | Corrigé — `role="dialog"`/`aria-modal`/`aria-labelledby` + gestion client dans `admin.js` (`bindModalA11y`) |
 | F13 | Cloche de notifications sans `aria-haspopup`/`aria-expanded`/Échap | Corrigé (Alpine) |
 | F14 | Menu mobile vitrine sans `aria-hidden`/Échap/retour de focus | Corrigé |

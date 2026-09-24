@@ -243,14 +243,20 @@ button.adm-page:hover{background:var(--cream);border-color:var(--ink-soft);}
 /* ---------- modal ---------- */
 .modal-back{position:fixed;inset:0;background:rgba(14,25,18,.5);display:none;align-items:flex-start;justify-content:center;padding:5vh 1rem;z-index:60;overflow-y:auto;}
 .modal-back.open{display:flex;}
-.modal{background:var(--paper);border-radius:16px;width:100%;max-width:520px;box-shadow:var(--shadow);border:1px solid var(--sand);}
+/* F11 (audit Stitch, décision) : <x-adm.modal> harmonisé avec le langage `.mkt` — rayon
+   déjà identique à `--mkt-r-xl` (16px), seule l'ombre change (plus plate, comme
+   `--mkt-shadow-md` de marketplace.css) et le pied perd son fond teinté (`.mkt-card` ne
+   colore jamais une sous-zone, une seule surface plate + bordure/ombre pour l'élévation).
+   CSS uniquement — structure HTML, attributs ARIA et JS (Phase 7, bindModalA11y)
+   inchangés. #confirmDialog est exclu ci-dessous (règle : ne jamais changer sa forme). */
+.modal{background:var(--paper);border-radius:16px;width:100%;max-width:520px;box-shadow:0 4px 12px -4px rgba(15,23,42,.10),0 2px 4px -2px rgba(15,23,42,.06);border:1px solid var(--sand);}
 .modal.modal-wide{max-width:1180px;}
 .modal-head{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1.3rem;border-bottom:1px solid var(--sand);}
 .modal-head h3{font-size:1.1rem;}
 .modal-head button{background:none;border:none;font-size:1.2rem;color:var(--ink-soft);line-height:1;width:40px;height:40px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;}
 .modal-head button:hover{background:var(--cream);color:var(--ink);}
 .modal-body{padding:1.3rem;}
-.modal-foot{display:flex;justify-content:flex-end;gap:.6rem;padding:1rem 1.3rem;border-top:1px solid var(--sand);background:var(--cream);border-radius:0 0 16px 16px;}
+.modal-foot{display:flex;justify-content:flex-end;gap:.6rem;padding:1rem 1.3rem;border-top:1px solid var(--sand);border-radius:0 0 16px 16px;}
 
 /* ---------- constructeur de formulaire d'inscription (façon Google Forms) ---------- */
 .rfb{display:flex;flex-direction:column;gap:1.2rem;}
@@ -519,10 +525,12 @@ ul.reset{margin:0;padding:0;list-style:none;}
 .confirm-dialog{z-index:90;align-items:center;}
 .confirm-dialog .modal{animation:confirm-in .14s ease-out;}
 @keyframes confirm-in{from{opacity:0;transform:translateY(6px) scale(.98);}to{opacity:1;transform:none;}}
-/* F07 (audit Stitch) : la forme de confirm-dialog ne doit pas bouger (règle explicite,
-   voir plus haut) — restaure ici exactement les valeurs pré-F07 de .btn pour ses deux
-   boutons, alors que .btn lui-même a changé de forme partout ailleurs. */
+/* F07/F11 (audit Stitch) : la forme de confirm-dialog ne doit pas bouger (règle
+   explicite) — restaure ici exactement les valeurs d'avant ces deux décisions, alors que
+   .btn et .modal/.modal-foot ont changé de forme partout ailleurs. */
 .confirm-dialog .btn{font-weight:700;font-size:.8rem;padding:.55rem .95rem;border-radius:9px;}
+.confirm-dialog .modal{box-shadow:var(--shadow);}
+.confirm-dialog .modal-foot{background:var(--cream);}
 .btn.is-danger{background:var(--danger);border-color:var(--danger);color:#fff;}
 .btn.is-danger:hover{filter:brightness(1.05);background:var(--danger);}
 
