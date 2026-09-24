@@ -141,6 +141,12 @@ return [
             ['relation_text', 'textarea', 'Texte « mise en relation directe »'],
             ['button_producer', 'text', 'Texte du bouton « Devenir producteur »'],
             ['button_buyer', 'text', 'Texte du bouton « Devenir acheteur »'],
+            // F04 (audit Stitch) : titre du bloc catalogue (cartes .mkt-product-card) affiché
+            // en bas de cette section — distinct de la section « Marketplace » au-dessus
+            // (annonces/boutique, cartes .offer), sans quoi les deux grilles de cartes se
+            // suivaient sans qu'aucune n'introduise la seconde.
+            ['catalog_eyebrow', 'text', 'Sur-titre du bloc catalogue produits (cartes en bas de section)'],
+            ['catalog_title', 'text', 'Titre du bloc catalogue produits'],
         ],
     ],
     'communaute' => [

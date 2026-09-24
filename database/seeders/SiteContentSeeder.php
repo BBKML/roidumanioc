@@ -105,6 +105,8 @@ class SiteContentSeeder extends Seeder
                 'relation_text' => "Le Roi du Manioc ne touche pas l'argent : nous mettons en relation, la transaction se fait directement entre vous.",
                 'button_producer' => 'Devenir producteur',
                 'button_buyer' => 'Devenir acheteur',
+                'catalog_eyebrow' => 'Catalogue produits',
+                'catalog_title' => 'Les derniers lots publiés par nos producteurs',
             ]],
             'communaute' => ['label' => 'Communauté & témoignages', 'data' => [
                 'eyebrow' => 'La communauté',

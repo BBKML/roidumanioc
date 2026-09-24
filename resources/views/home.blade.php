@@ -274,8 +274,19 @@
       {{-- Aperçu concret du catalogue producteurs (reprise fidèle de l'écran Stitch
            "homepage_publique" — cartes produits avec prix/zone/note) avant de cliquer vers
            /produits. Scoppé sous `.mkt` (marketplace.css), le reste de la section garde le
-           traitement fond sombre existant. --}}
+           traitement fond sombre existant.
+           F04 (audit Stitch) : sur-titre/titre ajoutés — cette grille de cartes .mkt-product-
+           card suivait directement, sans être introduite, la section Marketplace juste
+           au-dessus (cartes .offer, contenu différent : boutique/annonces plutôt que
+           catalogue producteurs) ; les deux styles de carte s'enchaînaient sans qu'aucun
+           libellé ne les distingue. --}}
       <div class="mkt" style="margin-top:3rem;padding-top:0;background:transparent">
+        {{-- Couleurs forcées : cette section (.connect) a un fond sombre (--soil), contrairement
+             aux pages marketplace où .mkt-eyebrow/.mkt-h2 sont d'ordinaire lues sur fond clair —
+             même repli que catalogue.blade.php (--mkt-p200) et .mkt-hero h1 (#fff) pour un texte
+             lisible ici. --}}
+        <p class="mkt-eyebrow" style="color:var(--mkt-p200)">{{ $pSection['catalog_eyebrow'] ?? 'Catalogue produits' }}</p>
+        <h3 class="mkt-h2" style="margin-bottom:1.2rem;color:#fff">{{ $pSection['catalog_title'] ?? 'Les derniers lots publiés par nos producteurs' }}</h3>
         <div class="mkt-grid">
           @foreach ($featuredOffers as $offer)
             @php $tier1 = $offer->priceTiers->first(); @endphp

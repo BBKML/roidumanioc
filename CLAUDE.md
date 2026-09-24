@@ -1493,9 +1493,17 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
   consomme réellement ce monde CSS pour le modèle `CropOffer`. Les deux modèles
   (`MarketplaceListing` vs `CropOffer`) restent distincts et non fusionnés — Phase 22 les
   traite déjà comme deux parcours volontairement séparés (achat direct vs devis/négociation).
-  Conséquence visuelle non résolue : `home.blade.php` affiche les deux systèmes de carte
-  (`.offer`/`.offers` pour `MarketplaceListing`, `.mkt-product-card` pour `CropOffer`) l'un
-  à côté de l'autre — **DÉCISION F04 en attente**.
+  Conséquence visuelle résolue par **F04 (décision : option « séparer clairement »)** :
+  chaque grille de cartes garde sa propre forme (`.offer`/`.offers` pour `MarketplaceListing`
+  dans la section « Marketplace », `.mkt-product-card` pour `CropOffer` dans la section
+  « Producteurs & acheteurs ») ; un sur-titre/titre CMS (`producteurs_section.
+  catalog_eyebrow`/`catalog_title`, défauts « Catalogue produits » / « Les derniers lots
+  publiés par nos producteurs ») introduit désormais explicitement la grille `.mkt-product-
+  card` dans `home.blade.php`, qui jusque-là suivait sans transition la section Marketplace
+  au-dessus. **Fusionner `MarketplaceListing` dans `CropOffer` (ou l'inverse) reste une
+  décision produit ouverte, non tranchée par cet audit** — les deux modèles répondent à des
+  besoins différents (annonces/boutique à prix fixe et paiement plateforme vs. catalogue
+  B2B avec devis/négociation, cf. Phase 22) et rien n'indique qu'ils doivent converger.
 - **`.rfb-*` (constructeur de formulaire d'inscription plein écran) et
   `<x-adm.confirm-dialog>`** : autonomie **volontaire**, confirmée par l'audit — zéro classe
   `.mkt-*` dans le premier, zéro couleur codée en dur dans le second (tous deux héritent
