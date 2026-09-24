@@ -253,14 +253,8 @@ p{margin:0;}
 .page-hero-stats span{font-size:.78rem;color:var(--ink-soft);margin-top:.35rem;}
 .page-hero-figure{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:4/5;box-shadow:var(--shadow);border:1px solid var(--sand);}
 .page-hero-figure img{width:100%;height:100%;object-fit:cover;}
-/* Badge de confiance flottant sur la photo (page /producteurs) — signal de vérification
-   visible dès le hero, pas seulement plus bas dans les cartes de la grille. */
-.page-hero-badge{
-  position:absolute;top:1.2rem;left:1.2rem;display:inline-flex;align-items:center;gap:.5rem;
-  background:var(--paper);color:var(--leaf);font-size:.78rem;font-weight:800;
-  padding:.5rem .9rem;border-radius:999px;box-shadow:0 12px 26px -10px rgba(10,38,12,.4);
-}
-.page-hero-badge svg{width:15px;height:15px;flex:none;}
+/* F05 (audit Stitch) : .page-hero-badge supprimée — /producteurs est passée au monde
+   marketplace.css (badge « Producteur vérifié » : .mkt-badge.success sur la fiche produit). */
 @media (max-width:860px){
   .page-hero{padding-top:7rem;}
   .page-hero .wrap{grid-template-columns:1fr;}
@@ -693,13 +687,12 @@ p{margin:0;}
 
 /* ---------- catalogues publics : producteurs / besoins ----------
    Filtres en barre latérale sticky + résultats en grille (plutôt qu'une rangée de
-   filtres au-dessus, façon page de recherche marketplace) + puces de filtres actifs. */
-.catalog-layout{display:grid;grid-template-columns:260px 1fr;gap:2.4rem;align-items:start;}
-.catalog-filters{position:sticky;top:104px;background:var(--paper);border:1px solid var(--sand);border-radius:16px;padding:1.5rem 1.3rem;display:flex;flex-direction:column;gap:1.15rem;}
-.catalog-filters-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;}
-.catalog-filters-head h2{font-family:"Plus Jakarta Sans",sans-serif;font-size:1.05rem;font-weight:600;margin:0;}
-.catalog-filters-head button{font-family:inherit;font-size:.76rem;font-weight:800;color:var(--leaf);background:none;border:none;padding:0;cursor:pointer;}
-.catalog-filters-head button:hover{text-decoration:underline;}
+   filtres au-dessus, façon page de recherche marketplace) + puces de filtres actifs.
+   F05 (audit Stitch) : .catalog-layout/.catalog-filters* supprimées — /producteurs,
+   /besoins et la fiche producteur publique sont passées au monde marketplace.css
+   (.mkt-filters/.mkt-filter-group) ; .filters/.filter-group ci-dessous, elles aussi
+   sans plus aucun appelant, laissées en l'état (hors périmètre de ce nettoyage — à
+   revoir dans une passe dédiée). */
 .filters{display:flex;flex-direction:column;gap:1.1rem;}
 .filter-group label{font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.4rem;display:block;}
 .filters input,.filters select{width:100%;font-family:inherit;font-size:.88rem;color:var(--ink);background:var(--cream);border:1px solid var(--sand);border-radius:11px;padding:.65rem .8rem;outline:none;transition:border-color .18s ease,box-shadow .18s ease;min-width:0;}
@@ -711,7 +704,6 @@ p{margin:0;}
 .catalog-results-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem;}
 .catalog-count{font-size:.86rem;color:var(--ink-soft);}
 .catalog-count b{color:var(--ink);}
-.filter-chips{display:flex;flex-wrap:wrap;gap:.55rem;margin-bottom:1.3rem;}
 .chip{display:inline-flex;align-items:center;gap:.5rem;background:var(--sand-2);border:1px solid var(--sand);border-radius:999px;padding:.4rem .5rem .4rem .9rem;font-size:.78rem;font-weight:700;color:var(--ink);}
 .chip button{display:flex;align-items:center;justify-content:center;width:17px;height:17px;flex:none;border-radius:50%;background:var(--soil);color:#fff;font-size:.68rem;line-height:1;border:none;cursor:pointer;padding:0;}
 .chip button:hover{background:var(--clay);}
@@ -719,24 +711,11 @@ p{margin:0;}
 .catalog-results .offers{grid-template-columns:repeat(3,1fr);}
 @media (max-width:1080px){.catalog-results .offers{grid-template-columns:1fr 1fr;}}
 @media (max-width:560px){.catalog-results .offers{grid-template-columns:1fr;}}
-@media (max-width:900px){
-  .catalog-layout{grid-template-columns:1fr;}
-  .catalog-filters{position:static;}
-}
 
 .offer .verified{color:var(--leaf);}
 .offer .order.soon{background:var(--sand);color:var(--ink-soft);cursor:not-allowed;}
 .offer .order.soon:hover{background:var(--sand);transform:none;}
-.offer .badge-verified{position:absolute;top:.6rem;left:.6rem;z-index:1;display:inline-flex;align-items:center;gap:.3rem;background:var(--leaf);color:#fff;font-size:.66rem;font-weight:800;letter-spacing:.02em;padding:.32rem .6rem;border-radius:999px;box-shadow:0 4px 10px rgba(10,38,12,.25);}
-.offer .badge-verified svg{width:11px;height:11px;}
-.rating-row{display:flex;align-items:center;gap:.4rem;margin-top:.3rem;}
-.rating-stars{display:flex;gap:1px;flex:none;}
-.rating-stars svg{width:13px;height:13px;color:var(--sand);}
-.rating-stars svg.filled{color:var(--gold);}
 .rating-text{font-size:.78rem;color:var(--ink-soft);}
-.offer-tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem;}
-.offer-tags a{font-size:.74rem;font-weight:700;color:var(--leaf);background:var(--sand-2);border:1px solid var(--sand);border-radius:999px;padding:.3rem .7rem;transition:background .15s ease,border-color .15s ease;}
-.offer-tags a:hover{background:var(--gold-soft);border-color:var(--gold);}
 
 /* Catalogue producteurs (/producteurs) — détail des offres publiées directement sur la
    carte, en texte simple (pas de carte-dans-la-carte) ; l'action de commande reste dans
@@ -747,37 +726,21 @@ p{margin:0;}
 .offer-line-name b{font-weight:700;}
 .offer-line-meta{color:var(--ink-soft);}
 
-/* ---------- fiche producteur publique (/producteurs/{id}) ---------- */
-.back-link{display:inline-flex;align-items:center;gap:.4rem;font-size:.84rem;font-weight:700;color:var(--ink-soft);margin-bottom:1.6rem;transition:color .15s ease;}
-.back-link svg{width:16px;height:16px;}
-.back-link:hover{color:var(--leaf);}
-.producer-profile{display:grid;grid-template-columns:260px 1fr;gap:2.2rem;align-items:start;background:var(--paper);border:1px solid var(--sand);border-radius:20px;padding:1.8rem;box-shadow:var(--shadow);}
-.producer-profile-photo{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:1/1;}
-.producer-profile-photo img{width:100%;height:100%;object-fit:cover;}
-.producer-profile-photo .badge-verified{position:absolute;top:.6rem;left:.6rem;}
-.producer-profile-info h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:1.9rem;font-weight:600;margin:.3rem 0 .2rem;}
-@media (max-width:700px){
-  .producer-profile{grid-template-columns:1fr;padding:1.3rem;}
-  .producer-profile-photo{max-width:220px;margin-inline:auto;}
-}
+/* F05 (audit Stitch) : .back-link, .producer-profile (et sous-classes), .badge-verified
+   supprimées — la fiche producteur publique (/producteurs/{id}) est passée au monde
+   marketplace.css. */
 
 .opportunity-list{list-style:none;margin:1.4rem 0;padding:0;display:flex;flex-direction:column;gap:.7rem;max-width:56ch;}
 .opportunity-list li{display:flex;gap:.6rem;align-items:flex-start;font-size:.92rem;}
 .opportunity-list svg{flex:none;width:20px;height:20px;color:var(--leaf);margin-top:.15rem;}
 
-.vt-pagination{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:2rem;}
-.vt-pagination-info{font-size:.78rem;color:var(--ink-soft);font-weight:600;font-variant-numeric:tabular-nums;}
-.vt-pagination-links{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;}
-.vt-page{min-width:34px;height:34px;padding:0 .6rem;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--sand);border-radius:9px;background:var(--paper);color:var(--ink);font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums;transition:background .15s ease,border-color .15s ease,color .15s ease;}
-button.vt-page:hover{background:var(--cream);border-color:var(--ink-soft);}
-.vt-page.is-current{background:var(--leaf);border-color:var(--leaf);color:#fff;}
-.vt-page.is-disabled{opacity:.4;}
-.vt-page.is-dots{border-color:transparent;background:none;}
+/* F05 (audit Stitch) : .vt-pagination/.vt-page* + resources/views/vendor/pagination/vitrine.blade.php
+   supprimés — plus aucun ->links('vendor.pagination.vitrine') dans le projet, toutes les
+   pages concernées utilisent désormais vendor.pagination.marketplace (.mkt-pagination). */
 
 /* Cibles tactiles ~44px minimum sur mobile (audit UX, Phase 2) — desktop inchangé. */
 @media (max-width:700px){
   .btn.sm{min-height:44px;}
-  .vt-page{min-width:44px;height:44px;}
 }
 
 /* ---------- hero Événements : fil d'ariane + badge pilule + titre bicolore sur photo

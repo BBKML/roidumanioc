@@ -117,14 +117,10 @@ a.brand:hover b{color:var(--gold-soft);}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:1rem;}
 .card-head h3{font-size:1rem;}
 
-.stat{display:flex;flex-direction:column;gap:.35rem;}
-.stat .k{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);}
-.stat .v{font-family:"Plus Jakarta Sans",sans-serif;font-size:1.9rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;}
-.stat .d{font-size:.74rem;font-weight:700;}
-.stat .d.up{color:var(--ok);}
-.stat .d.flat{color:var(--ink-soft);}
+/* F08 (audit Stitch) : .stat/.k/.v/.d/.card.stat-card supprimées — orphelines depuis que
+   <x-adm.stat> (le seul appelant historique) émet du balisage .mkt-kpi* (marketplace.css) ;
+   le seul autre "class=stat" du projet est vitrine.css, sans rapport (home.blade.php). */
 .ic-badge{width:34px;height:34px;border-radius:9px;background:var(--sand-2);color:var(--leaf);display:flex;align-items:center;justify-content:center;position:absolute;top:1.1rem;right:1.1rem;}
-.card.stat-card{position:relative;}
 
 /* ---------- table ---------- */
 .table-wrap{overflow-x:auto;border:1px solid var(--sand);border-radius:var(--r);background:var(--paper);}
@@ -338,8 +334,7 @@ ul.reset{margin:0;padding:0;list-style:none;}
 .pay-summary{position:sticky;top:5rem;}
 .pay-summary .line{display:flex;justify-content:space-between;gap:1rem;padding:.5rem 0;font-size:.86rem;}
 .pay-summary .line.total{border-top:1px solid var(--sand);margin-top:.4rem;padding-top:.8rem;font-family:"Plus Jakarta Sans",sans-serif;font-size:1.15rem;font-weight:600;}
-.pay-ref{display:flex;align-items:center;justify-content:space-between;gap:.6rem;background:var(--sand-2);border:1px dashed var(--gold);border-radius:10px;padding:.7rem 1rem;margin:.6rem 0 0;}
-.pay-ref b{font-family:"Plus Jakarta Sans",sans-serif;font-size:1.25rem;letter-spacing:.05em;}
+/* F18 (audit Stitch) : .pay-ref supprimée — aucun appelant dans les vues. */
 .pay-methods{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.1rem;}
 .pay-method{border:1.5px solid var(--sand);background:var(--paper);border-radius:10px;padding:.55rem .8rem;font-weight:700;font-size:.8rem;color:var(--ink-soft);}
 .pay-method.on{border-color:var(--leaf);background:var(--ok-bg);color:var(--ok);}
@@ -634,13 +629,9 @@ ul.reset{margin:0;padding:0;list-style:none;}
 .order-summary-print{margin-top:1rem;}
 .order-summary-print svg{width:14px;height:14px;}
 
-/* ---------- « en cours » sur le tableau de bord (négociations/collaborations non
-   terminales) — sans ça, il faut quitter le tableau de bord pour retrouver ce qu'on a en
-   cours (audit UX). Lignes cliquables plutôt qu'un simple compteur. */
-.active-items{display:flex;flex-direction:column;gap:.5rem;margin-top:1.2rem;}
-.active-item{display:flex;align-items:center;gap:.7rem;padding:.6rem .7rem;border:1px solid var(--sand);border-radius:10px;font-size:.84rem;color:var(--ink);transition:border-color .15s ease,background .15s ease;}
-.active-item:hover{border-color:var(--leaf);background:var(--sand-2);}
-.active-item svg{width:15px;height:15px;margin-left:auto;color:var(--ink-soft);flex:none;}
+/* F18 (audit Stitch) : .active-items/.active-item supprimées — la fonctionnalité
+   « en cours » décrite ici (lignes cliquables sur le tableau de bord) n'a jamais été
+   câblée dans admin/dashboard.blade.php ni learner/dashboard.blade.php, aucun appelant. */
 
 /* N'imprime que le résumé de commande, quelle que soit la page qui l'entoure (Connect\Show
    ou Collaboration\Show n'ont pas la même structure autour) — motif classique « masquer

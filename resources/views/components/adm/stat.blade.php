@@ -1,3 +1,9 @@
+{{--
+    F08 (audit Stitch) : malgré le namespace `adm.`, ce composant émet du balisage
+    `.mkt-kpi*` (marketplace.css) — dépend donc de ce que le layout appelant charge aussi
+    marketplace.css (admin.blade.php et learner.blade.php le font). Nom conservé tel quel
+    (pas de renommage en `x-adm.kpi`) sur décision explicite de l'audit.
+--}}
 @props(['label', 'value', 'hint' => null, 'tone' => 'flat'])
 <div class="mkt-kpi">
   <div class="mkt-kpi-top">
