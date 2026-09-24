@@ -1052,53 +1052,121 @@ correct).
   vraie fusion qui a suivi (les deux `Livewire\Producer\Dashboard`/`Buyer\Dashboard`
   créés en Phase 13 ont été supprimés au profit d'un seul écran).
 
-## Commandes structurées producteur↔acheteur — CropOrder (§10)
+## Commandes structurées producteur↔acheteur — CropOrder (§1/§2/§7)
 
-**Absente de ce document jusqu'à l'audit qui l'a ajoutée** (les migrations datent du
-2026-09-28/29, juste après la Phase 14 ci-dessus) : un parcours de commande structuré
-façon « bouton Commander », **délibérément séparé** du système de mise en relation par
-chat (`ConnectionRequest`/`Conversation`/`Collaboration`) — pas de discussion libre ici,
-un objet métier à statuts explicites (`App\Enums\CropOrderStatus`, 13 états).
+Un parcours de commande structuré façon « bouton Commander », **délibérément séparé** du
+système de mise en relation par chat (`ConnectionRequest`/`Conversation`/`Collaboration`) —
+pas de discussion libre ici, un objet métier à statuts explicites
+(`App\Enums\CropOrderStatus`).
 
-- **Flux** : l'acheteur passe commande sur une offre (`App\Livewire\Buyer\CropOrderForm`,
-  action `App\Actions\CreateCropOrder`) → le producteur accepte/refuse → le producteur
-  soumet en privé (admin + producteur uniquement, jamais visible de l'acheteur) un prix
-  total et des frais de livraison proposés → **l'admin valide ou renvoie** ces conditions
-  (`CropOrder::approveDeliveryConditions()`/`rejectDeliveryConditions()`, pouvoir admin
-  exclusif) → une fois validées, acheteur et producteur négocient les frais de livraison
-  par contre-propositions successives (`crop_order_delivery_proposals`, historique
-  append-only, jamais écrasé — `App\Enums\DeliveryProposalStatus`) → acceptation → commande
-  `confirmee` avec un total figé (`total_amount`) → puis soit une **« Aide livraison »**
-  suivie par l'admin (`App\Models\DeliveryAssist`, 6 statuts, checklist manuelle —
-  *aucun* transporteur réel, aucune géolocalisation/calcul d'itinéraire, juste un suivi
-  administratif : les colonnes `courier_name`/`courier_contact` existent en base mais ne
-  sont écrites/affichées nulle part, vestige inerte à ne pas réactiver sans un vrai besoin),
-  soit une **livraison auto-organisée** déclarée directement par l'une des parties sans
-  admin (`declareSelfArrangedDelivery`/`confirmSelfArrangedDelivery`/
-  `cancelSelfArrangedDelivery`).
-- **Ne contredit pas le périmètre hors-scope du §33** (audité explicitement : pas de
-  gestion de transporteurs, pas de calcul d'itinéraire) — c'est un tracker de
-  checkout/exécution manuel, pas une intégration logistique.
-- **Même doctrine de garde-fous que Collaboration/ConnectionRequest** : chaque transition
-  a son `canXxxBy()`, `CropOrderPolicy` délègue 1:1, et `AppServiceProvider::boot()`
-  exclut les actions « une partie agit » (`$cropOrderPartyOnly`) du contournement admin
-  générique — seuls `approveDeliveryConditions`/`rejectDeliveryConditions`/
-  `markDeliveryAssistStep` restent des pouvoirs admin propres.
-- **Supervision admin** : `Admin\CropOrders` (`/admin/commandes-produits`, lecture seule +
-  validation des conditions) et `Admin\DeliveryAssists` (`/admin/aide-livraison`, la
-  checklist). Nav sous le groupe « Mise en relation ».
-- **Bug corrigé (audit)** : `requestDeliveryAssistance()` utilisait `firstOrCreate([], ...)`
-  sur une relation 1-ligne-par-commande — si une aide avait déjà été annulée
-  (`markDeliveryAssistStep(..., Annulee)`) puis redemandée, `firstOrCreate` réutilisait la
-  ligne figée à `annulee` au lieu d'en réinitialiser une nouvelle, et aucune transition ne
-  permettant de sortir de `annulee`, la commande restait bloquée dans `aide_livraison`
-  **définitivement** (et disparaissait du filtre admin par défaut, qui exclut
-  `annulee`/`livree`). Remplacé par `updateOrCreate([], [...])` qui remet explicitement
-  `status`/`requested_at` à `demande_aide` et vide `delivered_at`/`cancelled_at`.
+**Simplifié à l'extrême (audit produit ultérieur, cf. section suivante)** : la version
+initiale (13 statuts, validation admin des conditions de livraison, négociation des frais
+ligne par ligne, « Aide livraison » suivie par l'admin, mode auto-organisé distinct) a été
+entièrement retirée au profit du flux ci-dessous — **cette section ne décrit QUE l'état
+actuel**, voir la section suivante pour l'historique du changement et pourquoi.
+
+- **Flux (8 statuts)** : l'acheteur passe commande sur une offre
+  (`App\Livewire\Buyer\CropOrderForm`, action `App\Actions\CreateCropOrder`) → le
+  producteur accepte/refuse → (si accepté) le producteur soumet un prix total + des frais
+  de livraison (`CropOrder::submitPriceProposal()`), **visibles IMMÉDIATEMENT de
+  l'acheteur** (aucune étape admin entre les deux) → l'acheteur accepte
+  (`acceptPriceProposal()` → commande `confirmee`, `total_amount` figé pour de bon) ou
+  refuse (`refusePriceProposal()` → retour à `acceptee`, le producteur peut simplement
+  resoumettre un nouveau prix — pas de contre-propositions tracées, un aller-retour
+  simple) → une fois confirmée, **producteur et acheteur organisent la livraison
+  directement entre eux** (aucun suivi applicatif, juste un lien de contact WhatsApp,
+  `CropOrder::whatsappLinkFor()`, même mécanique que `Order::whatsappLink()`) → l'acheteur
+  marque la commande reçue (`markDelivered()`, seul geste de livraison qui subsiste) →
+  `livree`.
+- **Paiement, inchangé** : toujours un side channel pair-à-pair
+  (`declarePayment()`/`confirmPayment()`/`contestPayment()`, table `crop_order_payments`,
+  Phase 22 ci-dessous) — ne bloque jamais la livraison, Le Roi du Manioc ne touche pas
+  l'argent (§8).
+- **Litige, inchangé dans son principe mais SEUL pouvoir normal de l'admin restant** :
+  `markDisputed()`/`resolveDispute()`, pouvoir admin exclusif, gèle/restaure le statut
+  (`disputed_from_status`). En dehors d'un litige, **l'admin n'intervient jamais** dans le
+  déroulement d'une commande (§7 : « fonctionnement normal = admin aucune intervention »).
+- **Même doctrine de garde-fous que Collaboration/ConnectionRequest** : chaque transition a
+  son `canXxxBy()`, `CropOrderPolicy` délègue 1:1, et `AppServiceProvider::boot()` exclut
+  les actions « une partie agit » (`$cropOrderPartyOnly`) du contournement admin générique
+  — seuls `markDisputed`/`resolveDispute` restent des pouvoirs admin propres.
+- **Supervision admin** : `Admin\CropOrders` (`/admin/commandes-produits`) — lecture seule +
+  résolution des litiges, SEULE action de mutation possible depuis cet écran. Plus d'écran
+  `Admin\DeliveryAssists` (supprimé). Nav sous le groupe « Mise en relation ».
 
 Tests : `tests/Feature/CropOrder/{CreateCropOrderTest,CropOrderFormAndListsTest,
-CropOrderNotificationsTest,CropOrderShowTest,CropOrderTransitionsTest}.php`,
-`tests/Feature/Admin/{AdminCropOrdersTest,AdminDeliveryAssistsTest}.php`.
+CropOrderNotificationsTest,CropOrderShowTest,CropOrderTransitionsTest,
+CropOrderDisputeTest,CropOrderPaymentTest,CropOrderReviewTest}.php`,
+`tests/Feature/Admin/AdminCropOrdersTest.php`.
+
+### Simplification radicale du parcours (audit produit)
+
+Demande directe, formulée après usage réel du parcours initial (13 statuts) : « Le Roi du
+Manioc est uniquement une marketplace qui met en relation producteur et acheteur —
+producteur et acheteur s'accordent directement sur le produit, le prix, la livraison et le
+paiement [...] L'admin ne doit donc plus intervenir dans le déroulement normal d'une
+commande ». Diagnostic : le parcours initial avait fini par ressembler à un gestionnaire
+logistique (validation admin obligatoire du prix, négociation de frais tracée ligne par
+ligne, checklist de livraison suivie par l'admin, 3 sous-modes de livraison) — exactement
+ce que le cahier des charges (§33) excluait déjà du périmètre V1 en esprit, même si
+techniquement rien n'y contredisait *littéralement* le hors-scope (pas de vrai
+transporteur, pas de calcul d'itinéraire).
+
+- **Retiré entièrement** : `CropOrderStatus::{EnAttenteValidationAdmin,NegociationLivraison,
+  AccordFinal,AideLivraison,LivraisonEnPreparation,LivraisonEnCours,LivraisonAutoOrganisee}` ;
+  `App\Models\DeliveryAssist` (+ table `delivery_assists`, + `App\Enums\DeliveryAssistStatus`) ;
+  `App\Models\CropOrderDeliveryProposal` (+ table `crop_order_delivery_proposals`, +
+  `App\Enums\DeliveryProposalStatus`) ; `App\Livewire\Admin\DeliveryAssists` (+ sa vue, + sa
+  route `admin.delivery-assists`) ; les méthodes `CropOrder::{approveDeliveryConditions,
+  rejectDeliveryConditions,proposeDeliveryFee,acceptDeliveryFee,requestDeliveryAssistance,
+  declareSelfArrangedDelivery,confirmSelfArrangedDelivery,cancelSelfArrangedDelivery,
+  markDeliveryAssistStep}` (et leurs abilities `CropOrderPolicy` correspondantes) ; les
+  colonnes `crop_orders.{pending_product_price_total,pending_delivery_fee,admin_review_note,
+  self_arranged_mode,self_arranged_by,self_arranged_at,delivery_assist_requested_at}` ; les
+  events/listeners/notifications/mails dédiés à l'admin-validation, la négociation de frais,
+  l'aide livraison et le mode auto-organisé.
+- **Renommé/repurposé plutôt que dupliqué** : `CropOrderDeliveryFeeProposed` (event +
+  listener + notification + mail) devient `CropOrderPriceProposed` — même mécanique
+  (in-app + e-mail, fort enjeu), mais déclenché par `submitPriceProposal()` et adressé
+  UNIQUEMENT à l'acheteur (avant : `otherParty()` générique, pertinent pour une négociation
+  à deux sens qui n'existe plus). Nouveau `CropOrderPriceRefused` (in-app seulement, pas de
+  mail — pas fort enjeu, le producteur n'a qu'à resoumettre) pour l'aller-retour
+  acheteur-refuse/producteur-resoumet. `CropOrderDelivered`/`DeliveryDoneMail` inchangés,
+  simplement déclenchés par `markDelivered()` au lieu de `confirmSelfArrangedDelivery()`.
+- **Migration de données** (`2026_10_02_000001_remap_removed_crop_order_statuses`, doit
+  s'exécuter AVANT les migrations de suppression de colonnes/tables) : toute commande
+  encore dans un statut retiré au moment de la migration est remappée vers son équivalent
+  le plus proche plutôt que laissée dans un état invalide pour l'enum PHP —
+  `en_attente_validation_admin`/`negociation_livraison`/`accord_final` → `proposition_
+  envoyee` (le prix en attente devient le prix réel) ; `aide_livraison`/`livraison_en_
+  preparation`/`livraison_en_cours`/`livraison_auto_organisee` → `commande_confirmee` (déjà
+  confirmée, seul le suivi disparaît) ; un `disputed_from_status` pointant vers l'un de ces
+  statuts est remappé de la même façon. `down()` volontairement no-op (perte d'information
+  assumée, même doctrine que `2026_09_13_000002_localize_site_content_data`).
+- **Contact post-confirmation** : `CropOrder::whatsappLinkFor(User $viewer)` — lien wa.me
+  vers l'AUTRE partie, même construction que `Order::whatsappLink()` (`users.phone` garde
+  le `0` initial d'un numéro local, `ltrim($phone, '0')` avant de préfixer `225`). Affiché
+  sur `CropOrder\Show` dès `commande_confirmee`, jamais avant — cohérent avec §8.2 (aucune
+  coordonnée personnelle avant un accord réel entre les deux parties).
+- **Refus du prix → retour au producteur, pas une fin de parcours** (décision explicite,
+  option choisie parmi 2) : contrairement au refus initial (`EnAttenteProducteur →
+  Refusee`, terminal), un refus de prix (`PropositionEnvoyee → Acceptee`) permet au
+  producteur de simplement resoumettre — pas de négociation tracée, juste « nouveau prix,
+  nouvelle réponse ».
+- **Le litige (Phase 22 ci-dessous) et le paiement pair-à-pair (Phase 22) sont INCHANGÉS
+  dans leur mécanique** — seul le nombre de statuts « normaux » que `disputed_from_status`
+  peut restaurer a diminué (8 au lieu de 13), et `canDeclarePaymentBy()` continue de
+  fonctionner à l'identique (dépend de `total_amount !== null`, pas d'un statut précis).
+- **`Admin\Dashboard`/`Admin\Nav`** : les compteurs `cropOrdersInNegotiation`/
+  `cropOrdersInDelivery`/`deliveryAssistsPending` disparaissent (remplacés par
+  `cropOrdersAwaitingBuyer` et `cropOrdersDisputed`) — le badge de nav `admin.crop-orders`
+  ne compte plus que les litiges (avant : comptait aussi les commandes en attente de
+  validation admin, pouvoir qui n'existe plus).
+
+Migrations : `2026_10_02_000001_remap_removed_crop_order_statuses`,
+`2026_10_02_000002_drop_delivery_admin_columns_from_crop_orders_table`,
+`2026_10_02_000003_drop_crop_order_delivery_proposals_table`,
+`2026_10_02_000004_drop_delivery_assists_table`.
 
 ## Tableau de bord UNIQUE par compte (Phase 15)
 
@@ -1369,8 +1437,10 @@ réels ont été comblés, validés un par un avec l'utilisateur avant tout code
   (jamais dans `$cropOrderPartyOnly`, comme son pendant Collaboration), motif/résolution
   journalisés via l'activity log (pas de colonne dédiée). Différence structurelle
   nécessaire : `CropOrder` n'a pas un unique statut « actif » comme
-  `Collaboration::EnCours` (13 statuts possibles) — `resolveDispute()` ne peut donc pas
-  remettre un statut fixe. Nouvelle colonne `disputed_from_status` (retient le statut
+  `Collaboration::EnCours` (plusieurs statuts « normaux » possibles selon l'avancement —
+  initialement 13, réduits à 8 par la simplification du parcours ci-dessus, mais le
+  principe reste) — `resolveDispute()` ne peut donc pas remettre un statut fixe. Nouvelle
+  colonne `disputed_from_status` (retient le statut
   juste avant le litige) que `resolveDispute()` restaure exactement. UI : bouton
   « Signaler un litige » sur `CropOrder\Show` réservé à `isViewerAdmin` (même patron que
   Collaboration\Show) ; résolution depuis `Admin\CropOrders` (nouvel onglet « Litiges »,

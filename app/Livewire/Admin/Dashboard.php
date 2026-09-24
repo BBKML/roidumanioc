@@ -12,7 +12,6 @@ use App\Models\ConnectionRequest;
 use App\Models\ContactMessage;
 use App\Models\CropOffer;
 use App\Models\CropOrder;
-use App\Models\DeliveryAssist;
 use App\Models\Enrollment;
 use App\Models\Formation;
 use App\Models\MarketplaceListing;
@@ -89,18 +88,18 @@ class Dashboard extends Component
             'collaborationsDone' => Collaboration::where('status', 'terminee')->count(),
             'collaborationsDisputed' => Collaboration::where('status', 'litige')->count(),
             'estimatedVolume' => $collaborations->sum(fn (Collaboration $c) => $c->estimatedValue()),
-            // Parcours de commande structuré (§1-§10) — nouvelle section, distincte de la
-            // mise en relation ci-dessus (deux systèmes parallèles, cf. CLAUDE.md).
+            // Parcours de commande structuré (§1/§2/§7) — nouvelle section, distincte de la
+            // mise en relation ci-dessus (deux systèmes parallèles, cf. CLAUDE.md). Simplifié :
+            // plus d'étape "en négociation des frais"/"en livraison" suivie par l'admin — la
+            // commande passe directement de "proposition envoyée" à "confirmée", puis la
+            // livraison se règle entre les parties sans aucun suivi applicatif.
             'cropOrdersTotal' => CropOrder::count(),
             'cropOrdersPending' => CropOrder::where('status', CropOrderStatus::EnAttenteProducteur)->count(),
-            'cropOrdersInNegotiation' => CropOrder::where('status', CropOrderStatus::NegociationLivraison)->count(),
+            'cropOrdersAwaitingBuyer' => CropOrder::where('status', CropOrderStatus::PropositionEnvoyee)->count(),
             'cropOrdersConfirmed' => CropOrder::where('status', CropOrderStatus::CommandeConfirmee)->count(),
-            'cropOrdersInDelivery' => CropOrder::whereIn('status', [
-                CropOrderStatus::AideLivraison, CropOrderStatus::LivraisonEnPreparation, CropOrderStatus::LivraisonEnCours,
-            ])->count(),
             'cropOrdersDone' => CropOrder::where('status', CropOrderStatus::Livree)->count(),
             'cropOrdersVolume' => (int) CropOrder::where('status', CropOrderStatus::Livree)->sum('total_amount'),
-            'deliveryAssistsPending' => DeliveryAssist::whereNotIn('status', ['livree', 'annulee'])->count(),
+            'cropOrdersDisputed' => CropOrder::where('status', CropOrderStatus::Litige)->count(),
         ]);
     }
 }

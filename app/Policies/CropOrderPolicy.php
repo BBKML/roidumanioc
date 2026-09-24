@@ -2,18 +2,17 @@
 
 namespace App\Policies;
 
-use App\Enums\DeliveryAssistStatus;
 use App\Models\CropOrder;
 use App\Models\User;
 
 /**
  * `view` reste couvert par le contournement admin habituel (consultation). Toutes les
- * actions qui font agir une PARTIE (accept/refuse/submitDeliveryConditions/
- * proposeDeliveryFee/acceptDeliveryFee/cancel/requestDeliveryAssistance/
- * declareSelfArrangedDelivery/confirmSelfArrangedDelivery/cancelSelfArrangedDelivery) en
+ * actions qui font agir une PARTIE (accept/refuse/submitPriceProposal/acceptPriceProposal/
+ * refusePriceProposal/cancel/markDelivered/declarePayment/confirmPayment/contestPayment) en
  * sont explicitement exclues (AppServiceProvider::boot()) — jamais l'admin à la place d'un
- * producteur/acheteur. `markDeliveryAssistStep`/`approveDeliveryConditions`/
- * `rejectDeliveryConditions` restent les seuls pouvoirs propres à l'admin.
+ * producteur/acheteur. `markDisputed`/`resolveDispute` restent les seuls pouvoirs propres à
+ * l'admin sur ce parcours (§7 — audit produit : « fonctionnement normal = admin aucune
+ * intervention, problème/litige = admin intervention possible »).
  */
 class CropOrderPolicy
 {
@@ -37,54 +36,24 @@ class CropOrderPolicy
         return $cropOrder->canBeCancelledBy($user);
     }
 
-    public function submitDeliveryConditions(User $user, CropOrder $cropOrder): bool
+    public function submitPriceProposal(User $user, CropOrder $cropOrder): bool
     {
-        return $cropOrder->canSubmitDeliveryConditionsBy($user);
+        return $cropOrder->canSubmitPriceProposalBy($user);
     }
 
-    public function approveDeliveryConditions(User $user, CropOrder $cropOrder): bool
+    public function acceptPriceProposal(User $user, CropOrder $cropOrder): bool
     {
-        return $cropOrder->canReviewDeliveryConditionsBy($user);
+        return $cropOrder->canAcceptPriceProposalBy($user);
     }
 
-    public function rejectDeliveryConditions(User $user, CropOrder $cropOrder): bool
+    public function refusePriceProposal(User $user, CropOrder $cropOrder): bool
     {
-        return $cropOrder->canReviewDeliveryConditionsBy($user);
+        return $cropOrder->canRefusePriceProposalBy($user);
     }
 
-    public function proposeDeliveryFee(User $user, CropOrder $cropOrder): bool
+    public function markDelivered(User $user, CropOrder $cropOrder): bool
     {
-        return $cropOrder->canProposeDeliveryFeeBy($user);
-    }
-
-    public function acceptDeliveryFee(User $user, CropOrder $cropOrder): bool
-    {
-        return $cropOrder->canAcceptDeliveryFeeBy($user);
-    }
-
-    public function requestDeliveryAssistance(User $user, CropOrder $cropOrder): bool
-    {
-        return $cropOrder->canRequestDeliveryAssistanceBy($user);
-    }
-
-    public function markDeliveryAssistStep(User $user, CropOrder $cropOrder, DeliveryAssistStatus $to): bool
-    {
-        return $cropOrder->canMarkDeliveryAssistStepBy($user, $to);
-    }
-
-    public function declareSelfArrangedDelivery(User $user, CropOrder $cropOrder, string $mode): bool
-    {
-        return $cropOrder->canDeclareSelfArrangedDeliveryBy($user, $mode);
-    }
-
-    public function confirmSelfArrangedDelivery(User $user, CropOrder $cropOrder): bool
-    {
-        return $cropOrder->canConfirmSelfArrangedDeliveryBy($user);
-    }
-
-    public function cancelSelfArrangedDelivery(User $user, CropOrder $cropOrder): bool
-    {
-        return $cropOrder->canCancelSelfArrangedDeliveryBy($user);
+        return $cropOrder->canMarkDeliveredBy($user);
     }
 
     public function declarePayment(User $user, CropOrder $cropOrder): bool

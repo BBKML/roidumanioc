@@ -137,17 +137,17 @@
       <x-adm.stat label="Commandes" :value="$cropOrdersTotal" :hint="$cropOrdersPending.' en attente du producteur'">
         <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 13h11L21 7H6"/>
       </x-adm.stat>
-      <x-adm.stat label="En négociation" :value="$cropOrdersInNegotiation" hint="frais de livraison">
+      <x-adm.stat label="Prix envoyé" :value="$cropOrdersAwaitingBuyer" hint="en attente de l'acheteur">
         <path d="M9 15 15 9"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/>
       </x-adm.stat>
-      <x-adm.stat label="Confirmées" :value="$cropOrdersConfirmed" hint="en attente d'aide livraison">
+      <x-adm.stat label="Confirmées" :value="$cropOrdersConfirmed" hint="livraison organisée directement">
         <path d="M20 6 9 17l-5-5"/>
-      </x-adm.stat>
-      <x-adm.stat label="En livraison" :value="$cropOrdersInDelivery" :hint="$deliveryAssistsPending.' aide(s) à traiter'" :tone="$deliveryAssistsPending ? 'up' : 'flat'">
-        <path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7V8z"/><circle cx="6.5" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/>
       </x-adm.stat>
       <x-adm.stat label="Terminées" :value="$cropOrdersDone" :hint="$money($cropOrdersVolume).' livrés'" tone="up">
         <path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/>
+      </x-adm.stat>
+      <x-adm.stat label="Litiges" :value="$cropOrdersDisputed" :hint="$cropOrdersDisputed ? 'à traiter' : 'aucun'" :tone="$cropOrdersDisputed ? 'up' : 'flat'">
+        <path d="M4 22V3"/><path d="M4 4h13l-2.5 4L17 12H4"/>
       </x-adm.stat>
     </div>
   </div>

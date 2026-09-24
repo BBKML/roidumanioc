@@ -122,7 +122,7 @@ class CropOrderFormAndListsTest extends TestCase
      * Audit design (capture d'écran d'une barre de 14 onglets sur 3 lignes) : le côté
      * acheteur filtrait auparavant sur chaque statut brut de CropOrderStatus au lieu de le
      * regrouper comme le fait déjà le côté producteur juste au-dessus sur la même page.
-     * Verrouille le nouveau regroupement à 6 catégories (+ « Toutes ») des deux côtés.
+     * Verrouille le regroupement à 5 catégories (+ « Toutes ») des deux côtés.
      */
     public function test_buyer_orders_are_grouped_into_the_same_categories_as_the_producer_side(): void
     {

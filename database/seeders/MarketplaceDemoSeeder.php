@@ -318,7 +318,6 @@ class MarketplaceDemoSeeder extends Seeder
                 'product_price_total' => 18250000, 'delivery_fee_agreed' => 1000000, 'total_amount' => 19250000,
                 'accepted_at' => now()->subDays(20), 'confirmed_at' => now()->subDays(15),
                 'delivered_at' => now()->subDays(2),
-                'self_arranged_mode' => 'producteur', 'self_arranged_at' => now()->subDays(15),
             ]
         );
 
@@ -332,7 +331,6 @@ class MarketplaceDemoSeeder extends Seeder
                 'product_price_total' => 7000000, 'delivery_fee_agreed' => 300000, 'total_amount' => 7300000,
                 'accepted_at' => now()->subDays(30), 'confirmed_at' => now()->subDays(26),
                 'delivered_at' => now()->subDays(18),
-                'self_arranged_mode' => 'acheteur', 'self_arranged_at' => now()->subDays(26),
             ]
         );
 

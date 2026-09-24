@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class CropOrderDeliveryFeeProposedMail extends Mailable
+class CropOrderPriceProposedMail extends Mailable
 {
     use Queueable, SerializesModels;
 
@@ -19,14 +19,14 @@ class CropOrderDeliveryFeeProposedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: $this->isFirst ? 'Conditions de livraison reçues' : 'Nouvelle proposition de frais de livraison',
+            subject: $this->isFirst ? 'Prix reçu pour votre commande' : 'Nouveau prix proposé',
         );
     }
 
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.crop-order.delivery-fee-proposed',
+            markdown: 'emails.crop-order.price-proposed',
             with: ['cropOrder' => $this->cropOrder, 'actor' => $this->actor, 'isFirst' => $this->isFirst],
         );
     }

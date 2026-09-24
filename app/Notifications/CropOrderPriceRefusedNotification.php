@@ -5,9 +5,10 @@ namespace App\Notifications;
 use App\Models\CropOrder;
 use Illuminate\Notifications\Notification;
 
-class CropOrderDeliveryConditionsRejectedNotification extends Notification
+/** In-app seulement (pas fort enjeu comme un prix accepté/une commande créée — le producteur n'a qu'à resoumettre un prix). */
+class CropOrderPriceRefusedNotification extends Notification
 {
-    public function __construct(public CropOrder $cropOrder, public string $reason) {}
+    public function __construct(public CropOrder $cropOrder) {}
 
     /** @return array<int, string> */
     public function via(object $notifiable): array
@@ -19,12 +20,11 @@ class CropOrderDeliveryConditionsRejectedNotification extends Notification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'type' => 'crop_order_delivery_conditions_rejected',
-            'title' => 'Conditions de livraison renvoyées',
+            'type' => 'crop_order_price_refused',
+            'title' => 'Prix refusé',
             'message' => sprintf(
-                "L'administration a renvoyé vos conditions de livraison pour « %s » : %s",
+                "L'acheteur a refusé le prix proposé pour « %s ». Vous pouvez soumettre un nouveau prix.",
                 $this->cropOrder->product_name,
-                $this->reason,
             ),
             'url' => route('learner.crop-orders.show', $this->cropOrder),
         ];

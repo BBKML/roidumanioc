@@ -7,7 +7,7 @@ use App\Models\User;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Number;
 
-class CropOrderDeliveryFeeProposedNotification extends Notification
+class CropOrderPriceProposedNotification extends Notification
 {
     public function __construct(public CropOrder $cropOrder, public User $actor, public bool $isFirst) {}
 
@@ -20,15 +20,15 @@ class CropOrderDeliveryFeeProposedNotification extends Notification
     /** @return array<string, mixed> */
     public function toDatabase(object $notifiable): array
     {
-        $amount = Number::format((float) $this->cropOrder->latestDeliveryProposal()?->amount, 0).' FCFA';
+        $total = Number::format((float) ($this->cropOrder->product_price_total + $this->cropOrder->delivery_fee_agreed), 0).' FCFA';
 
         return [
-            'type' => 'crop_order_delivery_fee_proposed',
-            'title' => $this->isFirst ? 'Conditions de livraison reçues' : 'Nouvelle proposition de frais de livraison',
+            'type' => 'crop_order_price_proposed',
+            'title' => $this->isFirst ? 'Prix reçu' : 'Nouveau prix proposé',
             'message' => sprintf(
-                '%s propose %s de frais de livraison pour « %s ».',
+                '%s propose %s (produit + livraison) pour « %s ».',
                 $this->actor->name,
-                $amount,
+                $total,
                 $this->cropOrder->product_name,
             ),
             'url' => route('learner.crop-orders.show', $this->cropOrder),

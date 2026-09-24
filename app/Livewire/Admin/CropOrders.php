@@ -11,13 +11,14 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * Supervision des commandes producteur↔acheteur (§10) — lecture seule pour l'essentiel :
+ * Supervision des commandes producteur↔acheteur (§7) — lecture seule pour l'essentiel :
  * le détail (App\Livewire\CropOrder\Show) est déjà ouvert à l'admin via le contournement
  * générique de `Gate::before` sur l'ability `view`, et c'est là que le litige est signalé
  * (`isViewerAdmin`, même patron que Collaboration\Show). Seule action de mutation ici :
  * RÉSOUDRE un litige déjà signalé (`CropOrder::resolveDispute()`, symétrique de
- * `markDisputed()` — même patron que Admin\Collaborations::resolveDispute()). La gestion
- * de l'aide à la livraison a son propre écran dédié (App\Livewire\Admin\DeliveryAssists).
+ * `markDisputed()` — même patron que Admin\Collaborations::resolveDispute()). Depuis la
+ * simplification du parcours, c'est le SEUL pouvoir de l'admin sur CropOrder — plus de
+ * validation des conditions de livraison, plus d'aide livraison.
  */
 #[Layout('components.layouts.admin')]
 class CropOrders extends Component

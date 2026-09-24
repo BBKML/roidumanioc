@@ -51,20 +51,14 @@ class CropOrderReviewTest extends TestCase
         $this->buyerUser = User::factory()->create();
         BuyerProfile::create(['user_id' => $this->buyerUser->id, 'buyer_type' => 'transformateur', 'zone' => 'Abidjan']);
 
-        $admin = User::factory()->admin()->create();
-
         $order = app(CreateCropOrder::class)->handle(
             $this->buyerUser, $offer, 20.0, 'kg', 'Cocody', null, null, 'Mobile Money', null, null,
         );
         $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
-        $order->fresh()->approveDeliveryConditions($admin);
+        $order->fresh()->submitPriceProposal($this->producerUser, 300000, 15000);
+        $order->fresh()->acceptPriceProposal($this->buyerUser);
         $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 15000);
-        $order->fresh()->acceptDeliveryFee($this->producerUser);
-        $order = $order->fresh();
-        $order->declareSelfArrangedDelivery($this->buyerUser, 'acheteur');
-        $order->fresh()->confirmSelfArrangedDelivery($this->buyerUser);
+        $order->markDelivered($this->buyerUser);
 
         $this->order = $order->fresh();
     }

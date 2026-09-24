@@ -91,7 +91,6 @@
         <button class="{{ $producerOrderFilter === 'nouvelles' ? 'on' : '' }}" wire:click="$set('producerOrderFilter', 'nouvelles')">Nouvelles demandes</button>
         <button class="{{ $producerOrderFilter === 'negociation' ? 'on' : '' }}" wire:click="$set('producerOrderFilter', 'negociation')">En négociation</button>
         <button class="{{ $producerOrderFilter === 'confirmees' ? 'on' : '' }}" wire:click="$set('producerOrderFilter', 'confirmees')">Confirmées</button>
-        <button class="{{ $producerOrderFilter === 'livraison' ? 'on' : '' }}" wire:click="$set('producerOrderFilter', 'livraison')">En livraison</button>
         <button class="{{ $producerOrderFilter === 'terminees' ? 'on' : '' }}" wire:click="$set('producerOrderFilter', 'terminees')">Terminées</button>
         <button class="{{ $producerOrderFilter === 'refusees' ? 'on' : '' }}" wire:click="$set('producerOrderFilter', 'refusees')">Refusées / annulées</button>
       </div>
@@ -129,7 +128,6 @@
         <button class="{{ $buyerOrderFilter === 'nouvelles' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'nouvelles')">Nouvelles demandes</button>
         <button class="{{ $buyerOrderFilter === 'negociation' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'negociation')">En négociation</button>
         <button class="{{ $buyerOrderFilter === 'confirmees' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'confirmees')">Confirmées</button>
-        <button class="{{ $buyerOrderFilter === 'livraison' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'livraison')">En livraison</button>
         <button class="{{ $buyerOrderFilter === 'terminees' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'terminees')">Terminées</button>
         <button class="{{ $buyerOrderFilter === 'refusees' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'refusees')">Refusées / annulées</button>
       </div>

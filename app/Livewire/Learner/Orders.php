@@ -40,19 +40,18 @@ class Orders extends Component
     }
 
     /**
-     * Regroupe les 13 statuts de CropOrderStatus en 6 grandes étapes — un onglet par
-     * statut brut (audit design : capture d'écran d'une barre de 14 onglets sur 3 lignes,
-     * illisible) rendait la page « Mes commandes » illisible côté acheteur alors que le
-     * côté producteur, juste au-dessus sur la même page, groupait déjà proprement. Même
-     * regroupement des deux côtés — sémantique identique, seul le point de vue change.
+     * Regroupe les 8 statuts de CropOrderStatus en 5 grandes étapes — un onglet par statut
+     * brut (audit design : capture d'écran d'une barre de 14 onglets sur 3 lignes, illisible,
+     * à l'époque du parcours non simplifié) rendait la page « Mes commandes » illisible côté
+     * acheteur. Même regroupement des deux côtés — sémantique identique, seul le point de vue
+     * change.
      */
     private function statusGroups(): array
     {
         return [
             'nouvelles' => [CropOrderStatus::EnAttenteProducteur],
-            'negociation' => [CropOrderStatus::Acceptee, CropOrderStatus::EnAttenteValidationAdmin, CropOrderStatus::NegociationLivraison],
+            'negociation' => [CropOrderStatus::Acceptee, CropOrderStatus::PropositionEnvoyee],
             'confirmees' => [CropOrderStatus::CommandeConfirmee],
-            'livraison' => [CropOrderStatus::AideLivraison, CropOrderStatus::LivraisonEnPreparation, CropOrderStatus::LivraisonEnCours, CropOrderStatus::LivraisonAutoOrganisee],
             'terminees' => [CropOrderStatus::Livree],
             'refusees' => [CropOrderStatus::Refusee, CropOrderStatus::Annulee],
         ];

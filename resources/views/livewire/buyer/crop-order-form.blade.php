@@ -3,7 +3,7 @@
   <div class="mkt-page-intro">
     <div>
       <h2>Passer une commande</h2>
-      <p>Décrivez votre besoin — le producteur pourra l'accepter, la refuser, ou vous proposer des conditions de livraison à négocier.</p>
+      <p>Décrivez votre besoin — le producteur l'acceptera ou la refusera, puis vous proposera un prix que vous pourrez accepter.</p>
     </div>
   </div>
 

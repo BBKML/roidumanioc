@@ -3,7 +3,6 @@
 namespace Tests\Feature\CropOrder;
 
 use App\Actions\CreateCropOrder;
-use App\Enums\DeliveryAssistStatus;
 use App\Livewire\CropOrder\Show;
 use App\Models\BuyerProfile;
 use App\Models\CropOffer;
@@ -89,89 +88,67 @@ class CropOrderShowTest extends TestCase
         $order->refresh();
         $this->assertSame('acceptee', $order->status->value);
 
+        // Le prix est visible IMMÉDIATEMENT de l'acheteur — aucune étape admin entre les deux.
         Livewire::actingAs($this->producerUser)->test(Show::class, ['cropOrder' => $order])
             ->set('productPriceTotal', '300000')
-            ->set('deliveryFeeProposed', '25000')
-            ->call('submitDeliveryConditions')
+            ->set('deliveryFee', '25000')
+            ->call('submitPriceProposal')
             ->assertHasNoErrors();
         $order->refresh();
-        $this->assertSame('en_attente_validation_admin', $order->status->value);
+        $this->assertSame('proposition_envoyee', $order->status->value);
 
-        // L'acheteur ne voit rien tant que l'admin n'a pas validé.
         Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order])
-            ->assertDontSee('300 000')
-            ->assertDontSee('25 000');
-
-        Livewire::actingAs($this->admin)->test(Show::class, ['cropOrder' => $order])
             ->assertSee('300 000')
             ->assertSee('25 000')
-            ->call('approveDeliveryConditions')
-            ->assertHasNoErrors();
-        $order->refresh();
-        $this->assertSame('negociation_livraison', $order->status->value);
-
-        // Le montant proposé apparaît dans l'historique — jamais un bouton "Aide livraison" pour l'instant.
-        Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order])
-            ->assertDontSee('🚚 Aide livraison')
-            ->set('proposedAmount', '15000')
-            ->call('proposeDeliveryFee')
-            ->assertHasNoErrors();
-        $order->refresh();
-        $this->assertCount(2, $order->deliveryProposals);
-
-        Livewire::actingAs($this->producerUser)->test(Show::class, ['cropOrder' => $order])
-            ->call('acceptDeliveryFee')
+            ->call('acceptPriceProposal')
             ->assertHasNoErrors();
         $order->refresh();
         $this->assertSame('commande_confirmee', $order->status->value);
-        $this->assertSame(315000, $order->total_amount);
+        $this->assertSame(325000, $order->total_amount);
 
-        // Les 3 choix n'apparaissent QU'à partir d'ici.
+        // Livraison directe entre les parties — aucun bouton "aide livraison", juste un
+        // moyen de contact + la confirmation de réception par l'acheteur.
         Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order])
-            ->assertSee('🚚 Aide livraison')
-            ->call('requestDeliveryAssistance')
+            ->assertDontSee('Aide livraison')
+            ->call('markDelivered')
             ->assertHasNoErrors();
         $order->refresh();
-        $this->assertSame('aide_livraison', $order->status->value);
-        $this->assertNotNull($order->deliveryAssist);
+        $this->assertSame('livree', $order->status->value);
+        $this->assertNotNull($order->delivered_at);
     }
 
-    public function test_admin_can_reject_conditions_and_producer_can_resubmit(): void
+    public function test_the_buyer_can_refuse_the_price_and_the_producer_resubmits(): void
     {
         $order = $this->makeOrder();
         $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
+        $order->fresh()->submitPriceProposal($this->producerUser, 300000, 25000);
         $order->refresh();
 
-        Livewire::actingAs($this->admin)->test(Show::class, ['cropOrder' => $order])
-            ->set('adminReviewNote', 'Frais trop élevés')
-            ->call('rejectDeliveryConditions')
+        Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order])
+            ->call('refusePriceProposal')
             ->assertHasNoErrors();
         $order->refresh();
         $this->assertSame('acceptee', $order->status->value);
 
         Livewire::actingAs($this->producerUser)->test(Show::class, ['cropOrder' => $order])
             ->set('productPriceTotal', '280000')
-            ->set('deliveryFeeProposed', '20000')
-            ->call('submitDeliveryConditions')
+            ->set('deliveryFee', '20000')
+            ->call('submitPriceProposal')
             ->assertHasNoErrors();
         $order->refresh();
-        $this->assertSame('en_attente_validation_admin', $order->status->value);
+        $this->assertSame('proposition_envoyee', $order->status->value);
+        $this->assertSame(280000, $order->product_price_total);
     }
 
-    public function test_a_party_cannot_approve_or_reject_conditions(): void
+    public function test_a_party_cannot_accept_or_refuse_their_own_price_proposal(): void
     {
         $order = $this->makeOrder();
         $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
+        $order->fresh()->submitPriceProposal($this->producerUser, 300000, 25000);
         $order->refresh();
 
         Livewire::actingAs($this->producerUser)->test(Show::class, ['cropOrder' => $order])
-            ->call('approveDeliveryConditions')
-            ->assertForbidden();
-
-        Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order])
-            ->call('approveDeliveryConditions')
+            ->call('acceptPriceProposal')
             ->assertForbidden();
     }
 
@@ -179,37 +156,35 @@ class CropOrderShowTest extends TestCase
     {
         $order = $this->makeOrder();
         $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
+        $order->fresh()->submitPriceProposal($this->producerUser, 300000, 25000);
         $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 15000);
-        $order = $order->fresh();
-        $order->acceptDeliveryFee($this->producerUser);
+        $order->acceptPriceProposal($this->buyerUser);
 
         return $order->fresh();
     }
 
-    public function test_self_arranged_delivery_flow_through_the_livewire_component(): void
+    public function test_only_the_buyer_marks_the_order_delivered(): void
     {
         $order = $this->confirmedOrder();
 
-        Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order])
-            ->call('declareSelfArrangedDelivery', 'acheteur')
-            ->assertHasNoErrors();
-        $order->refresh();
-        $this->assertSame('livraison_auto_organisee', $order->status->value);
-        $this->assertSame('acheteur', $order->self_arranged_mode);
-
-        // Seul l'acheteur peut confirmer la réception.
         Livewire::actingAs($this->producerUser)->test(Show::class, ['cropOrder' => $order])
-            ->call('confirmSelfArrangedDelivery')
+            ->call('markDelivered')
             ->assertForbidden();
 
         Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order])
-            ->call('confirmSelfArrangedDelivery')
+            ->call('markDelivered')
             ->assertHasNoErrors();
         $order->refresh();
         $this->assertSame('livree', $order->status->value);
+    }
+
+    public function test_a_whatsapp_contact_link_appears_once_confirmed(): void
+    {
+        $this->producerUser->update(['phone' => '0102030405']);
+        $order = $this->confirmedOrder();
+
+        Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order])
+            ->assertViewHas('whatsappLink', fn ($link) => $link !== null && str_contains($link, 'wa.me/225102030405'));
     }
 
     public function test_the_refuse_button_is_not_shown_once_accepted(): void

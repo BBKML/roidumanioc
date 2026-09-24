@@ -65,11 +65,8 @@ class CropOrderDisputeTest extends TestCase
     {
         $order = $this->makeOrder();
         $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
-        $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 15000);
-        $order->fresh()->acceptDeliveryFee($this->producerUser);
+        $order->fresh()->submitPriceProposal($this->producerUser, 300000, 15000);
+        $order->fresh()->acceptPriceProposal($this->buyerUser);
 
         return $order->fresh();
     }
@@ -90,8 +87,7 @@ class CropOrderDisputeTest extends TestCase
     public function test_a_dispute_cannot_be_raised_on_a_terminal_order(): void
     {
         $order = $this->confirmedOrder();
-        $order->declareSelfArrangedDelivery($this->buyerUser, 'acheteur');
-        $order->fresh()->confirmSelfArrangedDelivery($this->buyerUser);
+        $order->markDelivered($this->buyerUser);
         $order->refresh();
 
         $this->assertSame(CropOrderStatus::Livree, $order->status);

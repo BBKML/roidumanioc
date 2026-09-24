@@ -7,7 +7,6 @@ use App\Models\CommunityPost;
 use App\Models\ContactMessage;
 use App\Models\Conversation;
 use App\Models\CropOrder;
-use App\Models\DeliveryAssist;
 use App\Models\MarketplaceListing;
 use App\Models\Order;
 use App\Models\Payment;
@@ -35,8 +34,10 @@ class Nav extends Component
                 ->count(),
             'admin.producers' => ProducerProfile::whereNull('verified_at')->count(),
             'admin.collaborations' => Collaboration::where('status', 'litige')->count(),
-            'admin.crop-orders' => CropOrder::whereIn('status', ['en_attente_producteur', 'en_attente_validation_admin'])->count(),
-            'admin.delivery-assists' => DeliveryAssist::whereNotIn('status', ['livree', 'annulee'])->count(),
+            // Parcours simplifié (§7) : l'admin n'agit plus qu'en cas de litige, jamais sur le
+            // déroulement normal d'une commande — le badge ne compte donc plus que ça (avant :
+            // comptait aussi les commandes en attente de validation admin, pouvoir supprimé).
+            'admin.crop-orders' => CropOrder::where('status', 'litige')->count(),
         ];
 
         $nav = [
@@ -72,7 +73,6 @@ class Nav extends Component
                 ['admin.collaborations', 'Collaborations', 'leaf'],
                 ['admin.reviews', 'Avis', 'flag'],
                 ['admin.crop-orders', 'Commandes producteur', 'cart'],
-                ['admin.delivery-assists', 'Aide livraison', 'truck'],
             ],
             'Gestion' => [
                 ['admin.members', 'Membres', 'users'],

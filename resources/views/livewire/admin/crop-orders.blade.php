@@ -3,7 +3,7 @@
   <div class="mkt-page-intro">
     <div>
       <h2>Commandes producteur</h2>
-      <p>{{ $counts['tous'] }} commande(s) au total · {{ $counts['litige'] }} en litige. Supervision en lecture seule pour l'essentiel — chaque commande reste pilotée par le producteur et l'acheteur, jamais par l'admin (sauf litige et aide à la livraison, gérée à part).</p>
+      <p>{{ $counts['tous'] }} commande(s) au total · {{ $counts['litige'] }} en litige. Supervision en lecture seule — chaque commande est pilotée directement par le producteur et l'acheteur (prix, livraison, paiement), l'admin n'intervient qu'en cas de litige signalé.</p>
     </div>
   </div>
 

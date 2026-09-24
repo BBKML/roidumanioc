@@ -4,49 +4,41 @@ namespace App\Enums;
 
 /**
  * Machine à états du parcours de commande producteur↔acheteur (voir App\Models\CropOrder).
- * Chemin nominal : EnAttenteProducteur -> Acceptee -> EnAttenteValidationAdmin ->
- * NegociationLivraison -> AccordFinal -> CommandeConfirmee -> AideLivraison ->
- * LivraisonEnPreparation -> LivraisonEnCours -> Livree.
  *
- * `AccordFinal` n'est JAMAIS persisté en base (voir CropOrder::acceptDeliveryFee(), qui
- * saute directement de NegociationLivraison à CommandeConfirmee) — même précédent que
- * CollaborationStatus::LivraisonConfirmee : il n'existe que pour que le stepper affiche
- * cette étape « acquise » dès que CommandeConfirmee est atteint.
+ * Simplifiée à l'extrême (audit produit : « Le Roi du Manioc est uniquement une marketplace
+ * qui met en relation producteur et acheteur — producteur et acheteur s'accordent directement
+ * sur le produit, le prix, la livraison et le paiement ») — l'admin n'intervient plus dans le
+ * déroulement normal d'une commande, seulement en cas de litige. Chemin nominal :
+ * EnAttenteProducteur -> Acceptee -> PropositionEnvoyee -> CommandeConfirmee -> Livree.
  *
- * `EnAttenteValidationAdmin` : les conditions de livraison soumises par le producteur ne
- * sont JAMAIS visibles de l'acheteur tant que l'admin ne les a pas validées (§ demande
- * explicite — admin et producteur en discutent avant que l'acheteur ne voie quoi que ce
- * soit). L'admin peut valider (→ NegociationLivraison, la proposition part réellement à
- * l'acheteur) ou renvoyer au producteur (→ retour à Acceptee, pour resoumission).
- *
- * `LivraisonAutoOrganisee` : alternative à AideLivraison/LivraisonEnPreparation/
- * LivraisonEnCours — le client vient récupérer lui-même (ou a son propre livreur), ou le
- * producteur livre lui-même, SANS jamais passer par l'aide de l'administration.
- * Volontairement absent de happyPath() (comme Refusee/Annulee) : c'est une branche
- * alternative, pas une étape du chemin assisté par l'admin.
+ * `PropositionEnvoyee` : le producteur a soumis un prix + des frais de livraison, visibles
+ * IMMÉDIATEMENT de l'acheteur (plus de validation admin intermédiaire). L'acheteur accepte
+ * (-> CommandeConfirmee, le total devient définitif) ou refuse (-> retour à Acceptee, le
+ * producteur peut resoumettre un nouveau prix — pas de négociation ligne par ligne, juste un
+ * aller-retour simple).
  *
  * Refusee (refus initial du producteur, depuis EnAttenteProducteur uniquement) et Annulee
- * (abandon après acceptation, par l'une ou l'autre partie) sont deux issues terminales
+ * (abandon avant confirmation, par l'une ou l'autre partie) sont deux issues terminales
  * négatives distinctes — voir CropOrder::refuse()/cancel().
  *
  * Litige (§14/§25) : déclenché exclusivement par l'admin via CropOrder::markDisputed() —
- * jamais automatiquement, jamais par une partie. Gèle les transitions normales ; résolu
- * par resolveDispute() qui restaure le statut d'avant litige (`disputed_from_status`),
- * jamais un statut fixe unique (CropOrder n'a pas un seul état « actif » comme
- * Collaboration::EnCours). Volontairement absent de happyPath() et de isTerminal().
+ * jamais automatiquement, jamais par une partie. Gèle les transitions normales ; résolu par
+ * resolveDispute() qui restaure le statut d'avant litige (`disputed_from_status`), jamais un
+ * statut fixe unique. Volontairement absent de happyPath() et de isTerminal() — c'est le SEUL
+ * pouvoir normal de l'admin sur ce parcours (§7 : « fonctionnement normal = admin aucune
+ * intervention, problème/litige = admin intervention possible »).
+ *
+ * Une fois `commande_confirmee`, la livraison est organisée DIRECTEMENT entre producteur et
+ * acheteur (aucun suivi applicatif — ni aide admin, ni mode auto-organisé distinct comme
+ * avant cette simplification) : seul un bouton « J'ai reçu ma commande » (acheteur
+ * uniquement, CropOrder::markDelivered()) fait passer à `livree`.
  */
 enum CropOrderStatus: string
 {
     case EnAttenteProducteur = 'en_attente_producteur';
     case Acceptee = 'acceptee';
-    case EnAttenteValidationAdmin = 'en_attente_validation_admin';
-    case NegociationLivraison = 'negociation_livraison';
-    case AccordFinal = 'accord_final';
+    case PropositionEnvoyee = 'proposition_envoyee';
     case CommandeConfirmee = 'commande_confirmee';
-    case AideLivraison = 'aide_livraison';
-    case LivraisonEnPreparation = 'livraison_en_preparation';
-    case LivraisonEnCours = 'livraison_en_cours';
-    case LivraisonAutoOrganisee = 'livraison_auto_organisee';
     case Livree = 'livree';
     case Refusee = 'refusee';
     case Annulee = 'annulee';
@@ -57,14 +49,8 @@ enum CropOrderStatus: string
         return match ($this) {
             self::EnAttenteProducteur => 'En attente du producteur',
             self::Acceptee => 'Acceptée',
-            self::EnAttenteValidationAdmin => 'En attente de validation admin',
-            self::NegociationLivraison => 'Négociation de la livraison',
-            self::AccordFinal => 'Accord final',
+            self::PropositionEnvoyee => 'Proposition envoyée',
             self::CommandeConfirmee => 'Commande confirmée',
-            self::AideLivraison => 'Aide livraison demandée',
-            self::LivraisonEnPreparation => 'Livraison en préparation',
-            self::LivraisonEnCours => 'Livraison en cours',
-            self::LivraisonAutoOrganisee => 'Livraison auto-organisée',
             self::Livree => 'Livrée',
             self::Refusee => 'Refusée',
             self::Annulee => 'Annulée',
@@ -72,13 +58,12 @@ enum CropOrderStatus: string
         };
     }
 
-    /** Étapes du chemin nominal « assisté », dans l'ordre — sert au stepper visuel. */
+    /** Étapes du chemin nominal, dans l'ordre — sert au stepper visuel. */
     public static function happyPath(): array
     {
         return [
-            self::EnAttenteProducteur, self::Acceptee, self::EnAttenteValidationAdmin,
-            self::NegociationLivraison, self::AccordFinal, self::CommandeConfirmee,
-            self::AideLivraison, self::LivraisonEnPreparation, self::LivraisonEnCours, self::Livree,
+            self::EnAttenteProducteur, self::Acceptee, self::PropositionEnvoyee,
+            self::CommandeConfirmee, self::Livree,
         ];
     }
 

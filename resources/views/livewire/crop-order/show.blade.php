@@ -1,7 +1,6 @@
 @php
     $o = $cropOrder;
     $unitLabel = \App\Enums\CropUnit::tryFrom($o->requested_unit)?->label() ?? $o->requested_unit;
-    $isTerminalNegative = in_array($o->status, [\App\Enums\CropOrderStatus::Refusee, \App\Enums\CropOrderStatus::Annulee], true);
 @endphp
 <div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
@@ -42,7 +41,7 @@
 
   <div class="grid g-3">
 
-    {{-- Bloc 1 : Progression + demande initiale --}}
+    {{-- Bloc 1 : Progression + actions du chemin nominal --}}
     <div class="mkt-card pad-lg">
       <div class="mkt-card-head"><h3>Progression</h3></div>
       <div class="stepper">
@@ -146,16 +145,15 @@
       @endif
     </div>
 
-    {{-- Bloc 3 : Conditions et négociation des frais de livraison --}}
+    {{-- Bloc 3 : Prix et livraison --}}
     <div class="mkt-card pad-lg">
-      <div class="mkt-card-head"><h3>Livraison</h3></div>
+      <div class="mkt-card-head"><h3>Prix &amp; livraison</h3></div>
 
-      @if ($canSubmitDeliveryConditions)
-        <form wire:submit="submitDeliveryConditions">
+      @if ($canSubmitPriceProposal)
+        <form wire:submit="submitPriceProposal">
           <p class="muted" style="font-size:.78rem">
-            Renseignez le prix du produit pour cette commande et le montant de frais de livraison que vous proposez.
-            Ces conditions seront d'abord soumises à l'administration, qui les valide avant qu'elles
-            n'atteignent l'acheteur.
+            Indiquez le prix total du produit pour cette commande et vos frais de livraison. L'acheteur les verra
+            immédiatement et pourra accepter ou refuser.
           </p>
           <div class="field-row">
             <div class="field">
@@ -164,183 +162,76 @@
               @error('productPriceTotal') <span class="inline-err">{{ $message }}</span> @enderror
             </div>
             <div class="field">
-              <label>Frais de livraison proposés (FCFA)</label>
-              <input type="number" min="0" wire:model="deliveryFeeProposed">
-              @error('deliveryFeeProposed') <span class="inline-err">{{ $message }}</span> @enderror
+              <label>Frais de livraison (FCFA)</label>
+              <input type="number" min="0" wire:model="deliveryFee">
+              @error('deliveryFee') <span class="inline-err">{{ $message }}</span> @enderror
             </div>
           </div>
           <div class="field">
             <label>Précisions <span class="muted">(facultatif)</span></label>
-            <textarea wire:model="deliveryConditionsNote" rows="2"></textarea>
-            @error('deliveryConditionsNote') <span class="inline-err">{{ $message }}</span> @enderror
+            <textarea wire:model="priceProposalNote" rows="2"></textarea>
+            @error('priceProposalNote') <span class="inline-err">{{ $message }}</span> @enderror
           </div>
-          <button type="submit" class="mkt-btn">Soumettre à l'administration</button>
+          <button type="submit" class="mkt-btn">Envoyer le prix à l'acheteur</button>
         </form>
       @endif
 
-      @if ($o->status === \App\Enums\CropOrderStatus::EnAttenteValidationAdmin)
-        @if ($isViewerAdmin && $canReviewDeliveryConditions)
-          <div>
-            <p class="muted" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;font-weight:800">Conditions soumises par le producteur — jamais encore visibles de l'acheteur</p>
-            <dl class="kv order-summary-kv">
-              <dt>Prix du produit</dt>
-              <dd>{{ number_format((float) $o->pending_product_price_total, 0, ',', ' ') }} FCFA</dd>
-              <dt>Frais de livraison proposés</dt>
-              <dd>{{ number_format((float) $o->pending_delivery_fee, 0, ',', ' ') }} FCFA</dd>
-              @if ($o->delivery_conditions_note)
-                <dt>Note du producteur</dt>
-                <dd>{{ $o->delivery_conditions_note }}</dd>
-              @endif
-            </dl>
-            <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
-              <button class="mkt-btn sm" wire:click="approveDeliveryConditions" data-confirm="Valider ces conditions et les envoyer à l'acheteur ?">Valider et envoyer à l'acheteur</button>
-              @if (! $showRejectForm)
-                <button type="button" class="mkt-btn sm danger" wire:click="$set('showRejectForm', true)">Renvoyer au producteur</button>
-              @endif
-            </div>
-            @if ($showRejectForm)
-              <div style="margin-top:.8rem">
-                <div class="field">
-                  <label>Motif du renvoi (visible du producteur)</label>
-                  <textarea wire:model="adminReviewNote" rows="2"></textarea>
-                  @error('adminReviewNote') <span class="inline-err">{{ $message }}</span> @enderror
-                </div>
-                <button class="mkt-btn sm danger" wire:click="rejectDeliveryConditions">Confirmer le renvoi</button>
-                <button type="button" class="mkt-btn sm secondary" wire:click="$set('showRejectForm', false)">Annuler</button>
-              </div>
-            @endif
-          </div>
-        @elseif ($o->isProducer(auth()->user()))
-          <p style="margin:0;font-weight:700">En attente de validation par l'administration.</p>
-          <dl class="kv order-summary-kv" style="margin-top:.6rem">
-            <dt>Prix soumis</dt>
-            <dd>{{ number_format((float) $o->pending_product_price_total, 0, ',', ' ') }} FCFA</dd>
-            <dt>Frais de livraison soumis</dt>
-            <dd>{{ number_format((float) $o->pending_delivery_fee, 0, ',', ' ') }} FCFA</dd>
-          </dl>
-        @else
-          <p style="margin:0;font-weight:700">Le producteur a soumis ses conditions de livraison.</p>
-          <p class="muted" style="font-size:.84rem">En attente de validation par l'administration avant de vous être communiquées.</p>
-        @endif
-      @endif
-
-      @if (! in_array($o->status, [\App\Enums\CropOrderStatus::Acceptee, \App\Enums\CropOrderStatus::EnAttenteValidationAdmin], true) && $o->product_price_total)
+      @if ($o->status === \App\Enums\CropOrderStatus::PropositionEnvoyee)
         <dl class="kv order-summary-kv">
           <dt>Prix du produit</dt>
           <dd>{{ number_format((float) $o->product_price_total, 0, ',', ' ') }} FCFA</dd>
+          <dt>Frais de livraison</dt>
+          <dd>{{ number_format((float) $o->delivery_fee_agreed, 0, ',', ' ') }} FCFA</dd>
+          <dt>Total</dt>
+          <dd><b>{{ number_format((float) ($o->product_price_total + $o->delivery_fee_agreed), 0, ',', ' ') }} FCFA</b></dd>
+          @if ($o->delivery_conditions_note)
+            <dt>Note du producteur</dt>
+            <dd>{{ $o->delivery_conditions_note }}</dd>
+          @endif
         </dl>
-      @endif
 
-      @if ($o->status === \App\Enums\CropOrderStatus::NegociationLivraison)
-        <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
-          <p class="muted" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;font-weight:800">Historique des frais de livraison</p>
-          <ul class="cr-history reset">
-            @foreach ($deliveryProposals as $proposal)
-              <li>
-                <span>
-                  {{ $proposal->proposedBy->name }} — {{ number_format($proposal->amount, 0, ',', ' ') }} FCFA
-                  <x-adm.pill :status="$proposal->status" />
-                  @if ($proposal->note)
-                    <br><span class="muted" style="font-size:.8rem">{{ $proposal->note }}</span>
-                  @endif
-                </span>
-                <time>{{ $proposal->created_at->translatedFormat('d/m/Y H:i') }}</time>
-              </li>
-            @endforeach
-          </ul>
-
-          @if ($canAcceptDeliveryFee || $canProposeDeliveryFee)
-            <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
-              @if ($canAcceptDeliveryFee)
-                <button class="mkt-btn sm" wire:click="acceptDeliveryFee" data-confirm="Accepter ce montant de frais de livraison et confirmer la commande ?">Accepter</button>
-              @endif
-            </div>
-            @if ($canProposeDeliveryFee)
-              <form wire:submit="proposeDeliveryFee" style="margin-top:.8rem">
-                <div class="field-row">
-                  <div class="field">
-                    <label>Contre-proposition (FCFA)</label>
-                    <input type="number" min="0" wire:model="proposedAmount">
-                    @error('proposedAmount') <span class="inline-err">{{ $message }}</span> @enderror
-                  </div>
-                </div>
-                <div class="field">
-                  <label>Note <span class="muted">(facultatif)</span></label>
-                  <textarea wire:model="proposalNote" rows="2"></textarea>
-                  @error('proposalNote') <span class="inline-err">{{ $message }}</span> @enderror
-                </div>
-                <button type="submit" class="mkt-btn sm secondary">Faire une contre-proposition</button>
-              </form>
+        @if ($canAcceptPriceProposal || $canRefusePriceProposal)
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
+            @if ($canAcceptPriceProposal)
+              <button class="mkt-btn sm" wire:click="acceptPriceProposal" data-confirm="Accepter ce prix et confirmer la commande ?">Accepter</button>
             @endif
-          @else
-            <p class="muted" style="font-size:.82rem;margin-top:.6rem">En attente de la réponse de l'autre partie…</p>
-          @endif
-        </div>
-      @endif
-
-      @if ($o->status === \App\Enums\CropOrderStatus::CommandeConfirmee)
-        <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
-          <dl class="kv order-summary-kv">
-            <dt>Frais de livraison convenus</dt>
-            <dd>{{ number_format((float) $o->delivery_fee_agreed, 0, ',', ' ') }} FCFA</dd>
-            <dt>Total</dt>
-            <dd><b>{{ number_format((float) $o->total_amount, 0, ',', ' ') }} FCFA</b></dd>
-          </dl>
-
-          @if ($canDeclareBuyerSelfArranged || $canDeclareProducerSelfArranged || $canRequestDeliveryAssistance)
-            <p class="muted" style="font-size:.78rem;margin-top:1rem">Comment la livraison sera-t-elle organisée ?</p>
-            <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.4rem">
-              @if ($canDeclareBuyerSelfArranged)
-                <button class="mkt-btn sm secondary" wire:click="declareSelfArrangedDelivery('acheteur')" data-confirm="Confirmez-vous que vous récupérez la marchandise vous-même (ou avec votre propre livreur), sans l'aide de l'administration ?">
-                  Je récupère moi-même / j'ai mon livreur
-                </button>
-              @endif
-              @if ($canDeclareProducerSelfArranged)
-                <button class="mkt-btn sm secondary" wire:click="declareSelfArrangedDelivery('producteur')" data-confirm="Confirmez-vous que vous livrez vous-même (ou avec votre propre livreur), sans l'aide de l'administration ?">
-                  Je livre moi-même / j'ai mon livreur
-                </button>
-              @endif
-              @if ($canRequestDeliveryAssistance)
-                <button class="mkt-btn sm" wire:click="requestDeliveryAssistance" data-confirm="Demander l'aide de l'administration pour organiser la livraison ?">
-                  🚚 Aide livraison
-                </button>
-              @endif
-            </div>
-          @endif
-        </div>
-      @endif
-
-      @if ($o->status === \App\Enums\CropOrderStatus::LivraisonAutoOrganisee)
-        <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
-          <p style="margin:0;font-weight:700">
-            Livraison auto-organisée —
-            {{ $o->self_arranged_mode === 'acheteur' ? "l'acheteur récupère lui-même / a son propre livreur" : 'le producteur livre lui-même / a son propre livreur' }}.
-          </p>
-          <p class="muted" style="font-size:.84rem">Déclaré par {{ $o->selfArrangedBy?->name }} le {{ $o->self_arranged_at?->translatedFormat('d F Y à H\hi') }}.</p>
-          <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem">
-            @if ($canConfirmSelfArrangedDelivery)
-              <button class="mkt-btn sm" wire:click="confirmSelfArrangedDelivery" data-confirm="Confirmez-vous avoir bien reçu la marchandise ?">J'ai reçu, confirmer</button>
-            @endif
-            @if ($canCancelSelfArrangedDelivery)
-              <button type="button" class="mkt-btn sm danger" wire:click="cancelSelfArrangedDelivery" data-confirm="Annuler la livraison auto-organisée et revenir aux 3 choix ?">Annuler</button>
+            @if ($canRefusePriceProposal)
+              <button class="mkt-btn sm danger" wire:click="refusePriceProposal" data-confirm="Refuser ce prix ? Le producteur pourra en proposer un nouveau.">Refuser</button>
             @endif
           </div>
-        </div>
+        @else
+          <p class="muted" style="font-size:.82rem;margin-top:.6rem">En attente de la réponse de l'acheteur…</p>
+        @endif
       @endif
 
-      @if (in_array($o->status, [\App\Enums\CropOrderStatus::AideLivraison, \App\Enums\CropOrderStatus::LivraisonEnPreparation, \App\Enums\CropOrderStatus::LivraisonEnCours], true))
-        <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
-          <p style="margin:0;font-weight:700">L'administration organise la livraison.</p>
-          <p class="muted" style="font-size:.84rem">Statut actuel : {{ $o->status->label() }}</p>
-        </div>
-      @endif
+      @if ($o->status === \App\Enums\CropOrderStatus::CommandeConfirmee || $o->status === \App\Enums\CropOrderStatus::Livree)
+        <dl class="kv order-summary-kv">
+          <dt>Prix du produit</dt>
+          <dd>{{ number_format((float) $o->product_price_total, 0, ',', ' ') }} FCFA</dd>
+          <dt>Frais de livraison</dt>
+          <dd>{{ number_format((float) $o->delivery_fee_agreed, 0, ',', ' ') }} FCFA</dd>
+          <dt>Total (définitif)</dt>
+          <dd><b>{{ number_format((float) $o->total_amount, 0, ',', ' ') }} FCFA</b></dd>
+        </dl>
 
-      @if ($o->status === \App\Enums\CropOrderStatus::Livree)
         <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
-          <p style="margin:0;font-weight:700;color:var(--leaf)">Commande livrée.</p>
-          <p class="muted" style="font-size:.84rem">
-            {{ $o->self_arranged_mode ? 'Livraison auto-organisée.' : "Livraison organisée avec l'aide de l'administration." }}
-          </p>
+          @if ($o->status === \App\Enums\CropOrderStatus::CommandeConfirmee)
+            <p style="margin:0;font-weight:700">🤝 Livraison organisée directement entre l'acheteur et le producteur.</p>
+          @else
+            <p style="margin:0;font-weight:700;color:var(--leaf)">✅ Commande livrée.</p>
+          @endif
+
+          @if ($whatsappLink)
+            <a class="mkt-btn sm secondary" style="margin-top:.8rem" href="{{ $whatsappLink }}" target="_blank" rel="noopener">
+              Contacter {{ $o->isBuyer(auth()->user()) ? 'le producteur' : "l'acheteur" }}
+            </a>
+          @endif
+
+          @if ($canMarkDelivered)
+            <div style="margin-top:.8rem">
+              <button class="mkt-btn sm" wire:click="markDelivered" data-confirm="Confirmez-vous avoir bien reçu votre commande ?">J'ai reçu ma commande</button>
+            </div>
+          @endif
         </div>
       @endif
     </div>

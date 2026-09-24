@@ -69,11 +69,8 @@ class CropOrderPaymentTest extends TestCase
     {
         $order = $this->makeOrder();
         $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
-        $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 15000);
-        $order->fresh()->acceptDeliveryFee($this->producerUser);
+        $order->fresh()->submitPriceProposal($this->producerUser, 300000, 15000);
+        $order->fresh()->acceptPriceProposal($this->buyerUser);
 
         return $order->fresh(); // total_amount = 315000
 

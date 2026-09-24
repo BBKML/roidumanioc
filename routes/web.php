@@ -28,7 +28,6 @@ use App\Livewire\Admin\Conversations as AdminConversations;
 use App\Livewire\Admin\CropOffers as AdminCropOffers;
 use App\Livewire\Admin\CropOrders as AdminCropOrders;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
-use App\Livewire\Admin\DeliveryAssists as AdminDeliveryAssists;
 use App\Livewire\Admin\Events as AdminEvents;
 use App\Livewire\Admin\Formations as AdminFormations;
 use App\Livewire\Admin\LessonManager;
@@ -306,11 +305,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // contenu déposé (cf. Review, immuable).
     Route::get('/avis', AdminReviews::class)->name('reviews');
 
-    // Parcours de commande structuré (§10) — distinct de la mise en relation ci-dessus.
-    // /commandes-produits : supervision en lecture seule. /aide-livraison : seul pouvoir
-    // propre de l'admin sur App\Models\CropOrder (markDeliveryAssistStep).
+    // Parcours de commande structuré (§1/§2/§7) — distinct de la mise en relation ci-dessus.
+    // Supervision en lecture seule + résolution des litiges : seul pouvoir propre de l'admin
+    // sur App\Models\CropOrder depuis la simplification du parcours (plus d'aide livraison,
+    // plus de validation admin des conditions — producteur et acheteur s'accordent seuls).
     Route::get('/commandes-produits', AdminCropOrders::class)->name('crop-orders');
-    Route::get('/aide-livraison', AdminDeliveryAssists::class)->name('delivery-assists');
 
     // Site dynamique — messages & infolettre
     Route::get('/messages', AdminMessages::class)->name('messages');

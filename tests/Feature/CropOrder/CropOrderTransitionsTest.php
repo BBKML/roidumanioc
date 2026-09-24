@@ -4,8 +4,6 @@ namespace Tests\Feature\CropOrder;
 
 use App\Actions\CreateCropOrder;
 use App\Enums\CropOrderStatus;
-use App\Enums\DeliveryAssistStatus;
-use App\Enums\DeliveryProposalStatus;
 use App\Models\BuyerProfile;
 use App\Models\CropOffer;
 use App\Models\CropOrder;
@@ -15,6 +13,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
+/**
+ * Parcours de commande simplifié (§1-§7, audit produit) : plus de validation admin des
+ * conditions de livraison, plus de négociation des frais ligne par ligne, plus d'aide
+ * livraison/mode auto-organisé — le producteur soumet un prix (visible immédiatement de
+ * l'acheteur), l'acheteur accepte (commande confirmée, total figé) ou refuse (retour au
+ * producteur, qui peut resoumettre), puis la livraison se règle directement entre les
+ * parties. L'admin n'a plus qu'UN pouvoir sur ce parcours : le litige.
+ */
 class CropOrderTransitionsTest extends TestCase
 {
     use RefreshDatabase;
@@ -62,6 +68,30 @@ class CropOrderTransitionsTest extends TestCase
         return app(CreateCropOrder::class)->handle(
             $this->buyerUser, $this->offer, 20.0, 'kg', 'Cocody', null, null, 'Mobile Money', null, null,
         );
+    }
+
+    protected function acceptedOrder(): CropOrder
+    {
+        $order = $this->makeOrder();
+        $order->accept($this->producerUser);
+
+        return $order->fresh();
+    }
+
+    protected function proposedOrder(int $price = 300000, int $fee = 25000): CropOrder
+    {
+        $order = $this->acceptedOrder();
+        $order->submitPriceProposal($this->producerUser, $price, $fee, 'Livraison sous 3 jours');
+
+        return $order->fresh();
+    }
+
+    protected function confirmedOrder(): CropOrder
+    {
+        $order = $this->proposedOrder();
+        $order->acceptPriceProposal($this->buyerUser);
+
+        return $order->fresh();
     }
 
     /* ------------------------------------------------------------------ *
@@ -137,282 +167,199 @@ class CropOrderTransitionsTest extends TestCase
         $this->assertFalse($order->cancel($this->producerUser));
     }
 
-    public function test_either_party_can_cancel_during_negotiation(): void
+    public function test_either_party_can_cancel_once_accepted(): void
     {
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
+        $order = $this->acceptedOrder();
 
         $this->assertTrue($order->fresh()->cancel($this->producerUser));
     }
 
+    public function test_either_party_can_cancel_once_a_price_is_proposed(): void
+    {
+        $order = $this->proposedOrder();
+
+        $this->assertTrue($order->fresh()->cancel($this->buyerUser));
+    }
+
     public function test_cancel_is_impossible_once_confirmed(): void
     {
-        $order = $this->fullyNegotiatedOrder();
+        $order = $this->confirmedOrder();
 
         $this->assertFalse($order->fresh()->cancel($this->buyerUser));
     }
 
     /* ------------------------------------------------------------------ *
-     |  submitDeliveryConditionsForReview / approve / reject (validation admin)
+     |  submitPriceProposal — visible IMMÉDIATEMENT de l'acheteur, sans admin
      * ------------------------------------------------------------------ */
 
-    public function test_the_producer_submits_delivery_conditions_for_admin_review(): void
+    public function test_the_producer_submits_a_price_visible_immediately_by_the_buyer(): void
     {
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
+        $order = $this->acceptedOrder();
 
-        $this->assertTrue($order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000, 'Livraison sous 3 jours'));
+        $this->assertTrue($order->submitPriceProposal($this->producerUser, 300000, 25000, 'Livraison sous 3 jours'));
 
         $order->refresh();
-        $this->assertSame(CropOrderStatus::EnAttenteValidationAdmin, $order->status);
-        $this->assertSame(300000, $order->pending_product_price_total);
-        $this->assertSame(25000, $order->pending_delivery_fee);
-        // Rien n'est encore visible/réel côté acheteur : aucune ligne d'historique créée,
-        // product_price_total pas encore fixé.
-        $this->assertNull($order->product_price_total);
-        $this->assertCount(0, $order->deliveryProposals);
-    }
-
-    public function test_the_buyer_cannot_submit_delivery_conditions(): void
-    {
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-
-        $this->assertFalse($order->fresh()->submitDeliveryConditionsForReview($this->buyerUser, 300000, 25000));
-    }
-
-    public function test_only_an_admin_can_approve_or_reject_submitted_conditions(): void
-    {
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
-        $order->refresh();
-
-        $this->assertFalse($order->approveDeliveryConditions($this->producerUser));
-        $this->assertFalse($order->approveDeliveryConditions($this->buyerUser));
-        $this->assertTrue($order->approveDeliveryConditions($this->admin));
-    }
-
-    public function test_approving_releases_the_first_proposal_to_the_buyer(): void
-    {
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000, 'Livraison sous 3 jours');
-        $order = $order->fresh();
-
-        $this->assertTrue($order->approveDeliveryConditions($this->admin, 'Prix cohérent'));
-
-        $order->refresh();
-        $this->assertSame(CropOrderStatus::NegociationLivraison, $order->status);
+        $this->assertSame(CropOrderStatus::PropositionEnvoyee, $order->status);
         $this->assertSame(300000, $order->product_price_total);
-        $this->assertNull($order->pending_product_price_total);
-        $this->assertNull($order->pending_delivery_fee);
-        $this->assertCount(1, $order->deliveryProposals);
-        $this->assertSame(25000, $order->deliveryProposals->first()->amount);
-        $this->assertSame($this->producerUser->id, $order->deliveryProposals->first()->proposed_by);
-        $this->assertSame(DeliveryProposalStatus::EnAttente, $order->deliveryProposals->first()->status);
+        $this->assertSame(25000, $order->delivery_fee_agreed);
+        $this->assertSame('Livraison sous 3 jours', $order->delivery_conditions_note);
+        // Pas encore définitif : total_amount ne se fixe qu'à l'acceptation par l'acheteur.
+        $this->assertNull($order->total_amount);
     }
 
-    public function test_rejecting_sends_the_producer_back_to_resubmit(): void
+    public function test_the_buyer_cannot_submit_a_price_proposal(): void
     {
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
-        $order = $order->fresh();
+        $order = $this->acceptedOrder();
 
-        $this->assertTrue($order->rejectDeliveryConditions($this->admin, 'Frais de livraison trop élevés'));
-
-        $order->refresh();
-        $this->assertSame(CropOrderStatus::Acceptee, $order->status);
-        $this->assertNull($order->pending_product_price_total);
-        $this->assertNull($order->pending_delivery_fee);
-        $this->assertSame('Frais de livraison trop élevés', $order->admin_review_note);
-        $this->assertCount(0, $order->deliveryProposals);
-
-        // Le producteur peut resoumettre après un renvoi.
-        $this->assertTrue($order->canSubmitDeliveryConditionsBy($this->producerUser));
-        $this->assertTrue($order->submitDeliveryConditionsForReview($this->producerUser, 280000, 20000));
+        $this->assertFalse($order->fresh()->submitPriceProposal($this->buyerUser, 300000, 25000));
     }
 
-    public function test_review_actions_are_only_possible_from_the_pending_review_status(): void
+    public function test_a_stranger_cannot_submit_a_price_proposal(): void
+    {
+        $order = $this->acceptedOrder();
+
+        $this->assertFalse($order->fresh()->submitPriceProposal($this->stranger, 300000, 25000));
+    }
+
+    public function test_price_can_only_be_submitted_from_the_accepted_status(): void
     {
         $order = $this->makeOrder();
-        $order->accept($this->producerUser);
 
-        $this->assertFalse($order->approveDeliveryConditions($this->admin));
-        $this->assertFalse($order->rejectDeliveryConditions($this->admin, 'motif'));
+        $this->assertFalse($order->submitPriceProposal($this->producerUser, 300000, 25000));
     }
 
     /* ------------------------------------------------------------------ *
-     |  proposeDeliveryFee / acceptDeliveryFee — négociation, après validation admin
+     |  acceptPriceProposal / refusePriceProposal
      * ------------------------------------------------------------------ */
 
-    public function test_a_counter_proposal_supersedes_the_previous_one_without_deleting_it(): void
+    public function test_the_buyer_accepts_the_price_and_the_order_is_confirmed_with_a_frozen_total(): void
     {
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
+        $order = $this->proposedOrder();
+
+        $this->assertTrue($order->acceptPriceProposal($this->buyerUser));
+
         $order->refresh();
-
-        $this->assertTrue($order->proposeDeliveryFee($this->buyerUser, 15000, 'Trop cher'));
-        $order->refresh();
-
-        $this->assertCount(2, $order->deliveryProposals);
-        $proposals = $order->deliveryProposals()->oldest('id')->get();
-        $this->assertSame(DeliveryProposalStatus::Perimee, $proposals[0]->status);
-        $this->assertSame(DeliveryProposalStatus::EnAttente, $proposals[1]->status);
-        $this->assertSame(15000, $proposals[1]->amount);
-    }
-
-    public function test_a_party_cannot_act_on_their_own_latest_proposal(): void
-    {
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
-        $order->refresh();
-
-        // Le producteur vient de proposer (via l'admin) — il ne peut ni re-proposer, ni "accepter" sa propre offre.
-        $this->assertFalse($order->canProposeDeliveryFeeBy($this->producerUser));
-        $this->assertFalse($order->canAcceptDeliveryFeeBy($this->producerUser));
-        $this->assertTrue($order->canProposeDeliveryFeeBy($this->buyerUser));
-        $this->assertTrue($order->canAcceptDeliveryFeeBy($this->buyerUser));
-    }
-
-    protected function fullyNegotiatedOrder(): CropOrder
-    {
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
-        $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 15000);
-        $order = $order->fresh();
-        $order->acceptDeliveryFee($this->producerUser);
-
-        return $order->fresh();
-    }
-
-    public function test_accepting_a_proposal_confirms_the_order_and_freezes_totals(): void
-    {
-        $order = $this->fullyNegotiatedOrder();
-
         $this->assertSame(CropOrderStatus::CommandeConfirmee, $order->status);
-        $this->assertSame(15000, $order->delivery_fee_agreed);
-        $this->assertSame(315000, $order->total_amount);
+        $this->assertSame(325000, $order->total_amount);
         $this->assertNotNull($order->confirmed_at);
     }
 
-    public function test_accord_final_is_never_persisted_in_the_database(): void
+    public function test_the_producer_cannot_accept_their_own_price_proposal(): void
     {
-        $order = $this->fullyNegotiatedOrder();
+        $order = $this->proposedOrder();
 
-        $this->assertNotSame('accord_final', $order->getRawOriginal('status'));
-        $this->assertDatabaseMissing('crop_orders', ['id' => $order->id, 'status' => 'accord_final']);
+        $this->assertFalse($order->acceptPriceProposal($this->producerUser));
+    }
+
+    public function test_a_stranger_cannot_accept_a_price_proposal(): void
+    {
+        $order = $this->proposedOrder();
+
+        $this->assertFalse($order->acceptPriceProposal($this->stranger));
+    }
+
+    public function test_the_buyer_refuses_the_price_and_the_producer_can_resubmit(): void
+    {
+        $order = $this->proposedOrder();
+
+        $this->assertTrue($order->refusePriceProposal($this->buyerUser));
+
+        $order->refresh();
+        $this->assertSame(CropOrderStatus::Acceptee, $order->status);
+        $this->assertNull($order->total_amount);
+
+        // Pas de boucle de négociation ligne par ligne : le producteur peut simplement
+        // soumettre un nouveau prix, comme la toute première fois.
+        $this->assertTrue($order->canSubmitPriceProposalBy($this->producerUser));
+        $this->assertTrue($order->submitPriceProposal($this->producerUser, 280000, 20000));
+        $order->refresh();
+        $this->assertSame(CropOrderStatus::PropositionEnvoyee, $order->status);
+        $this->assertSame(280000, $order->product_price_total);
+    }
+
+    public function test_the_producer_cannot_refuse_their_own_price_proposal(): void
+    {
+        $order = $this->proposedOrder();
+
+        $this->assertFalse($order->refusePriceProposal($this->producerUser));
+    }
+
+    public function test_price_proposal_responses_are_only_possible_from_the_proposed_status(): void
+    {
+        $order = $this->acceptedOrder();
+
+        $this->assertFalse($order->acceptPriceProposal($this->buyerUser));
+        $this->assertFalse($order->refusePriceProposal($this->buyerUser));
     }
 
     /* ------------------------------------------------------------------ *
-     |  requestDeliveryAssistance / markDeliveryAssistStep
+     |  markDelivered — seule action de livraison restante, acheteur uniquement
      * ------------------------------------------------------------------ */
 
-    public function test_delivery_assistance_can_only_be_requested_once_confirmed(): void
+    public function test_the_buyer_marks_the_order_delivered(): void
     {
-        $order = $this->makeOrder();
+        $order = $this->confirmedOrder();
 
-        $this->assertFalse($order->requestDeliveryAssistance($this->buyerUser));
-    }
+        $this->assertFalse($order->canMarkDeliveredBy($this->producerUser));
+        $this->assertTrue($order->markDelivered($this->buyerUser));
 
-    public function test_either_party_can_request_delivery_assistance_once_confirmed(): void
-    {
-        $order = $this->fullyNegotiatedOrder();
-
-        $this->assertTrue($order->requestDeliveryAssistance($this->buyerUser));
-        $order->refresh();
-        $this->assertSame(CropOrderStatus::AideLivraison, $order->status);
-        $this->assertNotNull($order->deliveryAssist);
-        $this->assertSame(DeliveryAssistStatus::DemandeAide, $order->deliveryAssist->status);
-    }
-
-    public function test_requesting_delivery_assistance_twice_is_idempotent(): void
-    {
-        $order = $this->fullyNegotiatedOrder();
-        $order->requestDeliveryAssistance($this->buyerUser);
-
-        $this->assertFalse($order->fresh()->requestDeliveryAssistance($this->producerUser));
-        $this->assertSame(1, CropOrder::find($order->id)->deliveryAssist()->count());
-    }
-
-    public function test_only_an_admin_can_mark_a_delivery_assist_step(): void
-    {
-        $order = $this->fullyNegotiatedOrder();
-        $order->requestDeliveryAssistance($this->buyerUser);
-        $order->refresh();
-
-        $this->assertFalse($order->markDeliveryAssistStep($this->producerUser, DeliveryAssistStatus::EnPreparation));
-        $this->assertTrue($order->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::EnPreparation));
-    }
-
-    public function test_delivery_assist_steps_progress_in_order_and_update_the_global_status(): void
-    {
-        $order = $this->fullyNegotiatedOrder();
-        $order->requestDeliveryAssistance($this->buyerUser);
-        $order->refresh();
-
-        // Impossible de sauter une étape.
-        $this->assertFalse($order->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::EnCours));
-
-        $this->assertTrue($order->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::EnPreparation));
-        $order->refresh();
-        $this->assertSame(CropOrderStatus::LivraisonEnPreparation, $order->status);
-
-        $this->assertTrue($order->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::LivreurContacte));
-        $this->assertTrue($order->fresh()->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::EnCours));
-        $order->refresh();
-        $this->assertSame(CropOrderStatus::LivraisonEnCours, $order->status);
-
-        $this->assertTrue($order->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::Livree));
         $order->refresh();
         $this->assertSame(CropOrderStatus::Livree, $order->status);
-        $this->assertSame(DeliveryAssistStatus::Livree, $order->deliveryAssist->status);
+        $this->assertNotNull($order->delivered_at);
     }
 
-    public function test_cancelling_the_delivery_assist_returns_the_order_to_confirmed(): void
+    public function test_delivery_can_only_be_marked_once_confirmed(): void
     {
-        $order = $this->fullyNegotiatedOrder();
-        $order->requestDeliveryAssistance($this->buyerUser);
+        $order = $this->proposedOrder();
+
+        $this->assertFalse($order->markDelivered($this->buyerUser));
+    }
+
+    public function test_marking_delivered_is_idempotent(): void
+    {
+        $order = $this->confirmedOrder();
+        $order->markDelivered($this->buyerUser);
+
+        $this->assertFalse($order->fresh()->markDelivered($this->buyerUser));
+    }
+
+    /* ------------------------------------------------------------------ *
+     |  Litige — seul pouvoir normal de l'admin sur ce parcours (§7)
+     * ------------------------------------------------------------------ */
+
+    public function test_only_an_admin_can_mark_a_dispute(): void
+    {
+        $order = $this->confirmedOrder();
+
+        $this->assertFalse($order->markDisputed($this->buyerUser, 'motif'));
+        $this->assertFalse($order->markDisputed($this->producerUser, 'motif'));
+        $this->assertTrue($order->markDisputed($this->admin, 'Marchandise non conforme'));
+
+        $order->refresh();
+        $this->assertSame(CropOrderStatus::Litige, $order->status);
+        $this->assertSame(CropOrderStatus::CommandeConfirmee->value, $order->disputed_from_status);
+    }
+
+    public function test_resolving_a_dispute_restores_the_status_before_it(): void
+    {
+        $order = $this->confirmedOrder();
+        $order->markDisputed($this->admin, 'motif');
         $order->refresh();
 
-        $this->assertTrue($order->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::Annulee));
+        $this->assertFalse($order->resolveDispute($this->buyerUser, 'résolution'));
+        $this->assertTrue($order->resolveDispute($this->admin, 'Accord trouvé entre les parties'));
+
         $order->refresh();
         $this->assertSame(CropOrderStatus::CommandeConfirmee, $order->status);
-        $this->assertSame(DeliveryAssistStatus::Annulee, $order->deliveryAssist->status);
+        $this->assertNull($order->disputed_from_status);
     }
 
-    /**
-     * Régression (audit) : `requestDeliveryAssistance()` utilisait `firstOrCreate([], ...)`,
-     * qui réutilisait la ligne `DeliveryAssist` déjà `annulee` sans réinitialiser son statut
-     * — aucune transition ne sortant de `annulee`, la commande restait bloquée dans
-     * `aide_livraison` pour toujours. `updateOrCreate` doit repartir de `demande_aide`.
-     */
-    public function test_requesting_delivery_assistance_again_after_a_cancellation_resets_it(): void
+    public function test_a_dispute_cannot_be_marked_on_a_terminal_order(): void
     {
-        $order = $this->fullyNegotiatedOrder();
-        $order->requestDeliveryAssistance($this->buyerUser);
-        $order->refresh();
-        $order->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::Annulee);
-        $order->refresh();
+        $order = $this->makeOrder();
+        $order->refuse($this->producerUser);
 
-        $this->assertTrue($order->requestDeliveryAssistance($this->buyerUser));
-        $order->refresh();
-
-        $this->assertSame(CropOrderStatus::AideLivraison, $order->status);
-        $this->assertSame(DeliveryAssistStatus::DemandeAide, $order->deliveryAssist->status);
-        $this->assertNull($order->deliveryAssist->cancelled_at);
-
-        // Et la commande peut de nouveau avancer normalement (elle ne serait plus jamais
-        // sortie de `annulee` avant le correctif).
-        $this->assertTrue($order->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::EnPreparation));
+        $this->assertFalse($order->fresh()->markDisputed($this->admin, 'motif'));
     }
 
     /* ------------------------------------------------------------------ *
@@ -430,105 +377,20 @@ class CropOrderTransitionsTest extends TestCase
         $this->assertTrue(Gate::forUser($this->admin)->allows('view', $order));
     }
 
-    public function test_gate_allows_mark_delivery_assist_step_to_admin_only(): void
+    public function test_gate_denies_price_proposal_abilities_to_a_non_party_admin(): void
     {
-        $order = $this->fullyNegotiatedOrder();
-        $order->requestDeliveryAssistance($this->buyerUser);
-        $order->refresh();
+        $order = $this->proposedOrder();
 
-        $this->assertTrue(Gate::forUser($this->admin)->allows('markDeliveryAssistStep', [$order, DeliveryAssistStatus::EnPreparation]));
-        $this->assertFalse(Gate::forUser($this->buyerUser)->allows('markDeliveryAssistStep', [$order, DeliveryAssistStatus::EnPreparation]));
+        $this->assertFalse(Gate::forUser($this->admin)->allows('acceptPriceProposal', $order));
+        $this->assertFalse(Gate::forUser($this->admin)->allows('refusePriceProposal', $order));
     }
 
-    public function test_gate_denies_review_abilities_to_a_non_admin(): void
+    public function test_gate_allows_dispute_abilities_to_admin_only(): void
     {
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 300000, 25000);
-        $order->refresh();
+        $order = $this->confirmedOrder();
 
-        $this->assertFalse(Gate::forUser($this->producerUser)->allows('approveDeliveryConditions', $order));
-        $this->assertFalse(Gate::forUser($this->buyerUser)->allows('approveDeliveryConditions', $order));
-        $this->assertTrue(Gate::forUser($this->admin)->allows('approveDeliveryConditions', $order));
-    }
-
-    /* ------------------------------------------------------------------ *
-     |  Livraison auto-organisée (3ᵉ choix, sans passer par l'admin)
-     * ------------------------------------------------------------------ */
-
-    public function test_the_buyer_can_declare_they_pick_up_themselves(): void
-    {
-        $order = $this->fullyNegotiatedOrder();
-
-        $this->assertFalse($order->canDeclareSelfArrangedDeliveryBy($this->producerUser, 'acheteur'));
-        $this->assertTrue($order->declareSelfArrangedDelivery($this->buyerUser, 'acheteur'));
-
-        $order->refresh();
-        $this->assertSame(CropOrderStatus::LivraisonAutoOrganisee, $order->status);
-        $this->assertSame('acheteur', $order->self_arranged_mode);
-        $this->assertSame($this->buyerUser->id, $order->self_arranged_by);
-        $this->assertNotNull($order->self_arranged_at);
-    }
-
-    public function test_the_producer_can_declare_they_deliver_themselves(): void
-    {
-        $order = $this->fullyNegotiatedOrder();
-
-        $this->assertFalse($order->canDeclareSelfArrangedDeliveryBy($this->buyerUser, 'producteur'));
-        $this->assertTrue($order->declareSelfArrangedDelivery($this->producerUser, 'producteur'));
-
-        $order->refresh();
-        $this->assertSame(CropOrderStatus::LivraisonAutoOrganisee, $order->status);
-        $this->assertSame('producteur', $order->self_arranged_mode);
-    }
-
-    public function test_self_arranged_delivery_is_only_possible_once_confirmed(): void
-    {
-        $order = $this->makeOrder();
-
-        $this->assertFalse($order->declareSelfArrangedDelivery($this->buyerUser, 'acheteur'));
-    }
-
-    public function test_only_the_buyer_confirms_a_self_arranged_delivery(): void
-    {
-        $order = $this->fullyNegotiatedOrder();
-        $order->declareSelfArrangedDelivery($this->buyerUser, 'acheteur');
-        $order->refresh();
-
-        $this->assertFalse($order->confirmSelfArrangedDelivery($this->producerUser));
-        $this->assertTrue($order->confirmSelfArrangedDelivery($this->buyerUser));
-
-        $order->refresh();
-        $this->assertSame(CropOrderStatus::Livree, $order->status);
-        $this->assertNotNull($order->delivered_at);
-    }
-
-    public function test_either_party_can_cancel_a_self_arranged_delivery(): void
-    {
-        $order = $this->fullyNegotiatedOrder();
-        $order->declareSelfArrangedDelivery($this->producerUser, 'producteur');
-        $order->refresh();
-
-        $this->assertTrue($order->cancelSelfArrangedDelivery($this->buyerUser));
-
-        $order->refresh();
-        $this->assertSame(CropOrderStatus::CommandeConfirmee, $order->status);
-        $this->assertNull($order->self_arranged_mode);
-        $this->assertNull($order->self_arranged_by);
-
-        // Les 3 choix redeviennent possibles.
-        $this->assertTrue($order->canDeclareSelfArrangedDeliveryBy($this->buyerUser, 'acheteur'));
-        $this->assertTrue($order->canRequestDeliveryAssistanceBy($this->buyerUser));
-    }
-
-    public function test_self_arranged_and_admin_assisted_delivery_are_mutually_exclusive(): void
-    {
-        $order = $this->fullyNegotiatedOrder();
-        $order->declareSelfArrangedDelivery($this->buyerUser, 'acheteur');
-        $order->refresh();
-
-        // Une fois la livraison auto-organisée déclarée, l'aide admin n'est plus disponible
-        // (statut n'est plus commande_confirmee) tant que ce n'est pas annulé.
-        $this->assertFalse($order->requestDeliveryAssistance($this->producerUser));
+        $this->assertTrue(Gate::forUser($this->admin)->allows('markDisputed', $order));
+        $this->assertFalse(Gate::forUser($this->buyerUser)->allows('markDisputed', $order));
+        $this->assertFalse(Gate::forUser($this->producerUser)->allows('markDisputed', $order));
     }
 }
