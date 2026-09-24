@@ -63,7 +63,9 @@ classiques, ce n'est pas un changement d'architecture générale.
   `resources/views/components/public-layout.blade.php` (en-tête/pied + SEO/OG dynamiques) ;
   assets `resources/{css/vitrine.css,js/vitrine.js}` (entrées Vite séparées).
   - **Mise à niveau design des 6 pages publiques + Contact** (chantier dédié, sans refonte
-    de palette ni de typographie — Fraunces/Manrope inchangés) : chaque page dédiée
+    de palette ni de typographie — Fraunces/Manrope inchangés à cette époque ; **devenu
+    obsolète depuis la Phase Stitch** ci-dessous, qui a retinté la palette et changé la
+    police du corps de `vitrine.css` pour Plus Jakarta Sans) : chaque page dédiée
     (`/formations`, `/marketplace`, `/communaute`) a désormais son propre hero composé
     via un nouveau bloc réutilisable **`.page-hero`** (même langage visuel que `.hero` de
     l'accueil — cadre photo à ombre/bordure identique, padding-top compensant le header
@@ -1434,6 +1436,103 @@ CropOrderReviewTest}.php` (nouveaux), `tests/Feature/Buyer/NeedQuotesTest.php` (
 liste). `tests/Feature/Connect/ReviewTest.php`/`NotificationsTest.php` mis à jour
 (`ReviewForm::class, ['subject' => ...]`, suite au renommage du prop) — comportement
 inchangé, 702 tests verts.
+
+## Refonte visuelle Stitch + audit de correction (Phase Stitch)
+
+Refonte visuelle menée à partir de maquettes Stitch (dossier non versionné
+`stitch_le_roi_du_manioc/`, un sous-dossier par écran + un rapport d'export de design
+system) — introduit un **5ᵉ monde CSS/JS**, jusque-là absent de ce document, puis un audit
+en lecture seule exhaustif de tout le projet a identifié 19 constats (F01–F23, numérotation
+non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-dessous.
+
+- **5 mondes CSS/JS, pas 4** : `resources/{css/marketplace.css,js/marketplace.js}`
+  (nouveau) — catalogue produits B2B public (`/produits`, `/produits/{cropOffer}`),
+  `/producteurs`, `/producteurs/{id}`, `/besoins`, servis par un layout dédié
+  `components/marketplace-layout.blade.php` (jamais par `x-public-layout`). Design
+  system Stitch « AgriTrade B2B Pure » : Plus Jakarta Sans, palette verte institutionnelle,
+  toutes les variables (`--mkt-p700` etc.) scopées **uniquement** sous une classe `.mkt`
+  (jamais sur `:root`) — tout élément `.mkt-*` doit avoir un ancêtre portant la classe `mkt`
+  nue, sans quoi ses `var(--mkt-*)` ne résolvent à rien (bug réel trouvé et corrigé, voir
+  F06 ci-dessous). Deux usages : `.mkt.mkt-page` (page complète, header/footer fixes,
+  `padding-top:112px` pour les dégager) sur les 5 écrans publics ci-dessus, et
+  `.mkt.mkt-embedded` (`padding-top:0`, transparent, pas de header/footer) posé comme
+  fragment à l'intérieur d'un écran par ailleurs `admin.css`/`layouts.admin`/`layouts.learner` —
+  c'est le cas de la quasi-totalité du back-office et de l'espace apprenant/producteur/
+  acheteur (28 des 30 écrans admin, tous les écrans producteur/acheteur/apprenant sauf la
+  sidebar admin et la cloche de notifications, jamais migrées). `marketplace.css`/`.js` sont
+  donc chargés en **complément** de `vitrine.css`/`.js` (dans `public-layout`) et de
+  `admin.css`/`.js` (dans `layouts.admin` et `layouts.learner`), jamais seuls sauf sur
+  `marketplace-layout`. `vitrine.css` et `admin.css` (+ `auth.css`) ont par ailleurs été
+  **retintés** séparément — mêmes NOMS de variables qu'avant (`--soil`/`--leaf`/`--gold`/…),
+  mêmes valeurs hexadécimales que la palette `--mkt-*` (couleur unifiée), mais classes et
+  typographie propres à chaque monde restées distinctes (trois systèmes de bouton
+  différents : `.btn` pilule de `vitrine.css`, `.btn` rectangle 9px de `admin.css`,
+  `.mkt-btn` rectangle 12px de `marketplace.css` — **DÉCISION F07 en attente**, non
+  réconciliés).
+- **Typographie : Plus Jakarta Sans partout**, y compris le corps de `vitrine.css` — corrige
+  la mention « Fraunces/Manrope inchangés » de la section Vitrine ci-dessus, exacte à
+  l'époque de la Phase « Mise à niveau design », obsolète depuis cette refonte.
+- **Pagination** : `vendor.pagination.marketplace` (nouveau — `<a href>` **et**
+  `wire:click.prevent`, cf. F09) pour les 5 pages publiques ci-dessus **et** certaines vues
+  producteur/acheteur (`producer/offers`, `producer/requests`, `buyer/needs`,
+  `buyer/requests`) ; `vendor.pagination.adm` reste le défaut (`Paginator::defaultView`,
+  `AppServiceProvider`) pour le reste du back-office/espace apprenant ;
+  `vendor.pagination.vitrine` **supprimé** (F05, plus aucun appelant — toutes les pages qui
+  l'utilisaient sont passées à `.marketplace`).
+- **`marketplace-layout` ne charge ni `admin.js` ni `<x-adm.confirm-dialog>`** — un
+  `data-confirm` posé un jour sur une des 5 pages publiques `.mkt-page` n'aurait aucun
+  gestionnaire (ni le dialogue maison, ni même le repli `window.confirm()`, puisque ce
+  code vit dans `admin.js`, non chargé là). Vérifier ce point avant d'ajouter la moindre
+  action destructive sur ces pages.
+- **Trois choses distinctes portent un nom voisin — ne pas confondre** : (1) `/marketplace`
+  (`marketplace/index.blade.php`, contrôleur classique, monde `vitrine.css`) est l'ancien
+  panneau d'annonces `MarketplaceListing`, entièrement épargné par cette refonte,
+  toujours en `.offer`/`.offers` ; (2) le « monde marketplace.css » désigne la feuille
+  `resources/css/marketplace.css` et tout ce qui porte `.mkt-*` ; (3) le catalogue B2B
+  public `/produits` (`App\Livewire\Public\Catalogue`/`ProductShow`) est la page qui
+  consomme réellement ce monde CSS pour le modèle `CropOffer`. Les deux modèles
+  (`MarketplaceListing` vs `CropOffer`) restent distincts et non fusionnés — Phase 22 les
+  traite déjà comme deux parcours volontairement séparés (achat direct vs devis/négociation).
+  Conséquence visuelle non résolue : `home.blade.php` affiche les deux systèmes de carte
+  (`.offer`/`.offers` pour `MarketplaceListing`, `.mkt-product-card` pour `CropOffer`) l'un
+  à côté de l'autre — **DÉCISION F04 en attente**.
+- **`.rfb-*` (constructeur de formulaire d'inscription plein écran) et
+  `<x-adm.confirm-dialog>`** : autonomie **volontaire**, confirmée par l'audit — zéro classe
+  `.mkt-*` dans le premier, zéro couleur codée en dur dans le second (tous deux héritent
+  correctement de la palette partagée `--leaf`/`--gold`/`--soil`, seule leur forme reste
+  propre). **Ne pas les migrer vers `.mkt-*`.**
+- **Fonctionnalités des maquettes volontairement hors V1**, confirmées absentes du code par
+  recherche exhaustive (cohérent avec `MEMORY.md` et le §33 déjà audité en Phase 11) :
+  séquestre/escrow, portefeuille multi-devises (BIDC), gestion de transporteurs/flotte,
+  suivi télématique, contrat OHADA/signature électronique, arbitrage CCJA, laboratoire
+  tiers auditeur, centre de facturation/fiscalité, centre d'aide/FAQ, écran dédié de
+  gestion des droits.
+
+### Corrections appliquées (audit F01–F23)
+
+| # | Constat | Statut |
+|---|---|---|
+| F01 | `admin.css` `.lesson-body p` en ancienne couleur (`#33402f`) | Corrigé → `var(--ink-soft)` |
+| F02 | `vitrine.css` `.placali-tags span` — ancien `--gold-soft` figé en `rgba()` | Corrigé → `color-mix(in srgb, var(--gold-soft) 35%, transparent)` |
+| F03 | `admin.css` `.chip` défini deux fois (topbar **et** cloche de notifications, cascade non voulue) | Corrigé — second bloc renommé `.chip-btn`, un seul appelant (`notification-bell.blade.php`) mis à jour |
+| F04 | Deux systèmes de carte produit sur l'accueil (`.mkt-product-card` vs `.offer`) | **Décision en attente** |
+| F05 | CSS mort `vitrine.css` (`.catalog-layout`, `.catalog-filters*`, `.offer-tags*`, `.rating-row`, `.rating-stars*`, `.page-hero-badge`, `.badge-verified`, `.back-link`, `.producer-profile*`, `.vt-pagination`/`.vt-page*`) + `vendor/pagination/vitrine.blade.php` orphelin | Corrigé — supprimés (approuvé) |
+| F06 | `marketplace-layout.blade.php` : header/footer hors de tout ancêtre `.mkt`, `var(--mkt-*)` non résolues | Corrigé — enveloppés dans un `.mkt` nu |
+| F07 | Trois systèmes de bouton non réconciliés (pilule / 9px / 12px) | **Décision en attente** |
+| F08 | `admin.css` `.stat`/`.k`/`.v`/`.d`/`.card.stat-card` orphelines (`<x-adm.stat>` émet du `.mkt-kpi*`) | Corrigé — supprimées, composant documenté (non renommé) |
+| F09 | `vendor/pagination/marketplace.blade.php` : `<a href>` + `wire:click` sans `.prevent` | Corrigé → `wire:click.prevent` |
+| F10 | `marketplace.js` : tiroir de filtres mobile ciblant des ids absents du DOM | Corrigé — implémenté sur `/produits` et `/producteurs` |
+| F11 | Sidebar admin / `<x-adm.modal>` / cloche restés en forme `admin.css` dans des pages `.mkt-embedded` | **Décision en attente** |
+| F12 | `<x-adm.modal>` sans rôle/aria/Échap/piège de focus | Corrigé — `role="dialog"`/`aria-modal`/`aria-labelledby` + gestion client dans `admin.js` (`bindModalA11y`) |
+| F13 | Cloche de notifications sans `aria-haspopup`/`aria-expanded`/Échap | Corrigé (Alpine) |
+| F14 | Menu mobile vitrine sans `aria-hidden`/Échap/retour de focus | Corrigé |
+| F15 | `quality_grade`/`min_order_quantity`/paliers de prix/photo de couverture/RCCM/showcase affichés publiquement sans formulaire producteur | Corrigé — `Producer\OfferForm` + `Learner\ProducerProfile` |
+| F16 | `Public\Catalogue`/`ProductShow` sans aucun test | Corrigé — `tests/Feature/Public/{CatalogueTest,ProductShowTest}.php` |
+| F17 | Couleurs hors token (`#b3432b`, `#fbf3de`/`#e9d9a8`, `#c0392b`, `#0b3d1e`) | Corrigé, voir tokens ci-dessus |
+| F18 | CSS mort `.pay-ref`/`.active-items`/`.active-item` ; `.mkt-steps*` inutilisée | `.pay-ref`/`.active-items` supprimés ; `.mkt-steps*` conservée (décision) pour un usage futur |
+| F19 | Seuils de repli de nav incohérents (1220/960/820px) | **Décision en attente** |
+| F21 | 13 composants Breeze morts + `app.css`/`app.js` | Corrigé — supprimés, retirés de `vite.config.js` |
+| F23 | Refonte Stitch totalement absente de `CLAUDE.md` | Corrigé — cette section |
 
 ## Gotcha environnement
 
