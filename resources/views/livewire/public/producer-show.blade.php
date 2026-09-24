@@ -5,7 +5,7 @@
 @endphp
 <div class="mkt mkt-page" x-data="{ tab: 'lots' }">
 
-  <section class="mkt-hero" style="padding-block:2rem @if ($p->cover_image_path) background-image:linear-gradient(180deg,rgba(10,38,12,.55),rgba(10,38,12,.88)),url('{{ asset('storage/'.$p->cover_image_path) }}');background-size:cover;background-position:center @endif">
+  <section class="mkt-hero" style="padding-block:2rem; @if ($p->cover_image_path) background-image:linear-gradient(180deg,rgba(10,38,12,.55),rgba(10,38,12,.88)),url('{{ asset('storage/'.$p->cover_image_path) }}');background-size:cover;background-position:center @endif">
     <div class="mkt-wrap">
       <a href="{{ route('producers.index') }}" wire:navigate class="mkt-muted" style="font-size:.84rem">← Retour aux producteurs</a>
 
