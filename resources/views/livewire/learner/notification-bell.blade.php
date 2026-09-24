@@ -1,5 +1,19 @@
-<div class="notif-bell" x-data="{ open: false }" wire:poll.30s>
-    <button type="button" class="chip-btn notif-trigger" @click="open = !open" aria-label="Notifications">
+<div
+    class="notif-bell"
+    x-data="{ open: false, closeAndReturnFocus() { this.open = false; $refs.trigger.focus(); } }"
+    @keydown.escape="closeAndReturnFocus()"
+    wire:poll.30s
+>
+    <button
+        type="button"
+        x-ref="trigger"
+        class="chip-btn notif-trigger"
+        @click="open = !open"
+        aria-label="Notifications"
+        aria-haspopup="true"
+        :aria-expanded="open"
+        aria-controls="notif-dropdown-panel"
+    >
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/>
             <path d="M10 21a2 2 0 0 0 4 0"/>
@@ -9,7 +23,7 @@
         @endif
     </button>
 
-    <div class="notif-dropdown" x-show="open" x-cloak @click.outside="open = false" x-transition>
+    <div id="notif-dropdown-panel" class="notif-dropdown" x-show="open" x-cloak @click.outside="open = false" x-transition>
         <div class="notif-head">
             <b>Notifications</b>
             @if ($unreadCount > 0)

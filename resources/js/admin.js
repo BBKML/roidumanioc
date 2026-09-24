@@ -39,6 +39,29 @@ function toast(message) {
 }
 
 /* -------------------------------------------------------------------------
+ |  F12/F13/F14 (audit Stitch) : piège de focus générique — Tab/Shift+Tab restent
+ |  bouclés sur les éléments focusables du conteneur donné tant qu'il est ouvert.
+ |  Partagé par le dialogue de confirmation et <x-adm.modal> ci-dessous.
+ * ---------------------------------------------------------------------- */
+function trapFocus(e, container) {
+  if (!container) return;
+  const focusables = container.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  );
+  if (!focusables.length) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
+/* -------------------------------------------------------------------------
  |  Dialogue de confirmation maison — remplace window.confirm() de Livewire.
  |  Utilisation dans les vues : data-confirm="Message ?" [data-confirm-label]
  |                              [data-confirm-danger] sur un <button wire:click>.
@@ -80,10 +103,17 @@ function bindConfirmDialog() {
         dialog.querySelectorAll('[data-role=cancel]').forEach((b) => b.removeEventListener('click', cleanup));
         dialog.removeEventListener('mousedown', onBackdrop);
         document.removeEventListener('keydown', onKey);
+        // F12/F13/F14 (audit Stitch) : rendre le focus au bouton qui a ouvert le dialogue
+        // plutôt que de le laisser sur <body> (le trigger peut avoir disparu du DOM entre
+        // temps — ex. une ligne de tableau retirée par l'action confirmée).
+        if (trigger.isConnected) trigger.focus();
       };
       const onOk = () => { cleanup(); fireThrough(trigger); };
       const onBackdrop = (ev) => { if (ev.target === dialog) cleanup(); };
-      const onKey = (ev) => { if (ev.key === 'Escape') cleanup(); };
+      const onKey = (ev) => {
+        if (ev.key === 'Escape') { cleanup(); return; }
+        if (ev.key === 'Tab') trapFocus(ev, dialog.querySelector('.modal'));
+      };
 
       ok.addEventListener('click', onOk);
       dialog.querySelectorAll('[data-role=cancel]').forEach((b) => b.addEventListener('click', cleanup));
@@ -124,11 +154,57 @@ function bindCopyLink() {
   });
 }
 
+/* -------------------------------------------------------------------------
+ |  F12 (audit Stitch) : <x-adm.modal> (resources/views/components/adm/modal.blade.php)
+ |  n'avait ni rôle/aria, ni Échap, ni piège de focus, ni retour de focus — contrairement
+ |  au dialogue de confirmation ci-dessus. Son ouverture/fermeture est pilotée par
+ |  Livewire (la classe `.open` est posée/retirée au gré du re-rendu du composant hôte,
+ |  pas par un clic client), donc observée ici via MutationObserver plutôt que réagir à
+ |  un simple wire:click — API du composant (props/slots) inchangée, aucune vue appelante
+ |  à toucher. #confirmDialog est explicitement exclu : il gère déjà tout ça lui-même
+ |  (bindConfirmDialog ci-dessus), l'observer ferait doublon sinon.
+ * ---------------------------------------------------------------------- */
+let modalA11yBound = false;
+function bindModalA11y() {
+  if (modalA11yBound) return;
+  modalA11yBound = true;
+
+  let lastFocused = null;
+
+  document.addEventListener('keydown', (e) => {
+    const back = document.querySelector('.modal-back.open:not(#confirmDialog)');
+    if (!back) return;
+
+    if (e.key === 'Escape') {
+      back.querySelector('.modal-head button[aria-label="Fermer"]')?.click();
+    } else if (e.key === 'Tab') {
+      trapFocus(e, back.querySelector('.modal'));
+    }
+  });
+
+  new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      const back = m.target;
+      if (m.attributeName !== 'class' || !(back instanceof HTMLElement)) continue;
+      if (!back.classList.contains('modal-back') || back.id === 'confirmDialog') continue;
+
+      if (back.classList.contains('open')) {
+        lastFocused = document.activeElement;
+        back.querySelector('.modal-head button[aria-label="Fermer"]')?.focus();
+      } else if (lastFocused) {
+        if (lastFocused.isConnected) lastFocused.focus();
+        lastFocused = null;
+      }
+    }
+  }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
+}
+
 function boot() {
   bindSidebar();
   bindFlash();
   bindConfirmDialog();
   bindCopyLink();
+  bindModalA11y();
 }
 
 // wire:navigate (utilisé sur tous les liens de menu admin/apprenant) essaie de remonter en

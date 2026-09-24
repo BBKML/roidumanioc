@@ -143,7 +143,7 @@
   </div>
 </header>
 
-<nav class="mobile-menu" id="mobileMenu" aria-label="Menu mobile">
+<nav class="mobile-menu" id="mobileMenu" aria-label="Menu mobile" aria-hidden="true">
   @foreach ($navLinks as $link)
     <a href="{{ $link['url'] }}" @if (! empty($link['highlight'])) class="is-highlight" @endif @if ($link['active']) aria-current="page" @endif>{{ $link['label'] }}</a>
   @endforeach

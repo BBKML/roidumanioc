@@ -16,12 +16,20 @@
   var menu=document.getElementById('mobileMenu');
   var setMenu=function(open){
     menu.classList.toggle('open',open);
+    menu.setAttribute('aria-hidden',open?'false':'true');
     toggle.setAttribute('aria-expanded',open?'true':'false');
     toggle.setAttribute('aria-label',open?'Fermer le menu':'Ouvrir le menu');
     document.body.style.overflow=open?'hidden':'';
   };
   toggle.addEventListener('click',function(){setMenu(!menu.classList.contains('open'));});
   menu.addEventListener('click',function(e){if(e.target.tagName==='A')setMenu(false);});
+  // F14 (audit Stitch) : Échap referme le menu mobile et rend le focus au bouton bascule.
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&menu.classList.contains('open')){
+      setMenu(false);
+      toggle.focus();
+    }
+  });
 
   // Compteur animé (chiffres du CMS/backend) : part de 0 et grandit jusqu'à la valeur
   // réelle déjà présente dans le HTML — celle-ci n'est jamais recalculée ni remplacée,
