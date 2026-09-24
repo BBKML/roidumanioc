@@ -139,7 +139,20 @@ class Dashboard extends Component
                 'producerCollaborationsDone' => $collaborations->where('status', CollaborationStatus::Terminee)->count(),
                 'producerAverageRating' => $profile->averageRating(),
                 'producerReviewsCount' => $profile->reviewsCount(),
+                // La tuile "Commandes" affichait producerCropOrdersPendingCount (0 le plus
+                // souvent — seul le statut en_attente_producteur compte) juste au-dessus de
+                // la liste "Commandes en cours" ci-dessous, qui montre elle TOUTES les
+                // commandes actives (whereNotIn Livree/Refusee/Annulee) — "0 en attente de
+                // réponse" suivi d'une liste de 2 lignes donnait l'impression d'une
+                // contradiction (signalé en usage réel). La tuile affiche désormais le même
+                // total que la liste juste en dessous (mais un vrai COUNT, jamais plafonné à
+                // 5 comme la liste elle-même, qui ne garde que les plus récentes), et
+                // "en attente de réponse" redevient ce qu'il a toujours été : un sous-texte
+                // précisant combien parmi elles attendent une action du producteur.
                 'producerCropOrdersPendingCount' => $profile->cropOrders()->where('status', CropOrderStatus::EnAttenteProducteur)->count(),
+                'producerCropOrdersActiveCount' => $profile->cropOrders()
+                    ->whereNotIn('status', [CropOrderStatus::Livree, CropOrderStatus::Refusee, CropOrderStatus::Annulee])
+                    ->count(),
                 'producerCropOrdersActive' => $profile->cropOrders()
                     ->whereNotIn('status', [CropOrderStatus::Livree, CropOrderStatus::Refusee, CropOrderStatus::Annulee])
                     ->with('buyerProfile')

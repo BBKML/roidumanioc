@@ -8,6 +8,7 @@ use App\Livewire\Learner\Dashboard;
 use App\Models\BuyerNeed;
 use App\Models\BuyerProfile;
 use App\Models\CropOffer;
+use App\Models\CropOrder;
 use App\Models\ProducerProfile;
 use App\Models\User;
 use App\Notifications\ConversationMessageSentNotification;
@@ -117,6 +118,54 @@ class DashboardTest extends TestCase
 
         $component = Livewire::actingAs($user)->test(Dashboard::class);
         $this->assertSame(1, $component->viewData('producerRequestsReceivedCount'));
+    }
+
+    /**
+     * Audit UX (signalé en usage réel) : la tuile "Commandes" affichait
+     * producerCropOrdersPendingCount (souvent 0, seul le statut en_attente_producteur
+     * compte) juste au-dessus de la liste "Commandes en cours", qui montre elle TOUTES
+     * les commandes actives — "0 en attente de réponse" suivi d'une liste de 2 lignes
+     * donnait l'impression d'une contradiction. La tuile montre désormais le même total
+     * que la liste en dessous, le sous-texte précisant combien parmi elles attendent une
+     * réponse du producteur.
+     */
+    public function test_producer_orders_tile_shows_the_active_total_not_just_the_pending_one(): void
+    {
+        $user = $this->makeProducer();
+        $offer = CropOffer::create([
+            'producer_profile_id' => $user->producerProfile->id,
+            'product_name' => 'Manioc frais', 'quantity' => 10, 'unit' => 'kg',
+            'location' => 'Daloa', 'status' => 'publiee', 'is_available' => true,
+        ]);
+        $buyer = User::factory()->create();
+        $buyerProfile = BuyerProfile::create(['user_id' => $buyer->id, 'buyer_type' => 'transformateur', 'zone' => 'Abidjan']);
+
+        CropOrder::create([
+            'crop_offer_id' => $offer->id, 'producer_profile_id' => $user->producerProfile->id,
+            'buyer_profile_id' => $buyerProfile->id, 'product_name' => 'Manioc frais',
+            'requested_quantity' => 10, 'requested_unit' => 'kg', 'delivery_location' => 'Abidjan',
+            'payment_method' => 'Mobile Money', 'status' => 'en_attente_producteur',
+        ]);
+        CropOrder::create([
+            'crop_offer_id' => $offer->id, 'producer_profile_id' => $user->producerProfile->id,
+            'buyer_profile_id' => $buyerProfile->id, 'product_name' => 'Manioc frais',
+            'requested_quantity' => 5, 'requested_unit' => 'kg', 'delivery_location' => 'Abidjan',
+            'payment_method' => 'Mobile Money', 'status' => 'commande_confirmee',
+        ]);
+        // Livrée : ne doit compter ni comme active ni comme en attente.
+        CropOrder::create([
+            'crop_offer_id' => $offer->id, 'producer_profile_id' => $user->producerProfile->id,
+            'buyer_profile_id' => $buyerProfile->id, 'product_name' => 'Manioc frais',
+            'requested_quantity' => 8, 'requested_unit' => 'kg', 'delivery_location' => 'Abidjan',
+            'payment_method' => 'Mobile Money', 'status' => 'livree',
+        ]);
+
+        $component = Livewire::actingAs($user)->test(Dashboard::class)
+            ->assertSee('1 en attente de réponse');
+
+        $this->assertSame(2, $component->viewData('producerCropOrdersActiveCount'));
+        $this->assertSame(1, $component->viewData('producerCropOrdersPendingCount'));
+        $this->assertCount(2, $component->viewData('producerCropOrdersActive'));
     }
 
     /**
