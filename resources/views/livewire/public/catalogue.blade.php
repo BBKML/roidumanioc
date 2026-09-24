@@ -106,7 +106,11 @@
       </div>
 
       <aside>
-        <div class="mkt-filters">
+        <button type="button" id="mktFiltersToggle" wire:ignore.self class="mkt-btn secondary sm block mkt-filters-toggle" aria-controls="mktFiltersPanel" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="currentColor" stroke="none"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2" fill="currentColor" stroke="none"/></svg>
+          Filtres
+        </button>
+        <div class="mkt-filters" id="mktFiltersPanel" wire:ignore.self>
           <div class="mkt-filter-group">
             <h4>Catégories & Dérivés</h4>
             <label class="mkt-filter-row">

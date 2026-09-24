@@ -189,6 +189,15 @@
 .mkt-chip.on{background:var(--mkt-p700);border-color:var(--mkt-p700);color:#fff;}
 
 /* ---------- rail de filtres ---------- */
+/* F10 (audit Stitch) : tiroir de filtres mobile — le bouton n'existe qu'en dessous de
+   960px (même seuil que .mkt-header-nav ci-dessus) ; au-dessus, .mkt-filters reste affiché
+   en continu comme avant. */
+.mkt-filters-toggle{display:none;margin-bottom:1rem;}
+@media (max-width:960px){
+  .mkt-filters-toggle{display:inline-flex;}
+  .mkt-filters{display:none;}
+  .mkt-filters.is-open{display:block;margin-bottom:1.25rem;}
+}
 .mkt-filters{background:#fff;border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);padding:1.25rem;}
 .mkt-filter-group{padding-block:1rem;border-bottom:1px solid var(--mkt-border);}
 .mkt-filter-group:last-child{border-bottom:none;}
