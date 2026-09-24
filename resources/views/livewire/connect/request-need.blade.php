@@ -1,14 +1,14 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Répondre à ce besoin</h2>
       <p>La mise en relation se fait via la plateforme — vos coordonnées personnelles ne sont jamais partagées automatiquement.</p>
     </div>
   </div>
 
-  <div class="card pad-lg" style="max-width:640px">
-    <div class="card-head"><h3>{{ $need->product_wanted }}</h3></div>
+  <div class="mkt-card pad-lg" style="max-width:640px">
+    <div class="mkt-card-head"><h3>{{ $need->product_wanted }}</h3></div>
     <p style="font-size:.88rem;color:var(--ink-soft)">
       {{ $need->location }}
       · {{ number_format((float) $need->quantity, 2, ',', ' ') }} {{ $need->unit->label() }}
@@ -44,7 +44,7 @@
       @error('general')
         <div style="background:var(--danger-bg);color:var(--danger);font-weight:700;font-size:.83rem;padding:.65rem .85rem;border-radius:8px;margin-bottom:.9rem">{{ $message }}</div>
       @enderror
-      <button type="submit" class="btn" wire:loading.attr="disabled">Envoyer la réponse</button>
+      <button type="submit" class="mkt-btn" wire:loading.attr="disabled">Envoyer la réponse</button>
     </form>
   </div>
 

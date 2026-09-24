@@ -1,7 +1,7 @@
 @php $money = fn ($n) => number_format((int) $n, 0, ',', ' ').' FCFA'; @endphp
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <a class="link-btn" href="{{ route('learner.marketplace') }}" wire:navigate>← Retour à la marketplace</a>
       <h2>Commander — {{ $product->name }}</h2>
@@ -11,7 +11,7 @@
 
   <form wire:submit="placeOrder">
     <div class="pay-grid">
-      <div class="card pad-lg">
+      <div class="mkt-card pad-lg">
 
         {{-- Mode de paiement --}}
         <h3 style="font-size:1rem;margin-bottom:.5rem">Comment souhaitez-vous payer ?</h3>
@@ -70,14 +70,14 @@
           </div>
         @endif
 
-        <button type="submit" class="btn" style="margin-top:1.3rem;width:100%;justify-content:center"
+        <button type="submit" class="mkt-btn block"
                 wire:loading.attr="disabled" wire:target="placeOrder,proof">
           {{ $mode === 'online' ? "J'ai payé — envoyer la preuve" : 'Confirmer la commande' }}
         </button>
       </div>
 
-      <div class="card pad-lg pay-summary">
-        <div class="card-head"><h3>Récapitulatif</h3></div>
+      <div class="mkt-card pad-lg pay-summary">
+        <div class="mkt-card-head"><h3>Récapitulatif</h3></div>
         <div class="line"><span>{{ $product->name }}</span><span class="nums">{{ $money($product->price) }}</span></div>
         <div class="line">
           <span>Quantité</span>

@@ -1350,6 +1350,91 @@ correspond pas.
   (Transformateur/Commerçant/Restaurant/Grossiste/Distributeur/Autre) était déjà
   générique et couvre un acheteur de bétail sans modification.
 
+## Marketplace B2B façon Alibaba — écarts comblés (Phase 22)
+
+Demande explicite d'aligner le fonctionnement de la marketplace producteur↔acheteur sur
+la logique fonctionnelle d'Alibaba.com (recherche → devis/RFQ → négociation → commande →
+paiement → expédition → litige), tout en restant adaptée à l'agricole. Audit préalable :
+le workflow existant (CropOffer/BuyerNeed/ConnectionRequest/Conversation/Collaboration +
+CropOrder, cf. sections ci-dessus) correspondait déjà à ~90 % du modèle cible — les DEUX
+modes demandés (achat direct / devis-négociation, §6 du cahier) existaient déjà sous les
+noms `CropOrder` et `ConnectionRequest`+`Collaboration` respectivement. Seuls 4 écarts
+réels ont été comblés, validés un par un avec l'utilisateur avant tout code :
+
+- **Litige sur `CropOrder`** (§14/§25) : `CropOrderStatus::Litige` (nouveau case, absent
+  de `happyPath()`/`isTerminal()`) + `CropOrder::markDisputed()`/`resolveDispute()`,
+  calqués sur `Collaboration::markDisputed()`/`resolveDispute()` — pouvoir admin exclusif
+  (jamais dans `$cropOrderPartyOnly`, comme son pendant Collaboration), motif/résolution
+  journalisés via l'activity log (pas de colonne dédiée). Différence structurelle
+  nécessaire : `CropOrder` n'a pas un unique statut « actif » comme
+  `Collaboration::EnCours` (13 statuts possibles) — `resolveDispute()` ne peut donc pas
+  remettre un statut fixe. Nouvelle colonne `disputed_from_status` (retient le statut
+  juste avant le litige) que `resolveDispute()` restaure exactement. UI : bouton
+  « Signaler un litige » sur `CropOrder\Show` réservé à `isViewerAdmin` (même patron que
+  Collaboration\Show) ; résolution depuis `Admin\CropOrders` (nouvel onglet « Litiges »,
+  action `resolveDispute`, calquée sur `Admin\Collaborations::resolveDispute()`).
+- **Paiement pair-à-pair sur `CropOrder`** (§12/§18) : jusqu'ici `total_amount` était
+  calculé (prix produit + frais de livraison acceptés) mais rien ne traçait le règlement
+  réel, contrairement à `Collaboration` (`CollaborationPayment` déclaré/confirmé/
+  contesté). Nouvelle table `crop_order_payments` (même structure, réutilise
+  `App\Enums\CollaborationPaymentStatus` — vocabulaire identique, aucune sémantique
+  propre à Collaboration à dupliquer) + `CropOrder::declarePayment()`/`confirmPayment()`/
+  `contestPayment()`/`amountPaid()`/`amountRemaining()`. **Différence volontaire avec
+  Collaboration** : ceci reste un SIDE CHANNEL — contrairement à `CollaborationStatus`
+  (où `paiement_declare`/`paiement_confirme` sont des statuts qui bloquent la suite), une
+  déclaration de paiement ne change JAMAIS `CropOrder.status` et ne bloque jamais les
+  transitions de livraison déjà existantes (éviter de casser le workflow confirmé/testé
+  depuis la Phase CropOrder) — plusieurs déclarations restent possibles (paiements
+  partiels en B2B), `amountPaid()` ne somme que les confirmées. `declarePayment()`
+  dispatche `CropOrderPaymentDeclared` → in-app + e-mail (fort enjeu, même patron que
+  `SendCollaborationPaymentDeclaredNotifications`) vers le producteur uniquement.
+  `declarePayment`/`confirmPayment`/`contestPayment` ajoutés à `$cropOrderPartyOnly`
+  (`AppServiceProvider`) — jamais l'admin à la place d'une partie.
+- **Avis étendus à `CropOrder`** (§16/§21) : `reviews.collaboration_id` devient nullable,
+  nouvelle colonne nullable `reviews.crop_order_id` (unique avec `rater_id`) —
+  `Review::booted()` exige exactement l'une des deux (même garde que
+  `ConnectionRequest::booted()` pour crop_offer_id/buyer_need_id). `App\Actions\
+  SubmitReview` et `App\Livewire\Connect\ReviewForm` acceptent maintenant
+  `Collaboration|CropOrder $subject` (renommé depuis `$collaboration` — les deux modèles
+  exposent la même API `isProducer()`/`canBeReviewedBy()`/`reviews()`, donc aucune branche
+  spécifique n'était nécessaire au-delà du choix de la colonne FK). `ReviewPolicy::
+  create()` généralisé de même. `Review::subject()`/`subjectProductLabel()`/
+  `subjectUrl()` (nouveaux) résolvent l'origine réelle pour un affichage générique
+  (notifications) sans que l'appelant ait à tester les deux FK lui-même.
+  `ProducerProfile::receivedReviews()`/`averageRating()` n'ont PAS eu besoin de changer
+  (keyed sur `ratee_id`/`direction`, jamais sur l'origine) — un avis déposé après un
+  `CropOrder` livré compte donc automatiquement dans la moyenne publique du producteur.
+- **Comparaison de devis multi-fournisseurs** (§7 — le morceau conceptuel manquant, le
+  plus proche du RFQ Alibaba) : `/besoins` permettait déjà à PLUSIEURS producteurs de
+  répondre à un même `BuyerNeed` (chacun via son propre `ConnectionRequest`, capturant un
+  chiffrage initial dans `initial_proposal_terms` dès le contact, Phase 5), mais rien
+  n'agrégeait ces réponses pour comparer côte à côte — l'acheteur devait ouvrir chaque
+  fil séparément. Purement additif, aucune nouvelle donnée : `BuyerNeed::
+  connectionRequests()` (nouvelle relation `hasMany`) + `App\Livewire\Buyer\NeedQuotes`
+  (`/mon-espace/acheteur/besoins/{need}/devis`, nouveau — `BuyerNeedPolicy::view()`
+  ajouté, propriétaire uniquement) affiche pour chaque producteur ayant répondu son
+  dernier chiffrage connu (`ConnectionRequest::latestProposal()` si la négociation a
+  avancé dans le chat, sinon `initial_proposal_terms`), avec un lien direct vers le fil.
+  Badge « N devis reçus » sur `Buyer\Needs` (`withCount('connectionRequests as
+  quotes_count')`, une seule requête pour toute la page) qui renvoie vers cet écran.
+- **Corrigé au passage** (bug d'égalité `created_at`, même piège déjà documenté pour
+  `CropOrder::latestDeliveryProposal()`) : `CropOrder::canRespondToPaymentBy()`/
+  `confirmPayment()`/`contestPayment()` utilisaient `payments()->latest()` (tri sur
+  `created_at`, granularité à la seconde) — deux déclarations rapprochées dans le même
+  test/la même requête pouvaient faire égalité et faire agir la confirmation sur la
+  MAUVAISE ligne. Extrait dans `CropOrder::latestPayment()`, trié par `id`.
+- **Volontairement non touché** (décision explicite, validée avec l'utilisateur) : pas de
+  modèle `Category` — `product_name`/`product_wanted` restent du texte libre, cohérent
+  avec la décision déjà actée en Phase 21 d'ouvrir à toute culture/élevage sans liste
+  fermée.
+
+Tests : `tests/Feature/CropOrder/{CropOrderDisputeTest,CropOrderPaymentTest,
+CropOrderReviewTest}.php` (nouveaux), `tests/Feature/Buyer/NeedQuotesTest.php` (nouveau),
+`tests/Feature/Admin/AdminCropOrdersTest.php` étendu (résolution de litige depuis la
+liste). `tests/Feature/Connect/ReviewTest.php`/`NotificationsTest.php` mis à jour
+(`ReviewForm::class, ['subject' => ...]`, suite au renommage du prop) — comportement
+inchangé, 702 tests verts.
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.

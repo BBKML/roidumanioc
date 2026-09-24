@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ActivityType;
+use App\Enums\CropOrderStatus;
 use App\Enums\ReviewDirection;
 use App\Enums\UserStatus;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,8 +21,8 @@ class ProducerProfile extends Model
     // l'utilisateur, réservés à un forceFill admin (vérification producteur, Phase 8 —
     // voir verify()/rejectVerification()).
     protected $fillable = [
-        'user_id', 'business_name', 'bio', 'zone', 'activity_type',
-        'capacity_note', 'years_active', 'logo_path',
+        'user_id', 'business_name', 'rccm_number', 'bio', 'zone', 'activity_type',
+        'capacity_note', 'showcase', 'years_active', 'logo_path', 'cover_image_path',
     ];
 
     protected function casts(): array
@@ -31,6 +32,7 @@ class ProducerProfile extends Model
             'years_active' => 'integer',
             'verified_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
+            'showcase' => 'array',
         ];
     }
 
@@ -112,6 +114,17 @@ class ProducerProfile extends Model
     public function reviewsCount(): int
     {
         return $this->receivedReviews()->count();
+    }
+
+    /** Tonnage/quantité réellement livré (commandes CropOrder au statut `livree`) — fiche publique. */
+    public function totalVolumeDelivered(): float
+    {
+        return (float) $this->cropOrders()->where('status', CropOrderStatus::Livree)->sum('requested_quantity');
+    }
+
+    public function completedOrdersCount(): int
+    {
+        return $this->cropOrders()->where('status', CropOrderStatus::Livree)->count();
     }
 
     /** Idempotent : renvoie false si déjà vérifié (même esprit que Payment::confirm()). */

@@ -1,26 +1,26 @@
-<div style="display:flex;flex-direction:column;gap:1.2rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.2rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Communauté</h2>
       <p>Posez vos questions, partagez vos réussites. Les échanges sont visibles par tous les membres.</p>
     </div>
   </div>
 
-  <div class="card">
+  <div class="mkt-card">
     <div class="field" style="margin:0">
       <label>Votre message</label>
       <textarea wire:model="body" rows="3" placeholder="Ex : Quel espacement pour la variété Yavo ?"></textarea>
       @error('body') <span class="inline-err">{{ $message }}</span> @enderror
     </div>
     <div style="text-align:right;margin-top:.7rem">
-      <button class="btn" wire:click="publish">Publier</button>
+      <button class="mkt-btn" wire:click="publish">Publier</button>
     </div>
   </div>
 
   <div class="grid" style="gap:.8rem">
     @forelse ($posts as $post)
-      <div class="card" wire:key="post-{{ $post->id }}">
+      <div class="mkt-card" wire:key="post-{{ $post->id }}">
         <b>{{ $post->author_name }}</b>
         <span class="muted">· {{ $post->created_at?->diffForHumans() }} · {{ $post->replies->count() }} réponse{{ $post->replies->count() > 1 ? 's' : '' }}</span>
         <p style="margin:.5rem 0 0">{{ $post->body }}</p>
@@ -46,13 +46,13 @@
               @error('replyBody') <span class="inline-err">{{ $message }}</span> @enderror
             </div>
             <div style="text-align:right;margin-top:.5rem">
-              <button class="btn sm" wire:click="sendReply">Envoyer la réponse</button>
+              <button class="mkt-btn sm" wire:click="sendReply">Envoyer la réponse</button>
             </div>
           </div>
         @endif
       </div>
     @empty
-      <div class="card"><div class="empty"><p>Aucune question pour l'instant — lancez la discussion !</p></div></div>
+      <div class="mkt-card"><div class="empty"><p>Aucune question pour l'instant — lancez la discussion !</p></div></div>
     @endforelse
   </div>
 

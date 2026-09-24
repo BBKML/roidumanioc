@@ -1,11 +1,11 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Boutique officielle</h2>
       <p>Boutures, engrais et produits de traitement vendus par Le Roi du Manioc. Affichés sur la vitrine et la marketplace.</p>
     </div>
-    <button class="btn" wire:click="new">
+    <button class="mkt-btn" wire:click="new">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       Nouveau produit
     </button>
@@ -73,7 +73,7 @@
           <div wire:loading wire:target="image" class="muted" style="font-size:.78rem">Téléversement…</div>
           @error('image') <span class="inline-err">{{ $message }}</span> @enderror
           @if ($image || $image_path)
-            <button type="button" class="btn sm ghost" style="align-self:flex-start" wire:click="removeImage">Retirer l'image</button>
+            <button type="button" class="mkt-btn sm secondary" style="align-self:flex-start" wire:click="removeImage">Retirer l'image</button>
           @endif
         </div>
       </div>
@@ -109,8 +109,8 @@
       </label>
     </form>
     <x-slot:footer>
-      <button type="button" class="btn ghost" wire:click="$set('showForm', false)">Annuler</button>
-      <button type="submit" form="product-form" class="btn">Enregistrer</button>
+      <button type="button" class="mkt-btn secondary" wire:click="$set('showForm', false)">Annuler</button>
+      <button type="submit" form="product-form" class="mkt-btn">Enregistrer</button>
     </x-slot:footer>
   </x-adm.modal>
 

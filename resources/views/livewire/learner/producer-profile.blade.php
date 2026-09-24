@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Profil producteur</h2>
       <p>
@@ -16,8 +16,8 @@
     @endif
   </div>
 
-  <form wire:submit="save" class="card pad-lg" style="max-width:640px">
-    <div class="card-head"><h3>Profil producteur</h3></div>
+  <form wire:submit="save" class="mkt-card pad-lg" style="max-width:640px">
+    <div class="mkt-card-head"><h3>Profil producteur</h3></div>
 
     <div class="field">
       <label>Nom de l'exploitation / de l'activité</label>
@@ -85,7 +85,7 @@
       </div>
     @endunless
 
-    <button type="submit" class="btn" wire:loading.attr="disabled" wire:target="save,logo">
+    <button type="submit" class="mkt-btn" wire:loading.attr="disabled" wire:target="save,logo">
       {{ $exists ? 'Enregistrer' : 'Devenir producteur' }}
     </button>
   </form>

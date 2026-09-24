@@ -1,12 +1,12 @@
 @php $user = auth()->user(); @endphp
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Bonjour {{ \Illuminate\Support\Str::of($user->name)->explode(' ')->first() }} 🌱</h2>
       <p>Reprenez votre apprentissage là où vous vous êtes arrêté.</p>
     </div>
-    <a class="btn ghost" href="{{ route('learner.catalog') }}" wire:navigate>
+    <a class="mkt-btn secondary" href="{{ route('learner.catalog') }}" wire:navigate>
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v16l7-2 7 2V4l-7 2-7-2z"/></svg>
       Parcourir le catalogue
     </a>
@@ -15,13 +15,13 @@
   @if (($isProducer || $isBuyer) && $unreadMessages->isNotEmpty())
     {{-- Doit se remarquer dès la connexion, pas seulement dans la petite cloche du
          topbar (demande explicite) — placée en tout premier, avant même les formations. --}}
-    <div class="card pad-lg" style="border:2px solid var(--gold);background:var(--gold-soft)">
-      <div class="card-head">
+    <div class="mkt-card pad-lg" style="border:2px solid var(--mkt-gold, #d4a418);background:var(--mkt-p50)">
+      <div class="mkt-card-head">
         <h3 style="display:flex;align-items:center;gap:.5rem;margin:0">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-4 4V5z"/></svg>
           {{ $unreadMessages->count() }} nouveau{{ $unreadMessages->count() > 1 ? 'x' : '' }} message{{ $unreadMessages->count() > 1 ? 's' : '' }}
         </h3>
-        <button type="button" wire:click="markAllMessagesRead" class="link-btn">Tout marquer comme lu</button>
+        <button type="button" wire:click="markAllMessagesRead" class="mkt-btn sm ghost">Tout marquer comme lu</button>
       </div>
       <ul class="reset" style="display:flex;flex-direction:column;gap:.6rem;margin:0">
         @foreach ($unreadMessages as $n)
@@ -50,7 +50,7 @@
           $pr = ['done' => $done, 'total' => $total, 'pct' => $total ? (int) round($done / $total * 100) : 0];
           $next = $f->lessons->first(fn ($l) => ! $completedLessonIds->has($l->id));
         @endphp
-        <div class="card pad-lg" wire:key="enr-{{ $enrollment->id }}">
+        <div class="mkt-card pad-lg" wire:key="enr-{{ $enrollment->id }}">
           <div style="display:flex;gap:1rem">
             @if ($f->image_path)
               <img src="{{ asset($f->image_path) }}" alt="" style="width:96px;height:72px;border-radius:10px;object-fit:cover;object-position:center 20%;flex:none">
@@ -63,22 +63,22 @@
           <div class="progress" style="margin:1rem 0 .8rem"><i style="width:{{ $pr['pct'] }}%"></i></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap">
             <span class="muted" style="font-size:.8rem">{{ $next ? 'Suivant : '.$next->title : 'Formation terminée 🎉' }}</span>
-            <a class="btn sm" href="{{ route('learner.course', $f) }}" wire:navigate>{{ $pr['pct'] ? 'Continuer' : 'Commencer' }}</a>
+            <a class="mkt-btn sm" href="{{ route('learner.course', $f) }}" wire:navigate>{{ $pr['pct'] ? 'Continuer' : 'Commencer' }}</a>
           </div>
         </div>
       @endforeach
     </div>
   @else
-    <div class="card"><div class="empty">
+    <div class="mkt-card"><div class="empty">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v16l7-2 7 2V4l-7 2-7-2z"/></svg>
       <p>Vous ne suivez encore aucune formation.</p>
-      <a class="btn" href="{{ route('learner.catalog') }}" wire:navigate style="margin-top:.6rem">Voir le catalogue</a>
+      <a class="mkt-btn" href="{{ route('learner.catalog') }}" wire:navigate style="margin-top:.6rem">Voir le catalogue</a>
     </div></div>
   @endif
 
   @if ($pending->isNotEmpty())
-    <div class="card">
-      <div class="card-head"><h3>Paiement en cours de vérification</h3></div>
+    <div class="mkt-card">
+      <div class="mkt-card-head"><h3>Paiement en cours de vérification</h3></div>
       @foreach ($pending as $enrollment)
         <div style="display:flex;justify-content:space-between;align-items:center;padding:.5rem 0">
           <span>{{ $enrollment->formation->title }}</span>
@@ -91,148 +91,169 @@
 
   @if ($isProducer)
     @php $stars = $producerAverageRating ? number_format((float) $producerAverageRating, 1, ',', ' ').'/5' : '—'; @endphp
-    <div class="card pad-lg">
-      <div class="card-head">
-        <h3>Espace producteur — {{ $producerProfile->business_name }}</h3>
-        <a class="link-btn" href="{{ route('learner.producer.offers') }}" wire:navigate>Mes offres →</a>
+    <div class="mkt mkt-embedded">
+      <div class="mkt-card-head">
+        <h3 class="mkt-h2">Espace producteur — {{ $producerProfile->business_name }}</h3>
+        <a href="{{ route('learner.producer.offers') }}" wire:navigate class="mkt-btn secondary sm">Mes offres →</a>
       </div>
-      <div class="grid g-3">
-        <x-adm.stat label="Produits publiés" :value="$producerOffersPublishedCount" :hint="$producerOffersTotalCount.' au total'">
-          <path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/>
-        </x-adm.stat>
-        <x-adm.stat label="Demandes reçues" :value="$producerRequestsReceivedCount" :hint="$producerRequestsPendingCount.' en attente'" :tone="$producerRequestsPendingCount ? 'up' : 'flat'">
-          <path d="M9 15 15 9"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/>
-        </x-adm.stat>
-        <x-adm.stat label="Collaborations" :value="$producerCollaborationsOngoing" :hint="$producerCollaborationsDone.' terminée(s)'">
-          <path d="M4 20c8 0 16-8 16-16-8 0-16 8-16 16z"/><path d="M4 20c2-6 6-10 12-12"/>
-        </x-adm.stat>
-        <x-adm.stat label="Note moyenne" :value="$stars" :hint="$producerReviewsCount.' avis'">
-          <path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>
-        </x-adm.stat>
-        <x-adm.stat label="Commandes" :value="$producerCropOrdersPendingCount" hint="en attente de réponse" :tone="$producerCropOrdersPendingCount ? 'up' : 'flat'">
-          <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 13h11L21 7H6"/>
-        </x-adm.stat>
+      <div class="mkt-kpi-grid">
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Produits publiés</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/></svg></span></div>
+          <div class="mkt-kpi-value">{{ $producerOffersPublishedCount }}</div>
+          <div class="mkt-kpi-hint flat">{{ $producerOffersTotalCount }} au total</div>
+        </div>
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Demandes reçues</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15 15 9"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg></span></div>
+          <div class="mkt-kpi-value">{{ $producerRequestsReceivedCount }}</div>
+          <div class="mkt-kpi-hint {{ $producerRequestsPendingCount ? '' : 'flat' }}">{{ $producerRequestsPendingCount }} en attente</div>
+        </div>
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Collaborations</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c8 0 16-8 16-16-8 0-16 8-16 16z"/><path d="M4 20c2-6 6-10 12-12"/></svg></span></div>
+          <div class="mkt-kpi-value">{{ $producerCollaborationsOngoing }}</div>
+          <div class="mkt-kpi-hint flat">{{ $producerCollaborationsDone }} terminée(s)</div>
+        </div>
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Note moyenne</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></span></div>
+          <div class="mkt-kpi-value">{{ $stars }}</div>
+          <div class="mkt-kpi-hint flat">{{ $producerReviewsCount }} avis</div>
+        </div>
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Commandes</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 13h11L21 7H6"/></svg></span></div>
+          <div class="mkt-kpi-value">{{ $producerCropOrdersPendingCount }}</div>
+          <div class="mkt-kpi-hint {{ $producerCropOrdersPendingCount ? '' : 'flat' }}">en attente de réponse</div>
+        </div>
       </div>
 
       @if ($producerCropOrdersActive->isNotEmpty())
-        <p class="muted" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;font-weight:800;margin:1.2rem 0 0">Commandes en cours</p>
-        <div class="active-items">
-          @foreach ($producerCropOrdersActive as $order)
-            <a href="{{ route('learner.crop-orders.show', $order) }}" wire:navigate class="active-item" wire:key="dash-crop-order-p-{{ $order->id }}">
-              <x-adm.pill :status="$order->status" />
-              <span>{{ $order->product_name }} <span class="muted">· {{ $order->buyerProfile->company_name ?: 'Acheteur' }}</span></span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </a>
-          @endforeach
+        <p class="mkt-eyebrow" style="margin:1.4rem 0 .6rem">Commandes en cours</p>
+        <div class="mkt-table-wrap">
+          <table class="mkt-table">
+            <tbody>
+              @foreach ($producerCropOrdersActive as $order)
+                <tr wire:key="dash-crop-order-p-{{ $order->id }}">
+                  <td><span class="mkt-badge">{{ $order->status->label() }}</span></td>
+                  <td>{{ $order->product_name }} <span class="mkt-muted">· {{ $order->buyerProfile->company_name ?: 'Acheteur' }}</span></td>
+                  <td style="text-align:right"><a href="{{ route('learner.crop-orders.show', $order) }}" wire:navigate class="mkt-btn secondary sm">Voir →</a></td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
         </div>
-        <a class="link-btn" style="display:inline-block;margin-top:.8rem" href="{{ route('learner.orders') }}" wire:navigate>Voir toutes les commandes reçues →</a>
+        <a href="{{ route('learner.orders') }}" wire:navigate class="mkt-btn ghost sm" style="margin-top:.8rem">Voir toutes les commandes reçues →</a>
       @endif
 
       @if ($producerActiveItems->isNotEmpty())
-        <p class="muted" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;font-weight:800;margin:1.2rem 0 0">En cours</p>
-        <div class="active-items">
-          @foreach ($producerActiveItems as $item)
-            <a href="{{ $item['url'] }}" wire:navigate class="active-item" wire:key="dash-producer-{{ $item['url'] }}">
-              <x-adm.pill :status="$item['status']" />
-              <span>{{ $item['label'] }} <span class="muted">· {{ $item['otherParty'] }}</span></span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </a>
-          @endforeach
+        <p class="mkt-eyebrow" style="margin:1.4rem 0 .6rem">En cours</p>
+        <div class="mkt-table-wrap">
+          <table class="mkt-table">
+            <tbody>
+              @foreach ($producerActiveItems as $item)
+                <tr wire:key="dash-producer-{{ $item['url'] }}">
+                  <td><span class="mkt-badge">{{ $item['status']->label() }}</span></td>
+                  <td>{{ $item['label'] }} <span class="mkt-muted">· {{ $item['otherParty'] }}</span></td>
+                  <td style="text-align:right"><a href="{{ $item['url'] }}" wire:navigate class="mkt-btn secondary sm">Voir →</a></td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
         </div>
       @endif
     </div>
   @endif
 
   @if ($isBuyer)
-    <div class="card pad-lg">
-      <div class="card-head">
-        <h3>Espace acheteur</h3>
+    <div class="mkt mkt-embedded">
+      <div class="mkt-card-head">
+        <h3 class="mkt-h2">Espace acheteur</h3>
         <span>
-          <a class="link-btn" href="{{ route('learner.buyer.needs') }}" wire:navigate>Mes besoins →</a>
-          <a class="link-btn" href="{{ route('learner.buyer.favorites') }}" wire:navigate style="margin-left:.8rem">Mes favoris →</a>
+          <a href="{{ route('learner.buyer.needs') }}" wire:navigate class="mkt-btn secondary sm">Mes besoins →</a>
+          <a href="{{ route('learner.buyer.favorites') }}" wire:navigate class="mkt-btn secondary sm">Mes favoris →</a>
         </span>
       </div>
-      <div class="grid g-3">
-        <x-adm.stat label="Besoins publiés" :value="$buyerNeedsOpenCount" :hint="$buyerNeedsTotalCount.' au total'">
-          <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>
-        </x-adm.stat>
-        <x-adm.stat label="Demandes reçues" :value="$buyerRequestsReceivedCount">
-          <path d="M9 15 15 9"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/>
-        </x-adm.stat>
-        <x-adm.stat label="Collaborations" :value="$buyerCollaborationsOngoing" :hint="$buyerCollaborationsDone.' terminée(s)'">
-          <path d="M4 20c8 0 16-8 16-16-8 0-16 8-16 16z"/><path d="M4 20c2-6 6-10 12-12"/>
-        </x-adm.stat>
-        <x-adm.stat label="Producteurs favoris" :value="$buyerFavoritesCount">
-          <path d="M12 21s-7-4.35-9.5-8.5C1 9 2.5 5.5 6 5c2-.3 3.7.8 6 3 2.3-2.2 4-3.3 6-3 3.5.5 5 4 3.5 7.5C19 16.65 12 21 12 21z"/>
-        </x-adm.stat>
+      <div class="mkt-kpi-grid">
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Besoins publiés</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg></span></div>
+          <div class="mkt-kpi-value">{{ $buyerNeedsOpenCount }}</div>
+          <div class="mkt-kpi-hint flat">{{ $buyerNeedsTotalCount }} au total</div>
+        </div>
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Demandes reçues</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15 15 9"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg></span></div>
+          <div class="mkt-kpi-value">{{ $buyerRequestsReceivedCount }}</div>
+        </div>
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Collaborations</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c8 0 16-8 16-16-8 0-16 8-16 16z"/><path d="M4 20c2-6 6-10 12-12"/></svg></span></div>
+          <div class="mkt-kpi-value">{{ $buyerCollaborationsOngoing }}</div>
+          <div class="mkt-kpi-hint flat">{{ $buyerCollaborationsDone }} terminée(s)</div>
+        </div>
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Producteurs favoris</span><span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.35-9.5-8.5C1 9 2.5 5.5 6 5c2-.3 3.7.8 6 3 2.3-2.2 4-3.3 6-3 3.5.5 5 4 3.5 7.5C19 16.65 12 21 12 21z"/></svg></span></div>
+          <div class="mkt-kpi-value">{{ $buyerFavoritesCount }}</div>
+        </div>
       </div>
 
       @if ($buyerCropOrdersActive->isNotEmpty())
-        <p class="muted" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;font-weight:800;margin:1.2rem 0 0">Mes commandes en cours</p>
-        <div class="active-items">
-          @foreach ($buyerCropOrdersActive as $order)
-            <a href="{{ route('learner.crop-orders.show', $order) }}" wire:navigate class="active-item" wire:key="dash-crop-order-b-{{ $order->id }}">
-              <x-adm.pill :status="$order->status" />
-              <span>{{ $order->product_name }} <span class="muted">· {{ $order->producerProfile->business_name }}</span></span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </a>
-          @endforeach
+        <p class="mkt-eyebrow" style="margin:1.4rem 0 .6rem">Mes commandes en cours</p>
+        <div class="mkt-table-wrap">
+          <table class="mkt-table">
+            <tbody>
+              @foreach ($buyerCropOrdersActive as $order)
+                <tr wire:key="dash-crop-order-b-{{ $order->id }}">
+                  <td><span class="mkt-badge">{{ $order->status->label() }}</span></td>
+                  <td>{{ $order->product_name }} <span class="mkt-muted">· {{ $order->producerProfile->business_name }}</span></td>
+                  <td style="text-align:right"><a href="{{ route('learner.crop-orders.show', $order) }}" wire:navigate class="mkt-btn secondary sm">Voir →</a></td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
         </div>
-        <a class="link-btn" style="display:inline-block;margin-top:.8rem" href="{{ route('learner.orders') }}" wire:navigate>Voir toutes mes commandes produits →</a>
+        <a href="{{ route('learner.orders') }}" wire:navigate class="mkt-btn ghost sm" style="margin-top:.8rem">Voir toutes mes commandes produits →</a>
       @endif
 
       @if ($buyerActiveItems->isNotEmpty())
-        <p class="muted" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;font-weight:800;margin:1.2rem 0 0">En cours</p>
-        <div class="active-items">
-          @foreach ($buyerActiveItems as $item)
-            <a href="{{ $item['url'] }}" wire:navigate class="active-item" wire:key="dash-buyer-{{ $item['url'] }}">
-              <x-adm.pill :status="$item['status']" />
-              <span>{{ $item['label'] }} <span class="muted">· {{ $item['otherParty'] }}</span></span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </a>
-          @endforeach
+        <p class="mkt-eyebrow" style="margin:1.4rem 0 .6rem">En cours</p>
+        <div class="mkt-table-wrap">
+          <table class="mkt-table">
+            <tbody>
+              @foreach ($buyerActiveItems as $item)
+                <tr wire:key="dash-buyer-{{ $item['url'] }}">
+                  <td><span class="mkt-badge">{{ $item['status']->label() }}</span></td>
+                  <td>{{ $item['label'] }} <span class="mkt-muted">· {{ $item['otherParty'] }}</span></td>
+                  <td style="text-align:right"><a href="{{ $item['url'] }}" wire:navigate class="mkt-btn secondary sm">Voir →</a></td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
         </div>
       @endif
 
       @if ($buyerRecentOffers->isNotEmpty())
-        <p class="muted" style="font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;font-weight:800;margin:1.2rem 0 .6rem">Offres récentes des producteurs</p>
-        <div class="grid g-3">
+        <p class="mkt-eyebrow" style="margin:1.4rem 0 .6rem">Offres récentes des producteurs</p>
+        <div class="mkt-grid">
           @foreach ($buyerRecentOffers as $offer)
-            <div class="card pad-lg" style="display:flex;flex-direction:column" wire:key="dash-offer-{{ $offer->id }}">
-              <div style="flex:1">
-                <h3 style="font-size:.92rem;margin:0 0 .2rem">
+            <article class="mkt-product-card" wire:key="dash-offer-{{ $offer->id }}">
+              <div class="mkt-product-body">
+                <h3 class="mkt-product-title">
                   {{ $offer->product_name }}
-                  @if ($offer->variety)<span class="muted" style="font-weight:400"> · {{ $offer->variety }}</span>@endif
+                  @if ($offer->variety)<span class="mkt-muted" style="font-weight:400"> · {{ $offer->variety }}</span>@endif
                 </h3>
-                <p class="muted" style="font-size:.8rem;margin:0 0 .5rem">
+                <p class="mkt-muted" style="font-size:.8rem">
                   {{ $offer->producerProfile->business_name }}
-                  @if ($offer->producerProfile->isVerified())
-                    <span class="muted" title="Producteur vérifié">✅</span>
-                  @endif
+                  @if ($offer->producerProfile->isVerified())<span title="Producteur vérifié">✅</span>@endif
                   · {{ $offer->location }}
                 </p>
-                <dl class="kv order-summary-kv" style="margin-bottom:.5rem">
-                  <dt>Quantité disponible</dt>
-                  <dd>{{ number_format((float) $offer->quantity, 2, ',', ' ') }} {{ $offer->unit->label() }}</dd>
-                  <dt>Prix</dt>
-                  <dd>{{ $offer->price_indicative ? number_format($offer->price_indicative, 0, ',', ' ').' FCFA (indicatif)' : 'À négocier' }}</dd>
-                  @if ($offer->available_from)
-                    <dt>Disponible à partir du</dt>
-                    <dd>{{ $offer->available_from->translatedFormat('d F Y') }}</dd>
-                  @endif
-                </dl>
-                @if ($offer->description)
-                  <p style="font-size:.82rem;margin:0 0 .8rem;white-space:pre-line">{{ \Illuminate\Support\Str::limit($offer->description, 140) }}</p>
-                @endif
+                <div class="mkt-kv" style="margin-top:.4rem">
+                  <dt>Disponible</dt><dd>{{ number_format((float) $offer->quantity, 0, ',', ' ') }} {{ $offer->unit->label() }}</dd>
+                  <dt>Prix</dt><dd>{{ $offer->price_indicative ? number_format($offer->price_indicative, 0, ',', ' ').' FCFA' : 'À négocier' }}</dd>
+                </div>
               </div>
-              <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
-                <a class="btn sm ghost" href="{{ route('learner.buyer.offers.contact', $offer) }}" wire:navigate>Négocier</a>
-                <a class="btn sm" href="{{ route('learner.buyer.crop-orders.create', $offer) }}" wire:navigate>Passer une commande</a>
+              <div class="mkt-product-actions">
+                <a href="{{ route('learner.buyer.offers.contact', $offer) }}" wire:navigate class="mkt-btn secondary sm">Négocier</a>
+                <a href="{{ route('learner.buyer.crop-orders.create', $offer) }}" wire:navigate class="mkt-btn sm">Commander</a>
               </div>
-            </div>
+            </article>
           @endforeach
         </div>
-        <a class="link-btn" style="display:inline-block;margin-top:.8rem" href="{{ route('producers.index') }}" wire:navigate>Voir tout le catalogue →</a>
+        <a href="{{ route('producers.index') }}" wire:navigate class="mkt-btn ghost sm" style="margin-top:.8rem">Voir tout le catalogue →</a>
       @endif
     </div>
   @endif
@@ -241,7 +262,7 @@
     {{-- Notifications de mise en relation autres que des messages (demande acceptée,
          paiement déclaré…) — pas de bannière dédiée pour celles-ci (déjà couvertes par
          la cloche du topbar), juste un rappel discret qu'il y en a. --}}
-    <div class="card" style="display:flex;align-items:center;gap:.6rem">
+    <div class="mkt-card" style="display:flex;align-items:center;gap:.6rem">
       <svg class="ic muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17h14l-1.4-2.1A6 6 0 0 1 16.5 11V9a4.5 4.5 0 0 0-9 0v2a6 6 0 0 1-1.1 3.9L5 17z"/></svg>
       <span class="muted" style="font-size:.84rem">
         {{ $connectUnreadNotificationsCount - $unreadMessages->count() }} autre(s) notification(s) de mise en relation non lue(s) — voir la cloche en haut de page.
@@ -249,8 +270,8 @@
     </div>
   @endif
 
-  <div class="card">
-    <div class="card-head"><h3>Prochains événements</h3><a class="link-btn" href="{{ route('learner.community') }}" wire:navigate>Communauté →</a></div>
+  <div class="mkt-card">
+    <div class="mkt-card-head"><h3>Prochains événements</h3><a class="link-btn" href="{{ route('learner.community') }}" wire:navigate>Communauté →</a></div>
     @if ($events->isNotEmpty())
       <ul class="activity reset">
         @foreach ($events as $event)
@@ -276,17 +297,17 @@
     };
   @endphp
   @if ($connectHeadline)
-    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+    <div class="mkt-card" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
       <div>
         <p style="margin:0;font-weight:600">{{ $connectHeadline }}</p>
         <p class="muted" style="margin:.2rem 0 0;font-size:.82rem">Activez votre profil pour publier vos offres ou vos besoins sur la marketplace.</p>
       </div>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap">
         @unless ($isProducer)
-          <a class="btn sm ghost" href="{{ route('learner.producer') }}" wire:navigate>Devenir producteur</a>
+          <a class="mkt-btn sm secondary" href="{{ route('learner.producer') }}" wire:navigate>Devenir producteur</a>
         @endunless
         @unless ($isBuyer)
-          <a class="btn sm ghost" href="{{ route('learner.buyer') }}" wire:navigate>Devenir acheteur</a>
+          <a class="mkt-btn sm secondary" href="{{ route('learner.buyer') }}" wire:navigate>Devenir acheteur</a>
         @endunless
       </div>
     </div>

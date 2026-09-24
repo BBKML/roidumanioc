@@ -16,15 +16,16 @@ class CropOffer extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'producer_profile_id', 'product_name', 'variety', 'quantity', 'unit',
-        'price_indicative', 'location', 'is_available', 'available_from',
-        'description', 'status',
+        'producer_profile_id', 'product_name', 'variety', 'quality_grade', 'quantity',
+        'min_order_quantity', 'unit', 'price_indicative', 'location', 'is_available',
+        'available_from', 'description', 'status',
     ];
 
     protected function casts(): array
     {
         return [
             'quantity' => 'decimal:2',
+            'min_order_quantity' => 'decimal:2',
             'unit' => CropUnit::class,
             'price_indicative' => 'integer',
             'is_available' => 'boolean',
@@ -41,6 +42,12 @@ class CropOffer extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(CropOfferPhoto::class)->orderBy('position');
+    }
+
+    /** Grille tarifaire dégressive (fiche produit) — voir App\Models\CropOfferPriceTier. */
+    public function priceTiers(): HasMany
+    {
+        return $this->hasMany(CropOfferPriceTier::class)->orderBy('position');
     }
 
     public function cropOrders(): HasMany

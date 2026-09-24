@@ -1,0 +1,323 @@
+/*
+ * Monde CSS "marketplace" — catalogue produits, fiche produit, profil producteur (public).
+ * Reprend fidèlement le design system Stitch "AgriTrade B2B Pure" (voir
+ * stitch_le_roi_du_manioc/tailwind.tokens.json). Volontairement séparé de vitrine.css : le
+ * reste du site public garde sa palette Fraunces/Manrope chaleureuse, ce sous-espace a son
+ * propre langage visuel (Plus Jakarta Sans, vert institutionnel, cartes/tableaux denses).
+ * Tout est scoppé sous `.mkt` (jamais de règle globale sur body/html) pour ne jamais
+ * affecter le header/footer vitrine qui encadrent ces pages.
+ */
+.mkt{
+  --mkt-p900:#0a260c; --mkt-p800:#134017; --mkt-p700:#1b5e20; --mkt-p600:#2e7d32;
+  --mkt-p500:#388e3c; --mkt-p200:#c8e6c9; --mkt-p100:#e8f5e9; --mkt-p50:#f3fcf3;
+  --mkt-bg:#f8faf8; --mkt-card:#ffffff;
+  --mkt-border:#e2e8f0; --mkt-border-strong:#cbd5e1;
+  --mkt-text:#0f172a; --mkt-text-muted:#475569; --mkt-text-subtle:#94a3b8;
+  --mkt-success:#15803d; --mkt-success-bg:#dcfce7; --mkt-success-bd:#bbf7d0;
+  --mkt-warning:#b45309; --mkt-warning-bg:#fef3c7; --mkt-warning-bd:#fde68a;
+  --mkt-danger:#b91c1c; --mkt-danger-bg:#fee2e2; --mkt-danger-bd:#fecaca;
+  --mkt-info:#0369a1; --mkt-info-bg:#e0f2fe; --mkt-info-bd:#bae6fd;
+  --mkt-r-sm:.25rem; --mkt-r:.375rem; --mkt-r-md:.5rem; --mkt-r-lg:.75rem; --mkt-r-xl:1rem; --mkt-r-2xl:1.25rem;
+  --mkt-shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);
+  --mkt-shadow-md:0 4px 12px -4px rgba(15,23,42,.10),0 2px 4px -2px rgba(15,23,42,.06);
+  --mkt-maxw:1280px;
+
+  background:var(--mkt-bg);
+  color:var(--mkt-text);
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
+  font-size:15px;
+  line-height:1.55;
+}
+/* Utilisé dans les tableaux de bord (layouts admin/learner) : pas de header fixe à
+   dégager, le conteneur `.view` gère déjà son propre padding. */
+.mkt.mkt-embedded{padding-top:0;background:transparent;}
+/* Pages servies par `components.marketplace-layout` (catalogue/produit/profil
+   producteur) : header propre à ce monde (voir plus bas), pas celui de vitrine.css. */
+.mkt.mkt-page{padding-top:112px;}
+
+/* ---------- header/footer propres au monde marketplace ----------
+   Reprend fidèlement le header Stitch (bandeau utilitaire + nav + actions) plutôt que
+   celui de vitrine.css (Fraunces/pilules dorées) : sans ça, naviguer entre les pages
+   marketplace et le reste du site donne l'impression de changer d'application (signalé
+   en usage réel). Chargé uniquement sur ces pages via components.marketplace-layout,
+   jamais sur le reste de la vitrine. */
+.mkt-header{position:fixed;inset:0 0 auto;z-index:100;background:rgba(255,255,255,.97);backdrop-filter:blur(14px);box-shadow:0 1px 8px rgba(0,0,0,.05);font-family:"Plus Jakarta Sans",sans-serif;}
+.mkt-header-utility{background:var(--mkt-p50);border-bottom:1px solid var(--mkt-border);}
+.mkt-header-utility-inner{max-width:1280px;margin:0 auto;padding:.45rem clamp(1.1rem,4vw,2.5rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.72rem;color:var(--mkt-text-muted);font-weight:600;flex-wrap:wrap;}
+.mkt-header-utility-inner span+span{margin-left:1.1rem;}
+@media (max-width:640px){.mkt-hide-sm{display:none;}}
+.mkt-header-main{max-width:1280px;margin:0 auto;padding:.9rem clamp(1.1rem,4vw,2.5rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;}
+.mkt-header-brand{display:flex;align-items:center;gap:.6rem;flex:none;}
+.mkt-header-brand img{width:36px;height:36px;border-radius:8px;object-fit:cover;}
+.mkt-header-brand b{font-weight:800;font-size:1.02rem;color:var(--mkt-text);letter-spacing:-.01em;white-space:nowrap;}
+.mkt-header-nav{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap;}
+.mkt-header-nav a{padding:.5rem .9rem;border-radius:var(--mkt-r-lg);font-size:.84rem;font-weight:600;color:var(--mkt-text-muted);white-space:nowrap;transition:background .15s ease,color .15s ease;}
+.mkt-header-nav a:hover{background:var(--mkt-p50);color:var(--mkt-text);}
+.mkt-header-nav a.on{background:var(--mkt-p700);color:#fff;}
+.mkt-header-actions{display:flex;align-items:center;gap:.5rem;flex:none;}
+.mkt-header-actions a.link{font-size:.84rem;font-weight:600;color:var(--mkt-text-muted);padding:.5rem .6rem;white-space:nowrap;}
+.mkt-header-actions a.link:hover{color:var(--mkt-text);}
+.mkt-header-avatar{width:32px;height:32px;border-radius:50%;background:var(--mkt-p700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.76rem;flex:none;}
+@media (max-width:960px){.mkt-header-nav{display:none;}}
+
+.mkt-footer{background:var(--mkt-p50);border-top:1px solid var(--mkt-border);padding-block:2.5rem 1.5rem;font-family:"Plus Jakarta Sans",sans-serif;}
+.mkt-footer-wrap{max-width:1280px;margin:0 auto;padding-inline:clamp(1.1rem,4vw,2.5rem);}
+.mkt-footer-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;margin-bottom:2rem;}
+@media (max-width:800px){.mkt-footer-grid{grid-template-columns:repeat(2,1fr);}}
+.mkt-footer-grid h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mkt-text-muted);margin-bottom:.8rem;}
+.mkt-footer-grid ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem;}
+.mkt-footer-grid a{font-size:.84rem;color:var(--mkt-text-muted);}
+.mkt-footer-grid a:hover{color:var(--mkt-text);}
+.mkt-footer-bottom{padding-top:1.5rem;border-top:1px solid var(--mkt-border);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.8rem;color:var(--mkt-text-muted);}
+.mkt-footer-badges{display:flex;gap:1.2rem;flex-wrap:wrap;}
+.mkt-footer-badges span{display:inline-flex;align-items:center;gap:.35rem;font-weight:600;color:var(--mkt-p700);}
+.mkt *,.mkt *::before,.mkt *::after{box-sizing:border-box;}
+.mkt h1,.mkt h2,.mkt h3,.mkt h4{
+  font-family:"Plus Jakarta Sans",sans-serif;
+  color:var(--mkt-text);
+  margin:0;
+  letter-spacing:-.01em;
+  line-height:1.15;
+}
+.mkt p{margin:0;}
+.mkt a{color:inherit;text-decoration:none;}
+.mkt img{display:block;max-width:100%;height:auto;}
+.mkt-wrap{max-width:var(--mkt-maxw);margin:0 auto;padding-inline:clamp(1.1rem,4vw,2.5rem);}
+.mkt-section{padding-block:clamp(2rem,5vw,3.5rem);}
+
+/* ---------- typographie ---------- */
+.mkt-h1{font-weight:800;font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.02em;}
+.mkt-h2{font-weight:700;font-size:clamp(1.2rem,2.2vw,1.5rem);}
+.mkt-eyebrow{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mkt-p700);}
+.mkt-muted{color:var(--mkt-text-muted);}
+.mkt-subtle{color:var(--mkt-text-subtle);font-size:.82rem;}
+.mkt-mono{font-family:ui-monospace,"JetBrains Mono",monospace;}
+
+/* ---------- boutons ---------- */
+.mkt-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+  padding:.65rem 1.2rem;border-radius:var(--mkt-r-lg);
+  font-weight:600;font-size:.86rem;font-family:inherit;
+  background:var(--mkt-p700);color:#fff;border:1px solid var(--mkt-p700);
+  cursor:pointer;transition:background .15s ease,transform .1s ease,box-shadow .15s ease;
+  white-space:nowrap;
+}
+.mkt-btn:hover{background:var(--mkt-p800);border-color:var(--mkt-p800);}
+.mkt-btn:active{transform:scale(.98);}
+.mkt-btn:focus-visible{outline:2px solid var(--mkt-p700);outline-offset:2px;}
+.mkt-btn[disabled]{opacity:.55;cursor:not-allowed;pointer-events:none;}
+.mkt-btn.secondary{background:#fff;color:var(--mkt-text-muted);border-color:var(--mkt-border-strong);}
+.mkt-btn.secondary:hover{background:#f8fafc;border-color:var(--mkt-text-subtle);color:var(--mkt-text);}
+.mkt-btn.ghost{background:transparent;color:var(--mkt-p700);border-color:transparent;}
+.mkt-btn.ghost:hover{background:var(--mkt-p50);}
+.mkt-btn.danger{background:#fef2f2;color:var(--mkt-danger);border-color:var(--mkt-danger-bd);}
+.mkt-btn.danger:hover{background:#fee2e2;}
+.mkt-btn.sm{padding:.45rem .85rem;font-size:.78rem;border-radius:var(--mkt-r-md);}
+.mkt-btn.lg{padding:.85rem 1.6rem;font-size:.94rem;}
+.mkt-btn.block{width:100%;}
+.mkt-btn svg{width:16px;height:16px;flex:none;}
+.mkt-btn.sm svg{width:14px;height:14px;}
+
+/* ---------- badges / pastilles de statut ---------- */
+.mkt-badge{
+  display:inline-flex;align-items:center;gap:.35rem;
+  padding:.28rem .65rem;border-radius:999px;
+  font-size:.72rem;font-weight:600;line-height:1;white-space:nowrap;
+  background:var(--mkt-p50);color:var(--mkt-p700);border:1px solid var(--mkt-p200);
+}
+.mkt-badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;}
+.mkt-badge.success{background:var(--mkt-success-bg);color:var(--mkt-success);border-color:var(--mkt-success-bd);}
+.mkt-badge.warning{background:var(--mkt-warning-bg);color:var(--mkt-warning);border-color:var(--mkt-warning-bd);}
+.mkt-badge.danger{background:var(--mkt-danger-bg);color:var(--mkt-danger);border-color:var(--mkt-danger-bd);}
+.mkt-badge.info{background:var(--mkt-info-bg);color:var(--mkt-info);border-color:var(--mkt-info-bd);}
+.mkt-badge.neutral{background:#f1f5f9;color:var(--mkt-text-muted);border-color:var(--mkt-border-strong);}
+
+/* ---------- cartes ---------- */
+.mkt-card{
+  background:var(--mkt-card);border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);
+  box-shadow:var(--mkt-shadow);
+}
+.mkt-card.pad{padding:1.25rem;}
+.mkt-card.pad-lg{padding:1.75rem;}
+.mkt-card-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;}
+
+/* ---------- KPI ---------- */
+.mkt-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;}
+.mkt-kpi{background:var(--mkt-card);border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);padding:1.25rem;box-shadow:var(--mkt-shadow);}
+.mkt-kpi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;}
+.mkt-kpi-label{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mkt-text-muted);}
+.mkt-kpi-ic{width:32px;height:32px;border-radius:var(--mkt-r-md);background:var(--mkt-p50);color:var(--mkt-p700);display:flex;align-items:center;justify-content:center;flex:none;}
+.mkt-kpi-ic svg{width:16px;height:16px;}
+.mkt-kpi-value{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;}
+.mkt-kpi-hint{display:flex;align-items:center;gap:.4rem;margin-top:.4rem;font-size:.78rem;font-weight:600;color:var(--mkt-success);}
+.mkt-kpi-hint.down{color:var(--mkt-danger);}
+.mkt-kpi-hint.flat{color:var(--mkt-text-subtle);}
+
+/* ---------- hero (catalogue/produit/profil) ---------- */
+.mkt-hero{background:linear-gradient(180deg,var(--mkt-p900) 0%,var(--mkt-p800) 100%);color:#fff;padding-block:clamp(2.5rem,6vw,4rem) clamp(3rem,7vw,5rem);}
+.mkt-hero h1{color:#fff;}
+.mkt-hero .mkt-muted{color:rgba(255,255,255,.72);}
+.mkt-hero-stats{display:flex;gap:2rem;flex-wrap:wrap;margin-top:1.5rem;}
+.mkt-hero-stats b{display:block;font-size:1.3rem;font-weight:800;color:#fff;}
+.mkt-hero-stats span{font-size:.76rem;color:rgba(255,255,255,.68);}
+
+/* ---------- barre de recherche composite ---------- */
+.mkt-search-bar{
+  display:flex;gap:0;background:#fff;border-radius:var(--mkt-r-lg);box-shadow:var(--mkt-shadow-md);
+  padding:.4rem;flex-wrap:wrap;
+}
+.mkt-search-bar select,.mkt-search-bar input[type="text"],.mkt-search-bar input[type="search"]{
+  border:none;background:transparent;padding:.7rem .9rem;font-size:.86rem;font-family:inherit;color:var(--mkt-text);
+  min-width:0;flex:1;
+}
+.mkt-search-bar select{border-right:1px solid var(--mkt-border);flex:0 0 auto;max-width:180px;}
+.mkt-search-bar input:focus,.mkt-search-bar select:focus{outline:none;}
+.mkt-search-bar .mkt-btn{flex:none;margin:.15rem;}
+@media (max-width:720px){
+  .mkt-search-bar{flex-direction:column;}
+  .mkt-search-bar select{max-width:none;border-right:none;border-bottom:1px solid var(--mkt-border);}
+}
+
+/* ---------- chips de filtre rapide ---------- */
+.mkt-chips{display:flex;gap:.5rem;flex-wrap:wrap;}
+.mkt-chip{
+  padding:.45rem .9rem;border-radius:999px;font-size:.78rem;font-weight:600;
+  background:#fff;border:1px solid var(--mkt-border-strong);color:var(--mkt-text-muted);
+  cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease;
+}
+.mkt-chip:hover{border-color:var(--mkt-p700);color:var(--mkt-p700);}
+.mkt-chip.on{background:var(--mkt-p700);border-color:var(--mkt-p700);color:#fff;}
+
+/* ---------- rail de filtres ---------- */
+.mkt-filters{background:#fff;border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);padding:1.25rem;}
+.mkt-filter-group{padding-block:1rem;border-bottom:1px solid var(--mkt-border);}
+.mkt-filter-group:last-child{border-bottom:none;}
+.mkt-filter-group h4{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mkt-text-muted);margin-bottom:.7rem;}
+.mkt-filter-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.32rem 0;font-size:.84rem;cursor:pointer;}
+.mkt-filter-row input{accent-color:var(--mkt-p700);}
+.mkt-filter-row .count{color:var(--mkt-text-subtle);font-size:.76rem;}
+
+/* ---------- grille produits ---------- */
+.mkt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.25rem;}
+.mkt-product-card{
+  background:#fff;border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);overflow:hidden;
+  box-shadow:var(--mkt-shadow);transition:box-shadow .2s ease,transform .2s ease;
+  display:flex;flex-direction:column;
+}
+.mkt-product-card:hover{box-shadow:var(--mkt-shadow-md);transform:translateY(-2px);}
+.mkt-product-photo{position:relative;aspect-ratio:4/3;background:var(--mkt-p50);overflow:hidden;}
+.mkt-product-photo img{width:100%;height:100%;object-fit:cover;}
+.mkt-product-photo .mkt-badge{position:absolute;top:.7rem;left:.7rem;}
+.mkt-product-body{padding:1.1rem;display:flex;flex-direction:column;gap:.5rem;flex:1;}
+.mkt-product-title{font-weight:700;font-size:.95rem;line-height:1.3;}
+.mkt-product-meta{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--mkt-text-muted);}
+.mkt-product-meta svg{width:13px;height:13px;flex:none;}
+.mkt-rating{display:inline-flex;align-items:center;gap:.25rem;color:var(--mkt-warning);font-weight:700;font-size:.8rem;}
+.mkt-rating svg{width:13px;height:13px;fill:currentColor;}
+.mkt-product-price{margin-top:auto;padding-top:.6rem;border-top:1px solid var(--mkt-border);}
+.mkt-product-price b{font-size:1.05rem;font-weight:800;color:var(--mkt-p700);}
+.mkt-product-price .unit{font-size:.74rem;color:var(--mkt-text-subtle);}
+.mkt-product-stock{font-size:.74rem;color:var(--mkt-text-muted);}
+.mkt-product-actions{display:flex;gap:.5rem;padding:0 1.1rem 1.1rem;}
+.mkt-product-actions .mkt-btn{flex:1;}
+
+/* ---------- fournisseurs vérifiés ---------- */
+.mkt-supplier-card{background:#fff;border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);padding:1.4rem;box-shadow:var(--mkt-shadow);}
+.mkt-supplier-top{display:flex;align-items:center;gap:.9rem;margin-bottom:1rem;}
+.mkt-avatar{width:52px;height:52px;border-radius:50%;background:var(--mkt-p700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;flex:none;overflow:hidden;}
+.mkt-avatar img{width:100%;height:100%;object-fit:cover;}
+.mkt-supplier-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;text-align:center;margin-top:.9rem;padding-top:.9rem;border-top:1px solid var(--mkt-border);}
+.mkt-supplier-stats b{display:block;font-size:.92rem;font-weight:800;}
+.mkt-supplier-stats span{font-size:.68rem;color:var(--mkt-text-subtle);}
+
+/* ---------- stepper "comment ça marche" ---------- */
+.mkt-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1.5rem;text-align:center;}
+.mkt-step-num{width:44px;height:44px;border-radius:50%;background:var(--mkt-p700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;margin:0 auto .8rem;}
+.mkt-step h4{font-size:.92rem;margin-bottom:.35rem;}
+.mkt-step p{font-size:.8rem;color:var(--mkt-text-muted);}
+
+/* ---------- onglets ---------- */
+.mkt-tabs{display:flex;gap:.3rem;border-bottom:1px solid var(--mkt-border);flex-wrap:wrap;}
+.mkt-tab{padding:.7rem 1.1rem;font-size:.84rem;font-weight:600;color:var(--mkt-text-muted);border-bottom:2px solid transparent;cursor:pointer;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit;}
+.mkt-tab:hover{color:var(--mkt-p700);}
+.mkt-tab.on{color:var(--mkt-p700);border-bottom-color:var(--mkt-p700);}
+
+/* ---------- galerie produit ---------- */
+.mkt-gallery-main{aspect-ratio:1/1;border-radius:var(--mkt-r-xl);overflow:hidden;background:var(--mkt-p50);border:1px solid var(--mkt-border);}
+.mkt-gallery-main img{width:100%;height:100%;object-fit:cover;}
+.mkt-gallery-thumbs{display:flex;gap:.6rem;margin-top:.6rem;}
+.mkt-gallery-thumb{width:64px;height:64px;border-radius:var(--mkt-r-md);overflow:hidden;border:2px solid transparent;cursor:pointer;flex:none;background:var(--mkt-p50);}
+.mkt-gallery-thumb.on{border-color:var(--mkt-p700);}
+.mkt-gallery-thumb img{width:100%;height:100%;object-fit:cover;}
+
+/* ---------- grille tarifaire dégressive ---------- */
+.mkt-tier-table{width:100%;border-collapse:collapse;font-size:.86rem;}
+.mkt-tier-table th{text-align:left;padding:.6rem .8rem;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mkt-text-muted);border-bottom:1px solid var(--mkt-border);}
+.mkt-tier-table td{padding:.7rem .8rem;border-bottom:1px solid var(--mkt-border);}
+.mkt-tier-table tr:last-child td{border-bottom:none;}
+.mkt-tier-table tr.on td{background:var(--mkt-p50);}
+.mkt-tier-table .price{font-weight:800;color:var(--mkt-p700);}
+
+/* ---------- tableaux de données ---------- */
+.mkt-table-wrap{overflow-x:auto;border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);background:#fff;}
+.mkt-table{width:100%;border-collapse:collapse;font-size:.84rem;min-width:640px;}
+.mkt-table thead{background:#f8fafc;}
+.mkt-table th{text-align:left;padding:.75rem 1rem;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mkt-text-muted);white-space:nowrap;}
+.mkt-table td{padding:.85rem 1rem;border-top:1px solid var(--mkt-border);vertical-align:middle;}
+.mkt-table tbody tr:hover{background:#f8fafc;}
+
+/* ---------- simulateur de commande ---------- */
+.mkt-qty-stepper{display:inline-flex;align-items:center;border:1px solid var(--mkt-border-strong);border-radius:var(--mkt-r-lg);overflow:hidden;}
+.mkt-qty-stepper button{width:36px;height:36px;border:none;background:#f8fafc;color:var(--mkt-text);font-size:1.1rem;cursor:pointer;font-family:inherit;}
+.mkt-qty-stepper button:hover{background:var(--mkt-p50);color:var(--mkt-p700);}
+.mkt-qty-stepper input{width:64px;height:36px;text-align:center;border:none;border-left:1px solid var(--mkt-border-strong);border-right:1px solid var(--mkt-border-strong);font-family:inherit;font-weight:700;}
+.mkt-qty-stepper input:focus{outline:none;}
+
+/* ---------- pagination ---------- */
+.mkt-pagination{display:flex;align-items:center;justify-content:center;gap:.35rem;flex-wrap:wrap;margin-top:1.5rem;}
+.mkt-pagination a,.mkt-pagination span{
+  min-width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:var(--mkt-r-md);font-size:.82rem;font-weight:600;padding-inline:.5rem;
+  color:var(--mkt-text-muted);border:1px solid transparent;
+}
+.mkt-pagination a:hover{border-color:var(--mkt-border-strong);}
+.mkt-pagination .on{background:var(--mkt-p700);color:#fff;}
+.mkt-pagination .disabled{color:var(--mkt-text-subtle);}
+
+/* ---------- kv (fiche technique) ---------- */
+.mkt-kv{display:grid;grid-template-columns:1fr auto;gap:.55rem 1rem;font-size:.86rem;}
+.mkt-kv dt{color:var(--mkt-text-muted);}
+.mkt-kv dd{margin:0;font-weight:600;text-align:right;}
+
+/* ---------- responsive layout helpers ---------- */
+.mkt-cols-2{display:grid;grid-template-columns:2fr 1fr;gap:2rem;}
+.mkt-cols-8-4{display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;}
+@media (max-width:900px){
+  .mkt-cols-2,.mkt-cols-8-4{grid-template-columns:1fr;}
+}
+.mkt .muted{color:var(--mkt-text-muted);} /* compat avec <x-adm.loading-note>, réutilisé tel quel sur ces pages */
+/* <x-catalog-mode-tabs> (composant partagé avec /marketplace, hors monde marketplace.css
+   à l'origine) — restylé ici en pilule sombre pour rester lisible sur .mkt-hero. */
+.mkt .mode-tabs{display:inline-flex;gap:.2rem;background:rgba(255,255,255,.08);border-radius:999px;padding:.25rem;margin-bottom:1rem;}
+.mkt .mode-tabs a{padding:.5rem 1rem;border-radius:999px;font-size:.8rem;font-weight:600;color:rgba(255,255,255,.75);}
+.mkt .mode-tabs a.active{background:#fff;color:var(--mkt-p700);}
+/* État "favori actif" du bouton cœur (mkt-btn.is-fav) — même sémantique que .btn.is-fav
+   côté vitrine, juste retint dans la palette marketplace. */
+.mkt-btn.is-fav{background:var(--mkt-danger-bg);color:var(--mkt-danger);border-color:var(--mkt-danger-bd);}
+.mkt-btn.is-fav:hover{background:#fee2e2;}
+.mkt-empty{text-align:center;padding:3rem 1.5rem;color:var(--mkt-text-muted);}
+
+/* ---------- pages "embarquées" dans le layout learner/admin (dashboard, CropOrder\Show,
+   Collaboration\Show...) : en-tête de page + formulaires simples, dans le même esprit
+   visuel que le reste du monde marketplace sans dépendre de admin.css. ---------- */
+.mkt-page-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:.2rem;}
+.mkt-page-intro h2{font-size:1.4rem;font-weight:800;color:var(--mkt-text);}
+.mkt-page-intro p{color:var(--mkt-text-muted);margin:.3rem 0 0;font-size:.86rem;}
+.mkt .field{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.9rem;}
+.mkt .field label{font-size:.8rem;font-weight:600;color:var(--mkt-text);}
+.mkt .field input,.mkt .field textarea,.mkt .field select{padding:.6rem .75rem;border-radius:var(--mkt-r-md);border:1px solid var(--mkt-border-strong);font-family:inherit;font-size:.86rem;background:#fff;color:var(--mkt-text);}
+.mkt .field input:focus,.mkt .field textarea:focus,.mkt .field select:focus{outline:2px solid var(--mkt-p700);outline-offset:1px;}
+.mkt .field-row{display:flex;gap:1rem;flex-wrap:wrap;}
+.mkt .field-row .field{flex:1;min-width:180px;}
+.mkt .inline-err{color:var(--mkt-danger);font-size:.78rem;font-weight:600;}
+.mkt-empty svg{width:40px;height:40px;margin:0 auto 1rem;color:var(--mkt-text-subtle);}

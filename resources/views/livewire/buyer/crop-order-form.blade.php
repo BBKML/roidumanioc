@@ -1,14 +1,14 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Passer une commande</h2>
       <p>Décrivez votre besoin — le producteur pourra l'accepter, la refuser, ou vous proposer des conditions de livraison à négocier.</p>
     </div>
   </div>
 
-  <div class="card pad-lg" style="max-width:680px">
-    <div class="card-head"><h3>{{ $offer->product_name }}</h3></div>
+  <div class="mkt-card pad-lg" style="max-width:680px">
+    <div class="mkt-card-head"><h3>{{ $offer->product_name }}</h3></div>
     <p style="font-size:.88rem;color:var(--ink-soft)">
       {{ $offer->producerProfile->business_name }} · {{ $offer->location }}
       · {{ number_format((float) $offer->quantity, 2, ',', ' ') }} {{ $offer->unit->label() }} disponible
@@ -89,7 +89,7 @@
         <div style="background:var(--danger-bg);color:var(--danger);font-weight:700;font-size:.83rem;padding:.65rem .85rem;border-radius:8px;margin-bottom:.9rem">{{ $message }}</div>
       @enderror
 
-      <button type="submit" class="btn" wire:loading.attr="disabled">Envoyer la commande</button>
+      <button type="submit" class="mkt-btn" wire:loading.attr="disabled">Envoyer la commande</button>
     </form>
   </div>
 

@@ -36,6 +36,20 @@ class Show extends Component
 
     public bool $showRejectForm = false;
 
+    public string $amountDeclared = '';
+
+    public string $paymentMethod = '';
+
+    public string $paymentNote = '';
+
+    public string $contestReason = '';
+
+    public bool $showContestForm = false;
+
+    public string $disputeReason = '';
+
+    public bool $showDisputeForm = false;
+
     public function mount(CropOrder $cropOrder): void
     {
         $this->authorize('view', $cropOrder);
@@ -203,6 +217,65 @@ class Show extends Component
         $this->cropOrder->refresh();
     }
 
+    public function declarePayment(): void
+    {
+        $this->authorize('declarePayment', $this->cropOrder);
+
+        $this->validate([
+            'amountDeclared' => ['required', 'integer', 'min:1'],
+            'paymentMethod' => ['required', 'string', 'max:60'],
+            'paymentNote' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if ($this->cropOrder->declarePayment(Auth::user(), (int) $this->amountDeclared, $this->paymentMethod, $this->paymentNote ?: null)) {
+            $this->reset('amountDeclared', 'paymentMethod', 'paymentNote');
+            $this->dispatch('notify', message: 'Paiement déclaré.');
+        }
+
+        $this->cropOrder->refresh();
+    }
+
+    public function confirmPayment(): void
+    {
+        $this->authorize('confirmPayment', $this->cropOrder);
+
+        if ($this->cropOrder->confirmPayment(Auth::user())) {
+            $this->dispatch('notify', message: 'Paiement confirmé.');
+        }
+
+        $this->cropOrder->refresh();
+    }
+
+    public function contestPayment(): void
+    {
+        $this->authorize('contestPayment', $this->cropOrder);
+
+        $this->validate(['contestReason' => ['required', 'string', 'max:500']]);
+
+        if ($this->cropOrder->contestPayment(Auth::user(), $this->contestReason)) {
+            $this->reset('contestReason');
+            $this->showContestForm = false;
+            $this->dispatch('notify', message: 'Paiement contesté — l\'acheteur peut redéclarer.');
+        }
+
+        $this->cropOrder->refresh();
+    }
+
+    public function markDisputed(): void
+    {
+        $this->authorize('markDisputed', $this->cropOrder);
+
+        $this->validate(['disputeReason' => ['required', 'string', 'max:500']]);
+
+        if ($this->cropOrder->markDisputed(Auth::user(), $this->disputeReason)) {
+            $this->reset('disputeReason');
+            $this->showDisputeForm = false;
+            $this->dispatch('notify', message: 'Litige signalé.');
+        }
+
+        $this->cropOrder->refresh();
+    }
+
     public function render()
     {
         $user = Auth::user();
@@ -237,6 +310,13 @@ class Show extends Component
             'canDeclareProducerSelfArranged' => $o->canDeclareSelfArrangedDeliveryBy($user, 'producteur'),
             'canConfirmSelfArrangedDelivery' => $o->canConfirmSelfArrangedDeliveryBy($user),
             'canCancelSelfArrangedDelivery' => $o->canCancelSelfArrangedDeliveryBy($user),
+            'payments' => $o->payments()->latest('id')->get(),
+            'latestPayment' => $o->latestPayment(),
+            'amountPaid' => $o->amountPaid(),
+            'amountRemaining' => $o->amountRemaining(),
+            'canDeclarePayment' => $o->canDeclarePaymentBy($user),
+            'canRespondToPayment' => $o->canRespondToPaymentBy($user),
+            'canDispute' => $o->canBeDisputedBy($user),
             'isViewerAdmin' => $user->isAdmin() && ! $o->isParty($user),
         ]);
     }

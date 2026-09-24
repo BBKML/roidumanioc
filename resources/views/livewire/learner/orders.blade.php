@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Mes commandes</h2>
       <p>Suivi de vos achats et de vos paiements sur le royaume.</p>
@@ -8,8 +8,8 @@
   </div>
 
   @if ($payments->isNotEmpty())
-    <div class="card">
-      <div class="card-head"><h3>Mes paiements</h3></div>
+    <div class="mkt-card">
+      <div class="mkt-card-head"><h3>Mes paiements</h3></div>
       <div class="table-wrap" style="border:none">
         <table>
           <thead><tr><th>Référence</th><th>Objet</th><th>Montant</th><th>Moyen</th><th>Statut</th><th></th></tr></thead>
@@ -43,8 +43,8 @@
   @endif
 
   @if ($orders->isNotEmpty())
-    <div class="card">
-      <div class="card-head"><h3>Mes commandes &amp; demandes</h3></div>
+    <div class="mkt-card">
+      <div class="mkt-card-head"><h3>Mes commandes &amp; demandes</h3></div>
       <div class="table-wrap" style="border:none">
         <table>
           <thead><tr><th>Réf.</th><th>Article</th><th>Livraison</th><th>Paiement</th><th>Total</th><th>Statut</th></tr></thead>
@@ -77,7 +77,7 @@
   @endif
 
   @if ($payments->isEmpty() && $orders->isEmpty() && ! $isProducer && ! $isBuyer)
-    <div class="card"><div class="empty">
+    <div class="mkt-card"><div class="empty">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 13h11L21 7H6"/></svg>
       <p>Aucune commande pour l'instant.</p>
     </div></div>
@@ -85,8 +85,8 @@
 
   {{-- Commandes producteur structurées (§1-§10) — reçues en tant que producteur. --}}
   @if ($isProducer)
-    <div class="card">
-      <div class="card-head"><h3>Commandes reçues (producteur)</h3></div>
+    <div class="mkt-card">
+      <div class="mkt-card-head"><h3>Commandes reçues (producteur)</h3></div>
       <div class="tabs">
         <button class="{{ $producerOrderFilter === 'nouvelles' ? 'on' : '' }}" wire:click="$set('producerOrderFilter', 'nouvelles')">Nouvelles demandes</button>
         <button class="{{ $producerOrderFilter === 'negociation' ? 'on' : '' }}" wire:click="$set('producerOrderFilter', 'negociation')">En négociation</button>
@@ -96,24 +96,22 @@
         <button class="{{ $producerOrderFilter === 'refusees' ? 'on' : '' }}" wire:click="$set('producerOrderFilter', 'refusees')">Refusées / annulées</button>
       </div>
       <x-adm.loading-note target="producerOrderFilter" />
-      <div class="table-wrap" style="border:none">
-        <table>
+      <div class="mkt-table-wrap">
+        <table class="mkt-table">
           <thead><tr><th>Produit</th><th>Acheteur</th><th>Quantité</th><th>Statut</th><th></th></tr></thead>
           <tbody>
             @forelse ($producerOrders as $o)
-              <tr class="row" wire:key="prod-crop-order-{{ $o->id }}">
+              <tr wire:key="prod-crop-order-{{ $o->id }}">
                 <td>{{ $o->product_name }}</td>
                 <td class="muted">{{ $o->buyerProfile->company_name ?: 'Acheteur' }}</td>
                 <td class="muted">{{ rtrim(rtrim(number_format((float) $o->requested_quantity, 2, '.', ' '), '0'), '.') }} {{ $o->requested_unit }}</td>
                 <td><x-adm.pill :status="$o->status" /></td>
                 <td>
-                  <a class="iact" href="{{ route('learner.crop-orders.show', $o) }}" wire:navigate title="Voir la commande">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-                  </a>
+                  <a class="mkt-btn sm secondary" href="{{ route('learner.crop-orders.show', $o) }}" wire:navigate>Voir →</a>
                 </td>
               </tr>
             @empty
-              <tr><td colspan="5"><div class="empty"><p>Aucune commande pour l'instant.</p></div></td></tr>
+              <tr><td colspan="5"><p class="muted" style="padding:1rem 0">Aucune commande pour l'instant.</p></td></tr>
             @endforelse
           </tbody>
         </table>
@@ -124,33 +122,34 @@
 
   {{-- Commandes producteur structurées — passées en tant qu'acheteur. --}}
   @if ($isBuyer)
-    <div class="card">
-      <div class="card-head"><h3>Commandes producteurs (acheteur)</h3></div>
+    <div class="mkt-card">
+      <div class="mkt-card-head"><h3>Commandes producteurs (acheteur)</h3></div>
       <div class="tabs">
         <button class="{{ $buyerOrderFilter === 'tous' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'tous')">Toutes</button>
-        @foreach ($buyerOrderStatuses as $s)
-          <button class="{{ $buyerOrderFilter === $s->value ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', '{{ $s->value }}')">{{ $s->label() }}</button>
-        @endforeach
+        <button class="{{ $buyerOrderFilter === 'nouvelles' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'nouvelles')">Nouvelles demandes</button>
+        <button class="{{ $buyerOrderFilter === 'negociation' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'negociation')">En négociation</button>
+        <button class="{{ $buyerOrderFilter === 'confirmees' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'confirmees')">Confirmées</button>
+        <button class="{{ $buyerOrderFilter === 'livraison' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'livraison')">En livraison</button>
+        <button class="{{ $buyerOrderFilter === 'terminees' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'terminees')">Terminées</button>
+        <button class="{{ $buyerOrderFilter === 'refusees' ? 'on' : '' }}" wire:click="$set('buyerOrderFilter', 'refusees')">Refusées / annulées</button>
       </div>
       <x-adm.loading-note target="buyerOrderFilter" />
-      <div class="table-wrap" style="border:none">
-        <table>
+      <div class="mkt-table-wrap">
+        <table class="mkt-table">
           <thead><tr><th>Produit</th><th>Producteur</th><th>Quantité</th><th>Statut</th><th></th></tr></thead>
           <tbody>
             @forelse ($buyerOrders as $o)
-              <tr class="row" wire:key="buy-crop-order-{{ $o->id }}">
+              <tr wire:key="buy-crop-order-{{ $o->id }}">
                 <td>{{ $o->product_name }}</td>
                 <td class="muted">{{ $o->producerProfile->business_name }}</td>
                 <td class="muted">{{ rtrim(rtrim(number_format((float) $o->requested_quantity, 2, '.', ' '), '0'), '.') }} {{ $o->requested_unit }}</td>
                 <td><x-adm.pill :status="$o->status" /></td>
                 <td>
-                  <a class="iact" href="{{ route('learner.crop-orders.show', $o) }}" wire:navigate title="Voir la commande">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-                  </a>
+                  <a class="mkt-btn sm secondary" href="{{ route('learner.crop-orders.show', $o) }}" wire:navigate>Voir →</a>
                 </td>
               </tr>
             @empty
-              <tr><td colspan="5"><div class="empty"><p>Aucune commande pour l'instant.</p></div></td></tr>
+              <tr><td colspan="5"><p class="muted" style="padding:1rem 0">Aucune commande pour l'instant.</p></td></tr>
             @endforelse
           </tbody>
         </table>

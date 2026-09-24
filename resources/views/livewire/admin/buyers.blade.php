@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Acheteurs</h2>
       <p>{{ $stats['total'] }} acheteur(s).</p>
@@ -35,7 +35,7 @@
             <td data-label="Statut"><x-adm.pill :status="$buyer->user->status" /></td>
             <td class="card-actions">
               <button
-                class="btn sm {{ $buyer->user->isActive() ? 'ghost is-danger' : '' }}"
+                class="mkt-btn sm {{ $buyer->user->isActive() ? 'danger' : '' }}"
                 wire:click="toggleSuspend({{ $buyer->id }})"
                 data-confirm="{{ $buyer->user->isActive() ? 'Suspendre ce compte ?' : 'Réactiver ce compte ?' }}"
                 @disabled($buyer->user->id === auth()->id())

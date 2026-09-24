@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Marketplace</h2>
       <p>Modérez les annonces des producteurs avant leur publication sur la vitrine.</p>

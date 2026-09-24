@@ -34,7 +34,7 @@ class ProducerShow extends Component
     {
         $offers = $this->producerProfile->cropOffers()
             ->published()
-            ->with('photos')
+            ->with(['photos', 'priceTiers'])
             ->latest()
             ->paginate(9);
 
@@ -42,10 +42,11 @@ class ProducerShow extends Component
             'offers' => $offers,
             'averageRating' => $this->producerProfile->averageRating(),
             'reviewsCount' => $this->producerProfile->reviewsCount(),
+            'reviews' => $this->producerProfile->receivedReviews()->with('rater')->latest()->limit(6)->get(),
             'isFavorite' => auth()->check()
                 ? auth()->user()->favoriteProducers()->where('producer_profiles.id', $this->producerProfile->id)->exists()
                 : false,
-        ])->layout('components.public-layout', [
+        ])->layout('components.marketplace-layout', [
             // Titre dynamique (dépend du producteur chargé) : #[Layout(...)] est une valeur
             // figée au niveau de la classe, on passe donc par ->layout() dans render() —
             // même mécanisme que Account\Settings::render() (layout conditionnel).

@@ -1,19 +1,19 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Membres &amp; comptes</h2>
       <p>{{ $stats['total'] }} comptes · {{ $stats['active'] }} actifs · {{ $stats['admins'] }} administrateur(s)</p>
     </div>
-    <button class="btn" wire:click="newMember">
+    <button class="mkt-btn" wire:click="newMember">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       Créer un compte
     </button>
   </div>
 
   @if ($tempPassword)
-    <div class="card pad-lg" style="border-color:var(--leaf)">
-      <div class="card-head"><h3>Mot de passe temporaire — {{ $tempPasswordFor }}</h3>
+    <div class="mkt-card pad-lg" style="border-color:var(--leaf)">
+      <div class="mkt-card-head"><h3>Mot de passe temporaire — {{ $tempPasswordFor }}</h3>
         <button class="link-btn" wire:click="$set('tempPassword', null)">Fermer</button></div>
       <p class="muted" style="font-size:.84rem">Communiquez-le au membre par un canal sûr (WhatsApp, en personne). Il ne sera plus affiché ensuite et le membre devra le changer à la première connexion.</p>
       <p class="pay-panel" style="font-size:1.15rem;font-weight:800;letter-spacing:.03em">{{ $tempPassword }}</p>
@@ -149,8 +149,8 @@
       <p class="muted" style="font-size:.78rem">Un mot de passe temporaire sera généré et affiché une seule fois.</p>
     </form>
     <x-slot:footer>
-      <button type="button" class="btn ghost" wire:click="$set('showForm', false)">Annuler</button>
-      <button type="submit" form="member-form" class="btn">Créer le compte</button>
+      <button type="button" class="mkt-btn secondary" wire:click="$set('showForm', false)">Annuler</button>
+      <button type="submit" form="member-form" class="mkt-btn">Créer le compte</button>
     </x-slot:footer>
   </x-adm.modal>
 

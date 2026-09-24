@@ -1,14 +1,14 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Paramètres</h2>
       <p>Comptes de paiement affichés aux clients sur la page de paiement. Le nom, les textes et les images du site se gèrent dans <b>Contenu du site</b>.</p>
     </div>
   </div>
 
-  <form wire:submit="save" class="card pad-lg">
-    <div class="card-head">
+  <form wire:submit="save" class="mkt-card pad-lg">
+    <div class="mkt-card-head">
       <h3>Comptes de paiement</h3>
       <span class="muted">visibles par le client au moment de payer</span>
     </div>
@@ -65,7 +65,7 @@
       @error('intl_link') <span class="inline-err">{{ $message }}</span> @enderror
     </div>
 
-    <div class="card-head" style="margin-top:1.4rem"><h3>Livraison des produits</h3></div>
+    <div class="mkt-card-head" style="margin-top:1.4rem"><h3>Livraison des produits</h3></div>
     <div class="field-row">
       <div class="field">
         <label>Frais de livraison (FCFA)</label>
@@ -79,7 +79,7 @@
       </div>
     </div>
 
-    <button type="submit" class="btn">
+    <button type="submit" class="mkt-btn">
       <span wire:loading.remove wire:target="save">Enregistrer les comptes</span>
       <span wire:loading wire:target="save">Enregistrement…</span>
     </button>

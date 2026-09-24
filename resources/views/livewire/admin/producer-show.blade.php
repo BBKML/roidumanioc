@@ -1,9 +1,9 @@
 @php
     $p = $producerProfile;
 @endphp
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <a href="{{ route('admin.producers') }}" wire:navigate class="muted" style="font-size:.78rem">&larr; Producteurs</a>
       <h2>{{ $p->business_name }}</h2>
@@ -25,8 +25,8 @@
 
   <div class="grid g-2">
 
-    <div class="card pad-lg">
-      <div class="card-head"><h3>Profil</h3></div>
+    <div class="mkt-card pad-lg">
+      <div class="mkt-card-head"><h3>Profil</h3></div>
       <dl class="kv">
         <dt>Compte</dt><dd>{{ $p->user->name }} — {{ $p->user->email ?? $p->user->phone }}</dd>
         <dt>Statut du compte</dt><dd><x-adm.pill :status="$p->user->status" /></dd>
@@ -40,8 +40,8 @@
       </dl>
     </div>
 
-    <div class="card pad-lg">
-      <div class="card-head"><h3>Vérification d'identité</h3></div>
+    <div class="mkt-card pad-lg">
+      <div class="mkt-card-head"><h3>Vérification d'identité</h3></div>
       @if (! $p->isVerified())
         <div x-data="{ seen: false }" style="display:flex;flex-direction:column;gap:.6rem;align-items:flex-start">
           <p class="muted" style="font-size:.84rem;margin:0">Le badge « Producteur vérifié ✅ » est affiché publiquement sur le catalogue.</p>
@@ -49,13 +49,13 @@
             <input type="checkbox" x-model="seen">
             J'ai vérifié l'identité de ce producteur
           </label>
-          <button class="btn" x-bind:disabled="!seen" wire:click="verify" data-confirm="Accorder le badge « Producteur vérifié » ?">
+          <button class="mkt-btn" x-bind:disabled="!seen" wire:click="verify" data-confirm="Accorder le badge « Producteur vérifié » ?">
             Vérifier
           </button>
         </div>
       @else
         <p class="muted" style="font-size:.84rem">Vérifié depuis le {{ $p->verified_at->format('d/m/Y') }}.</p>
-        <button class="btn ghost is-danger" wire:click="reject" data-confirm="Retirer le badge « Producteur vérifié » ?">
+        <button class="mkt-btn danger" wire:click="reject" data-confirm="Retirer le badge « Producteur vérifié » ?">
           Retirer la vérification
         </button>
       @endif
@@ -63,8 +63,8 @@
 
   </div>
 
-  <div class="card pad-lg">
-    <div class="card-head"><h3>Offres ({{ $offers->count() }})</h3></div>
+  <div class="mkt-card pad-lg">
+    <div class="mkt-card-head"><h3>Offres ({{ $offers->count() }})</h3></div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Produit</th><th>Quantité</th><th>Prix indicatif</th><th>Statut</th></tr></thead>
@@ -86,8 +86,8 @@
 
   <div class="grid g-2">
 
-    <div class="card pad-lg">
-      <div class="card-head"><h3>Demandes ({{ $connectionRequests->total() }})</h3></div>
+    <div class="mkt-card pad-lg">
+      <div class="mkt-card-head"><h3>Demandes ({{ $connectionRequests->total() }})</h3></div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Objet</th><th>Statut</th><th></th></tr></thead>
@@ -107,8 +107,8 @@
       {{ $connectionRequests->links() }}
     </div>
 
-    <div class="card pad-lg">
-      <div class="card-head"><h3>Collaborations ({{ $collaborations->total() }})</h3></div>
+    <div class="mkt-card pad-lg">
+      <div class="mkt-card-head"><h3>Collaborations ({{ $collaborations->total() }})</h3></div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Acheteur</th><th>Statut</th><th></th></tr></thead>

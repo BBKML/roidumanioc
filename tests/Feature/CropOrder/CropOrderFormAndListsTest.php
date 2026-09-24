@@ -7,6 +7,7 @@ use App\Livewire\Buyer\CropOrderForm;
 use App\Livewire\Learner\Orders as LearnerOrders;
 use App\Models\BuyerProfile;
 use App\Models\CropOffer;
+use App\Models\CropOrder;
 use App\Models\ProducerProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -115,6 +116,44 @@ class CropOrderFormAndListsTest extends TestCase
             ->assertOk()
             ->assertSee('Commandes producteurs (acheteur)')
             ->assertSee('Manioc frais');
+    }
+
+    /**
+     * Audit design (capture d'écran d'une barre de 14 onglets sur 3 lignes) : le côté
+     * acheteur filtrait auparavant sur chaque statut brut de CropOrderStatus au lieu de le
+     * regrouper comme le fait déjà le côté producteur juste au-dessus sur la même page.
+     * Verrouille le nouveau regroupement à 6 catégories (+ « Toutes ») des deux côtés.
+     */
+    public function test_buyer_orders_are_grouped_into_the_same_categories_as_the_producer_side(): void
+    {
+        $newOrder = CropOrder::create([
+            'crop_offer_id' => $this->offer->id, 'producer_profile_id' => $this->producerProfile->id,
+            'buyer_profile_id' => $this->buyerUser->buyerProfile->id, 'product_name' => 'Manioc frais',
+            'requested_quantity' => 10, 'requested_unit' => 'kg', 'delivery_location' => 'Cocody',
+            'payment_method' => 'Mobile Money', 'status' => 'en_attente_producteur',
+        ]);
+        $deliveredOrder = CropOrder::create([
+            'crop_offer_id' => $this->offer->id, 'producer_profile_id' => $this->producerProfile->id,
+            'buyer_profile_id' => $this->buyerUser->buyerProfile->id, 'product_name' => 'Manioc livré',
+            'requested_quantity' => 20, 'requested_unit' => 'kg', 'delivery_location' => 'Cocody',
+            'payment_method' => 'Mobile Money', 'status' => 'livree',
+        ]);
+
+        $component = Livewire::actingAs($this->buyerUser)->test(LearnerOrders::class)
+            ->assertSee('Manioc frais')
+            ->assertSee('Manioc livré');
+
+        $component->set('buyerOrderFilter', 'nouvelles')
+            ->assertSee('Manioc frais')
+            ->assertDontSee('Manioc livré');
+
+        $component->set('buyerOrderFilter', 'terminees')
+            ->assertDontSee('Manioc frais')
+            ->assertSee('Manioc livré');
+
+        $component->set('buyerOrderFilter', 'tous')
+            ->assertSee('Manioc frais')
+            ->assertSee('Manioc livré');
     }
 
     public function test_a_plain_learner_does_not_see_either_crop_order_section(): void

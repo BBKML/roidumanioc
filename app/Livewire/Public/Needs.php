@@ -15,7 +15,7 @@ use Livewire\WithPagination;
  * l'acheteur n'est exposée (§8.2) ; la mise en relation (bouton « Répondre via la
  * plateforme ») est amorcée ici mais reste inactive tant que la Phase 5 n'existe pas.
  */
-#[Layout('components.public-layout', ['title' => 'Besoins des acheteurs', 'description' => "Les besoins d'achat publiés par les acheteurs du Roi du Manioc : produits recherchés, quantités, zones."])]
+#[Layout('components.marketplace-layout', ['title' => 'Besoins des acheteurs', 'description' => "Les besoins d'achat publiés par les acheteurs du Roi du Manioc : produits recherchés, quantités, zones."])]
 class Needs extends Component
 {
     use WithPagination;

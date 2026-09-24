@@ -8,6 +8,7 @@ use App\Enums\UserStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BuyerNeed extends Model
@@ -34,6 +35,12 @@ class BuyerNeed extends Model
     public function buyerProfile(): BelongsTo
     {
         return $this->belongsTo(BuyerProfile::class);
+    }
+
+    /** Un devis par producteur ayant répondu (§7) — voir App\Livewire\Buyer\NeedQuotes. */
+    public function connectionRequests(): HasMany
+    {
+        return $this->hasMany(ConnectionRequest::class);
     }
 
     /** Visible publiquement : statut ouvert, propriétaire actif (pas suspendu). */

@@ -14,9 +14,9 @@
     $proposalTerms = $cr->latestProposal()?->proposal_terms ?? $cr->initial_proposal_terms;
     $summaryUnit = \App\Enums\CropUnit::tryFrom($proposalTerms['unit'] ?? $target->unit->value);
 @endphp
-<div class="connect-shell">
+<div class="mkt mkt-embedded connect-shell">
 
-  <div class="page-intro" style="margin-bottom:0">
+  <div class="mkt-page-intro" style="margin-bottom:0">
     <div>
       <h2>{{ $targetLabel }}</h2>
       <p>
@@ -28,16 +28,16 @@
   </div>
 
   @if ($isViewerAdmin)
-    <div class="card pad-lg" style="border:1px dashed var(--gold);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+    <div class="mkt-card pad-lg" style="border:1px dashed var(--gold);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
       <p style="margin:0;font-size:.84rem">
         <b>Vue administrateur — lecture seule.</b> Vous consultez cette demande en tant qu'administrateur, sans être ni le producteur ni l'acheteur concerné.
       </p>
-      <a class="btn sm ghost" href="{{ route('admin.connection-requests') }}" wire:navigate>← Retour aux demandes</a>
+      <a class="mkt-btn sm secondary" href="{{ route('admin.connection-requests') }}" wire:navigate>← Retour aux demandes</a>
     </div>
   @endif
 
   @if ($isTerminalNegative)
-    <div class="card pad-lg" style="border-color:var(--danger)">
+    <div class="mkt-card pad-lg" style="border-color:var(--danger)">
       <p style="margin:0;font-weight:700;color:var(--danger)">
         Cette demande est {{ $cr->status === \App\Enums\ConnectionRequestStatus::Annulee ? 'annulée' : 'refusée' }}.
       </p>
@@ -45,10 +45,10 @@
   @endif
 
   @if ($collaboration)
-    <div class="card pad-lg" style="border-color:var(--leaf)">
+    <div class="mkt-card pad-lg" style="border-color:var(--leaf)">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
         <p style="margin:0;font-weight:700;color:var(--leaf)">Collaboration confirmée — suivez l'accord, le paiement et la livraison.</p>
-        <a href="{{ route('learner.collaborations.show', $collaboration) }}" wire:navigate class="btn">Voir ma collaboration →</a>
+        <a href="{{ route('learner.collaborations.show', $collaboration) }}" wire:navigate class="mkt-btn">Voir ma collaboration →</a>
       </div>
     </div>
   @endif
@@ -58,13 +58,13 @@
        "Progression" ne garde que les actions qui ne concernent pas une proposition
        précise (accepter la demande initiale, passer en négociation, refuser, annuler). --}}
   <div class="connect-layout">
-    <div class="card chat-panel">
+    <div class="mkt-card chat-panel">
       <livewire:connect.conversation :connection-request="$cr" :key="'conversation-'.$cr->id" />
     </div>
 
     <aside class="connect-side">
-      <div class="card pad-lg">
-        <div class="card-head"><h3>Progression</h3></div>
+      <div class="mkt-card pad-lg">
+        <div class="mkt-card-head"><h3>Progression</h3></div>
         <div class="stepper">
           @foreach ($steps as $i => $step)
             @php
@@ -96,16 +96,16 @@
         @if ($canAccept || $canCancel || $canRefuse || $canConfirmCollaboration)
           <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--sand)">
             @if ($canAccept)
-              <button class="btn sm" wire:click="accept">Accepter</button>
+              <button class="mkt-btn sm" wire:click="accept">Accepter</button>
             @endif
             @if ($canConfirmCollaboration)
-              <button class="btn sm" wire:click="confirmCollaboration">Confirmer la collaboration</button>
+              <button class="mkt-btn sm" wire:click="confirmCollaboration">Confirmer la collaboration</button>
             @endif
             @if ($canRefuse)
-              <button class="btn sm ghost is-danger" wire:click="refuse" data-confirm="Refuser cette demande ?">Refuser</button>
+              <button class="mkt-btn sm danger" wire:click="refuse" data-confirm="Refuser cette demande ?">Refuser</button>
             @endif
             @if ($canCancel)
-              <button class="btn sm ghost is-danger" wire:click="cancel" data-confirm="Annuler cette demande ?">Annuler ma demande</button>
+              <button class="mkt-btn sm danger" wire:click="cancel" data-confirm="Annuler cette demande ?">Annuler ma demande</button>
             @endif
           </div>
         @endif
@@ -124,8 +124,8 @@
         :buyer-name="$cr->buyerProfile->company_name ?: 'Acheteur'"
       />
 
-      <div class="card pad-lg">
-        <div class="card-head"><h3>Historique</h3></div>
+      <div class="mkt-card pad-lg">
+        <div class="mkt-card-head"><h3>Historique</h3></div>
         @if ($activities->isEmpty())
           <p class="muted" style="font-size:.84rem">Aucun historique.</p>
         @else

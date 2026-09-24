@@ -20,7 +20,7 @@
         @error('image') <span class="inline-err">{{ $message }}</span> @enderror
         <input type="text" wire:model="{{ $path }}.alt" placeholder="Texte alternatif (SEO + accessibilité)">
         @if ($src || $pending)
-          <button type="button" class="btn sm ghost" style="align-self:flex-start" wire:click="removeImage('{{ $path }}')">Retirer l'image</button>
+          <button type="button" class="mkt-btn sm secondary" style="align-self:flex-start" wire:click="removeImage('{{ $path }}')">Retirer l'image</button>
         @endif
       </div>
     </div>

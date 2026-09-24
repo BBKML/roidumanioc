@@ -2,20 +2,20 @@
     $money = fn ($n) => number_format((int) $n, 0, ',', ' ').' FCFA';
     $maxBar = max(1, $bars->max('value'));
 @endphp
-<div style="display:flex;flex-direction:column;gap:1.4rem" wire:poll.60s>
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem" wire:poll.60s>
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Bonjour {{ \Illuminate\Support\Str::of(auth()->user()->name)->explode(' ')->first() }}</h2>
       <p>Voici l'activité du royaume aujourd'hui.</p>
     </div>
-    <a class="btn" href="{{ route('admin.formations') }}" wire:navigate>
+    <a class="mkt-btn" href="{{ route('admin.formations') }}" wire:navigate>
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       Nouvelle formation
     </a>
   </div>
 
-  <div class="grid g-4">
+  <div class="mkt-kpi-grid">
     <x-adm.stat label="Membres actifs" :value="$activeMembers" hint="comptes actifs"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.7-3.4 3-5 5.5-5s4.8 1.6 5.5 5"/></x-adm.stat>
     <x-adm.stat label="Formations publiées" :value="$publishedFormations" :hint="$totalFormations.' au total'"><path d="M4 4v16l7-2 7 2V4l-7 2-7-2z"/></x-adm.stat>
     <x-adm.stat label="Paiements à vérifier" :value="$toVerify->count()" :hint="$toVerify->count() ? $money($toVerify->sum('amount')).' en attente' : 'tout est à jour'" :tone="$toVerify->count() ? 'up' : 'flat'"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></x-adm.stat>
@@ -23,24 +23,24 @@
   </div>
 
   @if ($ordersToPrepare || $ordersInDelivery)
-    <div class="card" style="display:flex;gap:2rem;flex-wrap:wrap;align-items:center">
+    <div class="mkt-card" style="display:flex;gap:2rem;flex-wrap:wrap;align-items:center">
       <div><span class="k" style="font-size:.7rem;text-transform:uppercase;color:var(--ink-soft);font-weight:800">Commandes à préparer</span><br><b style="font-family:'Fraunces',serif;font-size:1.6rem">{{ $ordersToPrepare }}</b></div>
       <div><span class="k" style="font-size:.7rem;text-transform:uppercase;color:var(--ink-soft);font-weight:800">En livraison</span><br><b style="font-family:'Fraunces',serif;font-size:1.6rem">{{ $ordersInDelivery }}</b></div>
-      <a class="btn ghost" href="{{ route('admin.orders') }}" wire:navigate style="margin-left:auto">Ouvrir les commandes →</a>
+      <a class="mkt-btn secondary" href="{{ route('admin.orders') }}" wire:navigate style="margin-left:auto">Ouvrir les commandes →</a>
     </div>
   @endif
 
   <div class="grid g-2">
-    <div class="card pad-lg">
-      <div class="card-head"><h3>Inscriptions validées</h3><span class="muted">5 derniers mois</span></div>
+    <div class="mkt-card pad-lg">
+      <div class="mkt-card-head"><h3>Inscriptions validées</h3><span class="muted">5 derniers mois</span></div>
       <div class="bars-wrap"><div class="bars">
         @foreach ($bars as $bar)
           <div class="b" style="height:{{ max(8, $bar['value'] / $maxBar * 100) }}%" title="{{ $bar['value'] }} inscription(s)"><span>{{ $bar['label'] }}</span></div>
         @endforeach
       </div></div>
     </div>
-    <div class="card pad-lg">
-      <div class="card-head"><h3>Raccourcis</h3></div>
+    <div class="mkt-card pad-lg">
+      <div class="mkt-card-head"><h3>Raccourcis</h3></div>
       <ul class="activity reset">
         <li><span class="di"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></span>
           <div><a href="{{ route('admin.content') }}" wire:navigate><b>Modifier le contenu du site</b></a><br><time>textes, titres et images de la vitrine</time></div></li>
@@ -55,7 +55,7 @@
   </div>
 
   <div>
-    <div class="card-head"><h3>Paiements à vérifier</h3><a class="link-btn" href="{{ route('admin.payments') }}" wire:navigate>Tout voir →</a></div>
+    <div class="mkt-card-head"><h3>Paiements à vérifier</h3><a class="link-btn" href="{{ route('admin.payments') }}" wire:navigate>Tout voir →</a></div>
     @forelse ($toVerify->take(4) as $p)
       <div class="pay-card">
         <div class="pay-card-head">
@@ -95,8 +95,8 @@
 
   {{-- Mise en relation (ex-écran séparé /admin/mise-en-relation, fusionné ici — Phase 16) --}}
   <div>
-    <div class="card-head"><h3>Mise en relation — producteurs &amp; acheteurs</h3></div>
-    <div class="grid g-4">
+    <div class="mkt-card-head"><h3>Mise en relation — producteurs &amp; acheteurs</h3></div>
+    <div class="mkt-kpi-grid">
       <x-adm.stat label="Producteurs" :value="$producersTotal" :hint="$producersVerified.' vérifié(s)'">
         <circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.7-3.4 3-5 5.5-5s4.8 1.6 5.5 5"/>
       </x-adm.stat>
@@ -132,8 +132,8 @@
   {{-- Parcours de commande structuré (§1-§10) — système parallèle à la mise en relation
        ci-dessus, distinct du chat (voir CLAUDE.md). --}}
   <div>
-    <div class="card-head"><h3>Commandes producteur</h3></div>
-    <div class="grid g-4">
+    <div class="mkt-card-head"><h3>Commandes producteur</h3></div>
+    <div class="mkt-kpi-grid">
       <x-adm.stat label="Commandes" :value="$cropOrdersTotal" :hint="$cropOrdersPending.' en attente du producteur'">
         <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 13h11L21 7H6"/>
       </x-adm.stat>

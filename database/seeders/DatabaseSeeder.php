@@ -25,5 +25,14 @@ class DatabaseSeeder extends Seeder
         if (app()->environment('local', 'testing')) {
             $this->call(DemoSeeder::class);
         }
+
+        // Données de démo du catalogue producteurs/acheteurs (noms/prix repris des
+        // maquettes Stitch) : contrairement à DemoSeeder, jamais en 'testing' — les tests
+        // qui appellent $this->seed() attendent une base vierge de tout ProducerProfile/
+        // CropOffer en dehors de leurs propres fixtures (ex. HomePageTest::test_home_shows_
+        // the_live_community_indicator_when_data_exists compte les producteurs vérifiés).
+        if (app()->environment('local')) {
+            $this->call(MarketplaceDemoSeeder::class);
+        }
     }
 }

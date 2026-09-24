@@ -53,9 +53,13 @@
     // plus consommé ici. `$connectLink.active` réagit aussi à `/marketplace` pour que la nav
     // reste bien surlignée quand on y arrive.
     $connectLink = [
-        'url' => route('producers.index'),
+        // Pointe désormais vers le catalogue produits refait à l'identique de l'écran
+        // Stitch "catalogue_produits_b2b" (nouveau design, header/footer dédiés) plutôt
+        // que vers l'ancien annuaire producteurs — c'est le vrai point d'entrée de la
+        // marketplace producteurs/acheteurs maintenant que ce parcours existe.
+        'url' => route('products.index'),
         'label' => __('site.nav.connect'),
-        'active' => request()->routeIs('producers.*') || request()->routeIs('needs.*') || request()->routeIs('marketplace.index'),
+        'active' => request()->routeIs('products.*') || request()->routeIs('producers.*') || request()->routeIs('needs.*') || request()->routeIs('marketplace.index'),
         'highlight' => true,
     ];
     $navLinks = [
@@ -98,8 +102,8 @@
 <link rel="canonical" href="{{ url()->current() }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap">
-@vite(['resources/css/vitrine.css', 'resources/js/vitrine.js'])
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+@vite(['resources/css/vitrine.css', 'resources/js/vitrine.js', 'resources/css/marketplace.css', 'resources/js/marketplace.js'])
 @livewireStyles
 </head>
 <body>

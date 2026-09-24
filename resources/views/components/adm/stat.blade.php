@@ -1,11 +1,11 @@
 @props(['label', 'value', 'hint' => null, 'tone' => 'flat'])
-<div class="card stat-card">
-  <div class="stat">
-    <span class="k">{{ $label }}</span>
-    <span class="v">{{ $value }}</span>
-    <span class="d {{ $tone }}">{{ $hint }}</span>
+<div class="mkt-kpi">
+  <div class="mkt-kpi-top">
+    <span class="mkt-kpi-label">{{ $label }}</span>
+    <span class="mkt-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ $slot }}</svg></span>
   </div>
-  <span class="ic-badge">
-    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ $slot }}</svg>
-  </span>
+  <div class="mkt-kpi-value">{{ $value }}</div>
+  @if ($hint)
+    <div class="mkt-kpi-hint {{ $tone === 'up' ? '' : $tone }}">{{ $hint }}</div>
+  @endif
 </div>

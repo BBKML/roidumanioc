@@ -258,6 +258,7 @@
         <div class="connect-links">
           <a href="{{ route('producers.index') }}">{{ __('site.producteurs.see_producers_button') }} →</a>
           <a href="{{ route('needs.index') }}">{{ __('site.producteurs.see_needs_button') }} →</a>
+          <a href="{{ route('products.index') }}">Voir le catalogue produits →</a>
         </div>
       </div>
       <div class="connect-figure reveal">
@@ -268,6 +269,38 @@
         </div>
       </div>
     </div>
+
+    @if ($featuredOffers->isNotEmpty())
+      {{-- Aperçu concret du catalogue producteurs (reprise fidèle de l'écran Stitch
+           "homepage_publique" — cartes produits avec prix/zone/note) avant de cliquer vers
+           /produits. Scoppé sous `.mkt` (marketplace.css), le reste de la section garde le
+           traitement fond sombre existant. --}}
+      <div class="mkt" style="margin-top:3rem;padding-top:0;background:transparent">
+        <div class="mkt-grid">
+          @foreach ($featuredOffers as $offer)
+            @php $tier1 = $offer->priceTiers->first(); @endphp
+            <article class="mkt-product-card" wire:key="home-offer-{{ $offer->id }}">
+              <a href="{{ route('products.show', $offer) }}" class="mkt-product-photo">
+                <img loading="lazy" src="{{ $offer->photos->first() ? asset('storage/'.$offer->photos->first()->path) : asset('img/champ-manioc.jpg') }}" alt="{{ $offer->product_name }}">
+                @if ($offer->quality_grade)<span class="mkt-badge success">{{ $offer->quality_grade }}</span>@endif
+              </a>
+              <div class="mkt-product-body">
+                <a href="{{ route('products.show', $offer) }}" class="mkt-product-title">{{ $offer->product_name }}</a>
+                <p class="mkt-muted" style="font-size:.8rem">{{ $offer->producerProfile->business_name }} · {{ $offer->producerProfile->zone }}</p>
+                <div class="mkt-product-price">
+                  <b>{{ ($tier1?->price ?? $offer->price_indicative) ? number_format($tier1?->price ?? $offer->price_indicative, 0, ',', ' ').' FCFA' : 'Prix à négocier' }}</b>
+                  <span class="unit">/ {{ $offer->unit->label() }}</span>
+                </div>
+              </div>
+              <div class="mkt-product-actions">
+                <a href="{{ route('products.show', $offer) }}" class="mkt-btn secondary sm">Voir le produit</a>
+                <a href="{{ route('learner.buyer.offers.contact', $offer) }}" class="mkt-btn sm">Demander un devis</a>
+              </div>
+            </article>
+          @endforeach
+        </div>
+      </div>
+    @endif
   </div>
 </section>
 

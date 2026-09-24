@@ -25,6 +25,9 @@ class Needs extends Component
     public function render()
     {
         $needs = Auth::user()->buyerProfile->buyerNeeds()
+            // Compté une seule fois par page plutôt qu'une requête par carte (§7 — combien
+            // de producteurs ont répondu, pour inviter à comparer via NeedQuotes).
+            ->withCount('connectionRequests as quotes_count')
             ->latest()
             ->paginate(9);
 

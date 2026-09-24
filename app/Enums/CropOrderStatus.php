@@ -28,6 +28,12 @@ namespace App\Enums;
  * Refusee (refus initial du producteur, depuis EnAttenteProducteur uniquement) et Annulee
  * (abandon après acceptation, par l'une ou l'autre partie) sont deux issues terminales
  * négatives distinctes — voir CropOrder::refuse()/cancel().
+ *
+ * Litige (§14/§25) : déclenché exclusivement par l'admin via CropOrder::markDisputed() —
+ * jamais automatiquement, jamais par une partie. Gèle les transitions normales ; résolu
+ * par resolveDispute() qui restaure le statut d'avant litige (`disputed_from_status`),
+ * jamais un statut fixe unique (CropOrder n'a pas un seul état « actif » comme
+ * Collaboration::EnCours). Volontairement absent de happyPath() et de isTerminal().
  */
 enum CropOrderStatus: string
 {
@@ -44,6 +50,7 @@ enum CropOrderStatus: string
     case Livree = 'livree';
     case Refusee = 'refusee';
     case Annulee = 'annulee';
+    case Litige = 'litige';
 
     public function label(): string
     {
@@ -61,6 +68,7 @@ enum CropOrderStatus: string
             self::Livree => 'Livrée',
             self::Refusee => 'Refusée',
             self::Annulee => 'Annulée',
+            self::Litige => 'Litige',
         };
     }
 

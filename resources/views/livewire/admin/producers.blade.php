@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Producteurs</h2>
       <p>{{ $stats['total'] }} producteur(s) · {{ $stats['verifies'] }} vérifié(s). Le badge « Producteur vérifié ✅ » est affiché publiquement — vérifiez l'identité avant de l'accorder.</p>

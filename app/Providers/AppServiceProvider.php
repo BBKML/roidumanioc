@@ -74,6 +74,7 @@ class AppServiceProvider extends ServiceProvider
                 'accept', 'refuse', 'submitDeliveryConditions', 'proposeDeliveryFee', 'acceptDeliveryFee',
                 'cancel', 'requestDeliveryAssistance', 'declareSelfArrangedDelivery',
                 'confirmSelfArrangedDelivery', 'cancelSelfArrangedDelivery',
+                'declarePayment', 'confirmPayment', 'contestPayment',
             ];
             if (in_array($ability, $cropOrderPartyOnly, true) && $subject instanceof CropOrder) {
                 return null;

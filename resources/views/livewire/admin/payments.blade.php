@@ -1,14 +1,14 @@
 @php $money = fn ($n) => number_format((int) $n, 0, ',', ' ').' FCFA'; @endphp
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Paiements à vérifier</h2>
       <p>Un <b>contrôle automatique</b> compare le montant déclaré et la capture aux données attendues, et signale les réutilisations. Il aide à trier — <b>confirmez uniquement après avoir vu l'argent sur votre compte marchand</b>. Confirmer débloque automatiquement la formation ou la commande.</p>
     </div>
   </div>
 
-  <div class="grid g-3" style="margin-bottom:.2rem">
+  <div class="mkt-kpi-grid" style="margin-bottom:.2rem">
     <x-adm.stat label="À vérifier" :value="$stats['pending']" :hint="$stats['pending'] ? $money($stats['pendingSum']).' en attente' : 'tout est à jour'" :tone="$stats['pending'] ? 'up' : 'flat'"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></x-adm.stat>
     <x-adm.stat label="Confirmés" :value="$stats['confirmed']" :hint="$money($stats['confirmedSum'])" tone="up"><path d="M20 6 9 17l-5-5"/></x-adm.stat>
     <x-adm.stat label="Refusés" :value="$stats['refused']"><path d="M18 6 6 18M6 6l12 12"/></x-adm.stat>
@@ -87,11 +87,11 @@
               J'ai vérifié la réception de <b>&nbsp;{{ $money($p->amount) }}&nbsp;</b> sur le compte {{ $p->method->label() }}
             </label>
             <div class="row-actions" style="justify-content:flex-start">
-              <button class="btn sm" x-bind:disabled="!seen" wire:click="confirm({{ $p->id }})" data-confirm="Confirmer définitivement ce paiement ? L'accès sera débloqué.">
+              <button class="mkt-btn sm" x-bind:disabled="!seen" wire:click="confirm({{ $p->id }})" data-confirm="Confirmer définitivement ce paiement ? L'accès sera débloqué.">
                 <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>
                 J'ai reçu l'argent — confirmer
               </button>
-              <button class="btn sm danger" wire:click="startReject({{ $p->id }})">Refuser</button>
+              <button class="mkt-btn sm danger" wire:click="startReject({{ $p->id }})">Refuser</button>
             </div>
 
             @if ($rejecting === $p->id)
@@ -100,8 +100,8 @@
                 <textarea wire:model="rejectReason" rows="2" placeholder="Ex : aucun versement retrouvé sur le compte Wave à cette date."></textarea>
                 @error('rejectReason') <span class="inline-err">{{ $message }}</span> @enderror
                 <div class="row-actions" style="justify-content:flex-start;margin-top:.5rem">
-                  <button class="btn sm danger" wire:click="reject">Confirmer le refus</button>
-                  <button class="btn sm ghost" wire:click="$set('rejecting', null)">Annuler</button>
+                  <button class="mkt-btn sm danger" wire:click="reject">Confirmer le refus</button>
+                  <button class="mkt-btn sm secondary" wire:click="$set('rejecting', null)">Annuler</button>
                 </div>
               </div>
             @endif

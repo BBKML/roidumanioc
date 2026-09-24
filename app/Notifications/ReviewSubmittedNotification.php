@@ -26,9 +26,9 @@ class ReviewSubmittedNotification extends Notification
                 '%s vous a laissé une évaluation (%d/5) pour « %s ».',
                 $this->review->rater->name,
                 $this->review->rating,
-                $this->review->collaboration->agreed_product,
+                $this->review->subjectProductLabel(),
             ),
-            'url' => route('learner.collaborations.show', $this->review->collaboration),
+            'url' => $this->review->subjectUrl(),
         ];
     }
 }

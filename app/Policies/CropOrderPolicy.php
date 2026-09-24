@@ -86,4 +86,29 @@ class CropOrderPolicy
     {
         return $cropOrder->canCancelSelfArrangedDeliveryBy($user);
     }
+
+    public function declarePayment(User $user, CropOrder $cropOrder): bool
+    {
+        return $cropOrder->canDeclarePaymentBy($user);
+    }
+
+    public function confirmPayment(User $user, CropOrder $cropOrder): bool
+    {
+        return $cropOrder->canRespondToPaymentBy($user);
+    }
+
+    public function contestPayment(User $user, CropOrder $cropOrder): bool
+    {
+        return $cropOrder->canRespondToPaymentBy($user);
+    }
+
+    public function markDisputed(User $user, CropOrder $cropOrder): bool
+    {
+        return $cropOrder->canBeDisputedBy($user);
+    }
+
+    public function resolveDispute(User $user, CropOrder $cropOrder): bool
+    {
+        return $cropOrder->canResolveDisputeBy($user);
+    }
 }

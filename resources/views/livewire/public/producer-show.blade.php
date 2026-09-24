@@ -1,137 +1,177 @@
-<main id="main">
-<span id="top"></span>
+@php
+    $fcfa = fn ($n) => number_format((int) $n, 0, ',', ' ').' FCFA';
+    $p = $producerProfile;
+    $showcase = $p->showcase ?? [];
+@endphp
+<div class="mkt mkt-page" x-data="{ tab: 'lots' }">
 
-<section class="section">
-  <div class="wrap">
-    <a href="{{ route('producers.index') }}" class="back-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-      Retour aux producteurs
-    </a>
+  <section class="mkt-hero" style="padding-block:2rem @if ($p->cover_image_path) background-image:linear-gradient(180deg,rgba(10,38,12,.55),rgba(10,38,12,.88)),url('{{ asset('storage/'.$p->cover_image_path) }}');background-size:cover;background-position:center @endif">
+    <div class="mkt-wrap">
+      <a href="{{ route('producers.index') }}" wire:navigate class="mkt-muted" style="font-size:.84rem">← Retour aux producteurs</a>
 
-    <div class="producer-profile reveal" wire:ignore.self>
-      <div class="producer-profile-photo">
-        @if ($producerProfile->isVerified())
-          <span class="badge-verified">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-            Vérifié
-          </span>
-        @endif
-        @if ($producerProfile->logo_path)
-          <img loading="lazy" decoding="async" src="{{ \Illuminate\Support\Facades\Storage::url($producerProfile->logo_path) }}" alt="{{ $producerProfile->business_name }}">
-        @else
-          <img loading="lazy" decoding="async" src="{{ asset('img/champ-manioc.jpg') }}" alt="{{ $producerProfile->business_name }}">
-        @endif
-      </div>
-
-      <div class="producer-profile-info">
-        <span class="t">{{ $producerProfile->activity_type->label() }}</span>
-        <h1>{{ $producerProfile->business_name }}</h1>
-        <p class="loc">{{ $producerProfile->zone }}</p>
-
-        <div class="rating-row">
-          <span class="rating-stars" aria-hidden="true">
-            @for ($i = 1; $i <= 5; $i++)
-              <svg class="{{ $i <= round((float) $averageRating) ? 'filled' : '' }}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.6 6.8-6.2-3.7-6.2 3.7 1.6-6.8L2.2 9.5l6.9-.7L12 2.5z"/></svg>
-            @endfor
-          </span>
-          <span class="rating-text">
-            @if ($reviewsCount > 0)
-              {{ number_format((float) $averageRating, 1, ',', ' ') }}/5 ({{ $reviewsCount }} collaboration{{ $reviewsCount > 1 ? 's' : '' }})
-            @else
-              Pas encore d'évaluation
-            @endif
-          </span>
+      <div style="display:flex;align-items:center;gap:1.25rem;margin-top:1.25rem;flex-wrap:wrap">
+        <div class="mkt-avatar" style="width:72px;height:72px;font-size:1.4rem">
+          @if ($p->logo_path)
+            <img src="{{ asset('storage/'.$p->logo_path) }}" alt="">
+          @else
+            {{ \Illuminate\Support\Str::substr($p->business_name, 0, 2) }}
+          @endif
         </div>
-
-        @if (filled($producerProfile->bio))
-          <p style="margin-top:1rem">{{ $producerProfile->bio }}</p>
-        @endif
-
-        @if ($producerProfile->years_active || filled($producerProfile->capacity_note))
-          <p class="loc" style="margin-top:.6rem">
-            @if ($producerProfile->years_active)
-              {{ $producerProfile->years_active }} an{{ $producerProfile->years_active > 1 ? 's' : '' }} d'activité
+        <div style="flex:1;min-width:200px">
+          <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
+            <h1 style="font-size:1.5rem">{{ $p->business_name }}</h1>
+            @if ($p->isVerified())
+              <span class="mkt-badge success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="dot" style="width:11px;height:11px"><path d="M20 6 9 17l-5-5"/></svg>Vérifié</span>
             @endif
-            @if ($producerProfile->years_active && filled($producerProfile->capacity_note))
-              ·
-            @endif
-            {{ $producerProfile->capacity_note }}
+          </div>
+          <p class="mkt-muted" style="margin-top:.3rem">
+            {{ $p->activity_type->label() }} · {{ $p->zone }}
+            @if ($p->rccm_number) · RCCM {{ $p->rccm_number }} @endif
           </p>
-        @endif
-
-        <div style="margin-top:1.3rem">
+          <div style="display:flex;align-items:center;gap:.4rem;margin-top:.5rem">
+            <span class="mkt-rating">
+              <svg viewBox="0 0 20 20"><path d="M10 1l2.7 6 6.6.6-5 4.4 1.5 6.5L10 15l-5.8 3.5 1.5-6.5-5-4.4 6.6-.6z"/></svg>
+              {{ $averageRating ? number_format($averageRating, 1) : '—' }}
+            </span>
+            <span class="mkt-muted" style="font-size:.82rem">({{ $reviewsCount }} avis)</span>
+          </div>
+        </div>
+        <div>
           @auth
-            <form method="POST" action="{{ route('producers.favorite.toggle', $producerProfile) }}">
+            <form method="POST" action="{{ route('producers.favorite.toggle', $p) }}">
               @csrf
-              <button type="submit" class="btn sm {{ $isFavorite ? '' : 'ghost' }}">
-                {{ $isFavorite ? '★ Dans vos favoris' : '☆ Ajouter aux favoris' }}
-              </button>
+              <button type="submit" class="mkt-btn {{ $isFavorite ? '' : 'secondary' }} sm">{{ $isFavorite ? '★ Dans vos favoris' : '☆ Ajouter aux favoris' }}</button>
             </form>
           @else
-            <a href="{{ route('login') }}" class="btn sm ghost">Se connecter pour ajouter aux favoris</a>
+            <a href="{{ route('login') }}" class="mkt-btn secondary sm">Se connecter pour suivre ce producteur</a>
           @endauth
         </div>
       </div>
     </div>
+  </section>
 
-    <div class="catalog-results-head" style="margin-top:2.8rem">
-      <p class="catalog-count"><b>{{ $offers->total() }}</b> offre{{ $offers->total() > 1 ? 's' : '' }} publiée{{ $offers->total() > 1 ? 's' : '' }}</p>
-    </div>
+  <section class="mkt-section" style="padding-top:1.5rem">
+    <div class="mkt-wrap">
 
-    @if ($offers->isEmpty())
-      <div class="empty-state">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/></svg>
-        <p>Aucune offre publiée pour le moment.</p>
-        <span>Ce producteur n'a pas d'offre disponible en ce moment — revenez plus tard.</span>
+      <div class="mkt-kpi-grid">
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Offres publiées</span></div>
+          <div class="mkt-kpi-value">{{ $offers->total() }}</div>
+        </div>
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Note moyenne</span></div>
+          <div class="mkt-kpi-value">{{ $averageRating ? number_format($averageRating, 1) : '—' }}/5</div>
+          <div class="mkt-kpi-hint flat">{{ $reviewsCount }} avis reçus</div>
+        </div>
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Commandes livrées</span></div>
+          <div class="mkt-kpi-value">{{ $p->completedOrdersCount() }}</div>
+        </div>
+        <div class="mkt-kpi">
+          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Ancienneté</span></div>
+          <div class="mkt-kpi-value">{{ $p->years_active ? $p->years_active.' an'.($p->years_active > 1 ? 's' : '') : '—' }}</div>
+        </div>
       </div>
-    @else
-      <div class="offers reveal" wire:ignore.self>
-        @foreach ($offers as $offer)
-          @php $photo = $offer->photos->first(); @endphp
-          <article class="offer" wire:key="offer-{{ $offer->id }}">
-            <div class="ph">
-              @if ($photo)
-                <img loading="lazy" decoding="async" src="{{ \Illuminate\Support\Facades\Storage::url($photo->path) }}" alt="{{ $offer->product_name }}">
-              @else
-                <img loading="lazy" decoding="async" src="{{ asset('img/champ-manioc.jpg') }}" alt="{{ $offer->product_name }}">
-              @endif
+
+      @if (filled($p->bio))
+        <div class="mkt-card pad-lg" style="margin-top:1.5rem">
+          <p style="white-space:pre-line">{{ $p->bio }}</p>
+          @if (filled($p->capacity_note))
+            <p class="mkt-muted" style="margin-top:.7rem;font-size:.86rem">{{ $p->capacity_note }}</p>
+          @endif
+        </div>
+      @endif
+
+      @if (! empty($showcase))
+        <div class="mkt-grid" style="margin-top:1.5rem;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+          @foreach ($showcase as $fact)
+            <div class="mkt-card pad" style="text-align:center">
+              <b style="display:block;font-size:1.1rem">{{ $fact['value'] ?? '' }}</b>
+              <span class="mkt-subtle">{{ $fact['label'] ?? '' }}</span>
             </div>
-            <div class="ob">
-              <span class="t">{{ $offer->unit->label() }}</span>
-              <h4>{{ $offer->product_name }}</h4>
-              <p class="loc">
-                {{ number_format((float) $offer->quantity, 0, ',', ' ') }} {{ $offer->unit->label() }}
-                @if (filled($offer->variety)) · {{ $offer->variety }} @endif
-              </p>
-              <div class="ofoot">
-                <span class="p">
-                  @if ($offer->price_indicative)
-                    {{ number_format($offer->price_indicative, 0, ',', ' ') }} FCFA <small style="font-weight:600">(indicatif)</small>
+          @endforeach
+        </div>
+      @endif
+
+      <div class="mkt-tabs" style="margin-top:2rem">
+        <button type="button" class="mkt-tab" :class="{ on: tab === 'lots' }" @click="tab = 'lots'">Catalogue & Lots ({{ $offers->total() }})</button>
+        <button type="button" class="mkt-tab" :class="{ on: tab === 'avis' }" @click="tab = 'avis'">Avis & Historique ({{ $reviewsCount }})</button>
+      </div>
+
+      <div x-show="tab === 'lots'" style="margin-top:1.5rem">
+        @if ($offers->isEmpty())
+          <div class="mkt-card pad-lg mkt-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/></svg>
+            <p><b>Aucune offre publiée pour le moment.</b></p>
+            <span class="mkt-subtle">Ce producteur n'a pas de lot disponible en ce moment — revenez plus tard.</span>
+          </div>
+        @else
+          <div class="mkt-grid">
+            @foreach ($offers as $offer)
+              @php $photo = $offer->photos->first(); $tier1 = $offer->priceTiers->first(); @endphp
+              <article class="mkt-product-card" wire:key="offer-{{ $offer->id }}">
+                <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-product-photo">
+                  <img loading="lazy" src="{{ $photo ? asset('storage/'.$photo->path) : asset('img/champ-manioc.jpg') }}" alt="{{ $offer->product_name }}">
+                  @if ($offer->quality_grade)<span class="mkt-badge success">{{ $offer->quality_grade }}</span>@endif
+                </a>
+                <div class="mkt-product-body">
+                  <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-product-title">{{ $offer->product_name }}</a>
+                  <p class="mkt-muted" style="font-size:.8rem">
+                    {{ number_format((float) $offer->quantity, 0, ',', ' ') }} {{ $offer->unit->label() }} disponibles
+                    @if ($offer->variety) · {{ $offer->variety }} @endif
+                  </p>
+                  <div class="mkt-product-price">
+                    <b>{{ ($tier1?->price ?? $offer->price_indicative) ? $fcfa($tier1?->price ?? $offer->price_indicative) : 'Prix à négocier' }}</b>
+                    <span class="unit">/ {{ $offer->unit->label() }}</span>
+                  </div>
+                </div>
+                <div class="mkt-product-actions" style="flex-wrap:wrap">
+                  <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-btn secondary sm">Voir fiche</a>
+                  <a href="{{ route('learner.buyer.offers.contact', $offer) }}" wire:navigate class="mkt-btn sm">Négocier</a>
+                </div>
+                @auth
+                  @if (auth()->user()->isBuyer())
+                    <div style="padding:0 1.1rem 1.1rem">
+                      <a href="{{ route('learner.buyer.crop-orders.create', $offer) }}" wire:navigate class="mkt-btn sm block">Passer une commande</a>
+                    </div>
                   @else
-                    Prix à négocier
+                    <div style="padding:0 1.1rem 1.1rem">
+                      <a href="{{ route('learner.buyer') }}" wire:navigate class="mkt-btn secondary sm block">Activer mon espace acheteur pour commander</a>
+                    </div>
                   @endif
-                </span>
-                <a href="{{ route('learner.buyer.offers.contact', $offer) }}" wire:navigate class="order">Négocier</a>
-              </div>
-              @auth
-                @if (auth()->user()->isBuyer())
-                  <a href="{{ route('learner.buyer.crop-orders.create', $offer) }}" wire:navigate class="btn sm" style="margin-top:.6rem;width:100%;text-align:center">Passer une commande</a>
                 @else
-                  <a href="{{ route('learner.buyer') }}" wire:navigate class="btn sm ghost" style="margin-top:.6rem;width:100%;text-align:center">Activer mon espace acheteur pour commander</a>
+                  <div style="padding:0 1.1rem 1.1rem">
+                    <a href="{{ route('login') }}" wire:navigate class="mkt-btn secondary sm block">Se connecter pour commander</a>
+                  </div>
+                @endauth
+              </article>
+            @endforeach
+          </div>
+          <div style="margin-top:1rem">{{ $offers->links('vendor.pagination.marketplace') }}</div>
+        @endif
+      </div>
+
+      <div x-show="tab === 'avis'" style="margin-top:1.5rem">
+        @if ($reviews->isEmpty())
+          <div class="mkt-card pad-lg mkt-empty"><p class="mkt-muted">Aucun avis pour l'instant.</p></div>
+        @else
+          <div style="display:flex;flex-direction:column;gap:1rem">
+            @foreach ($reviews as $review)
+              <div class="mkt-card pad">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <b>{{ $review->rater->name }}</b>
+                  <span class="mkt-rating"><svg viewBox="0 0 20 20"><path d="M10 1l2.7 6 6.6.6-5 4.4 1.5 6.5L10 15l-5.8 3.5 1.5-6.5-5-4.4 6.6-.6z"/></svg>{{ $review->rating }}/5</span>
+                </div>
+                @if ($review->comment)
+                  <p class="mkt-muted" style="font-size:.86rem;margin-top:.5rem">{{ $review->comment }}</p>
                 @endif
-              @else
-                <a href="{{ route('login') }}" wire:navigate class="btn sm ghost" style="margin-top:.6rem;width:100%;text-align:center">Se connecter pour commander</a>
-              @endauth
-            </div>
-          </article>
-        @endforeach
+              </div>
+            @endforeach
+          </div>
+        @endif
       </div>
 
-      <div style="margin-top:1rem">
-        {{ $offers->links('vendor.pagination.vitrine') }}
-      </div>
-    @endif
-  </div>
-</section>
+    </div>
+  </section>
 
-</main>
+</div>

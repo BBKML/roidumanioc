@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Catalogue des formations</h2>
       <p>Les formations gratuites sont accessibles immédiatement. Pour les formations premium, réglez en ligne (Wave, Orange Money, MTN, Moov, virement ou carte) — l'accès s'active après vérification du paiement.</p>
@@ -9,7 +9,7 @@
 
   <div class="grid g-3">
     @forelse ($formations as $f)
-      <div class="card" style="padding:0;overflow:hidden" wire:key="cat-{{ $f->id }}">
+      <div class="mkt-card" style="padding:0;overflow:hidden" wire:key="cat-{{ $f->id }}">
         @if ($f->image_path)
           <img src="{{ asset($f->image_path) }}" alt="" style="width:100%;height:130px;object-fit:cover;object-position:center 20%">
         @endif
@@ -27,18 +27,18 @@
           <p class="muted" style="font-size:.75rem;margin-bottom:.8rem">{{ $f->lessons_count }} leçon{{ $f->lessons_count > 1 ? 's' : '' }}</p>
 
           @if ($f->is_enrolled)
-            <a class="btn" style="width:100%;justify-content:center" href="{{ route('learner.course', $f) }}" wire:navigate>Accéder</a>
+            <a class="mkt-btn block" href="{{ route('learner.course', $f) }}" wire:navigate>Accéder</a>
           @elseif ($f->is_pending)
-            <button class="btn ghost" style="width:100%;justify-content:center" disabled>Paiement en vérification…</button>
+            <button class="mkt-btn secondary block" disabled>Paiement en vérification…</button>
           @elseif ($f->isFree())
-            <button class="btn" style="width:100%;justify-content:center" wire:click="enrollFree({{ $f->id }})">Commencer gratuitement</button>
+            <button class="mkt-btn block" wire:click="enrollFree({{ $f->id }})">Commencer gratuitement</button>
           @else
-            <button class="btn gold" style="width:100%;justify-content:center" wire:click="buy({{ $f->id }})">S'inscrire · {{ number_format($f->price, 0, ',', ' ') }} FCFA</button>
+            <button class="mkt-btn block" wire:click="buy({{ $f->id }})">S'inscrire · {{ number_format($f->price, 0, ',', ' ') }} FCFA</button>
           @endif
         </div>
       </div>
     @empty
-      <div class="card"><div class="empty"><p>Aucune formation publiée pour l'instant.</p></div></div>
+      <div class="mkt-card"><div class="empty"><p>Aucune formation publiée pour l'instant.</p></div></div>
     @endforelse
   </div>
 

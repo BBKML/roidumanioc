@@ -13,6 +13,8 @@ export default defineConfig({
                 'resources/js/admin.js',
                 'resources/css/auth.css',     // connexion / inscription
                 'resources/js/auth.js',
+                'resources/css/marketplace.css', // catalogue produits / fiche produit / profil producteur (public)
+                'resources/js/marketplace.js',
             ],
             refresh: true,
         }),

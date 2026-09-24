@@ -1,20 +1,20 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <a class="link-btn" href="{{ route('admin.formations') }}" wire:navigate>← Formations</a>
       <h2>{{ $formation->title }}</h2>
       <p>{{ $lessons->count() }} leçon{{ $lessons->count() > 1 ? 's' : '' }} · {{ $formation->category }} ·
         {{ $formation->isFree() ? 'Gratuit' : number_format($formation->price, 0, ',', ' ').' FCFA' }}</p>
     </div>
-    <button class="btn" wire:click="new">
+    <button class="mkt-btn" wire:click="new">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       Ajouter une leçon
     </button>
   </div>
 
   @if ($lessons->isEmpty())
-    <div class="card"><div class="empty">
+    <div class="mkt-card"><div class="empty">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v16l7-2 7 2V4l-7 2-7-2z"/></svg>
       <p>Aucune leçon pour l'instant.</p>
     </div></div>
@@ -137,7 +137,7 @@
           @forelse ($editingAttachments as $a)
             <div class="cms-item" style="display:flex;justify-content:space-between;align-items:center" wire:key="att-{{ $a->id }}">
               <span>{{ $a->title }} <span class="muted">· {{ $a->humanSize() }}{{ $a->isPdf() ? ' · PDF' : '' }}</span></span>
-              <button type="button" class="btn sm danger" wire:click="removeAttachment({{ $a->id }})" data-confirm="Retirer cette ressource ?">Retirer</button>
+              <button type="button" class="mkt-btn sm danger" wire:click="removeAttachment({{ $a->id }})" data-confirm="Retirer cette ressource ?">Retirer</button>
             </div>
           @empty
             <p class="muted" style="font-size:.8rem">Aucune ressource.</p>
@@ -155,7 +155,7 @@
               @error('attachmentFile') <span class="inline-err">{{ $message }}</span> @enderror
             </div>
           </div>
-          <button type="button" class="btn ghost sm" style="margin-top:.5rem" wire:click="addAttachment"
+          <button type="button" class="mkt-btn secondary sm" style="margin-top:.5rem" wire:click="addAttachment"
                   wire:loading.attr="disabled" wire:target="attachmentFile,addAttachment">
             <span wire:loading.remove wire:target="attachmentFile">+ Ajouter la ressource</span>
             <span wire:loading wire:target="attachmentFile">Téléversement…</span>
@@ -165,8 +165,8 @@
     </form>
 
     <x-slot:footer>
-      <button type="button" class="btn ghost" wire:click="$set('showForm', false)">Fermer</button>
-      <button type="submit" form="lesson-form" class="btn" wire:loading.attr="disabled" wire:target="save,videoUpload">Enregistrer la leçon</button>
+      <button type="button" class="mkt-btn secondary" wire:click="$set('showForm', false)">Fermer</button>
+      <button type="submit" form="lesson-form" class="mkt-btn" wire:loading.attr="disabled" wire:target="save,videoUpload">Enregistrer la leçon</button>
     </x-slot:footer>
   </x-adm.modal>
 

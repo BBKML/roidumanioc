@@ -39,17 +39,33 @@ class Orders extends Component
         $this->resetPage('buyerOrdersPage');
     }
 
-    private function producerStatusesForFilter(): ?array
+    /**
+     * Regroupe les 13 statuts de CropOrderStatus en 6 grandes étapes — un onglet par
+     * statut brut (audit design : capture d'écran d'une barre de 14 onglets sur 3 lignes,
+     * illisible) rendait la page « Mes commandes » illisible côté acheteur alors que le
+     * côté producteur, juste au-dessus sur la même page, groupait déjà proprement. Même
+     * regroupement des deux côtés — sémantique identique, seul le point de vue change.
+     */
+    private function statusGroups(): array
     {
-        return match ($this->producerOrderFilter) {
+        return [
             'nouvelles' => [CropOrderStatus::EnAttenteProducteur],
             'negociation' => [CropOrderStatus::Acceptee, CropOrderStatus::EnAttenteValidationAdmin, CropOrderStatus::NegociationLivraison],
             'confirmees' => [CropOrderStatus::CommandeConfirmee],
             'livraison' => [CropOrderStatus::AideLivraison, CropOrderStatus::LivraisonEnPreparation, CropOrderStatus::LivraisonEnCours, CropOrderStatus::LivraisonAutoOrganisee],
             'terminees' => [CropOrderStatus::Livree],
             'refusees' => [CropOrderStatus::Refusee, CropOrderStatus::Annulee],
-            default => null,
-        };
+        ];
+    }
+
+    private function producerStatusesForFilter(): ?array
+    {
+        return $this->statusGroups()[$this->producerOrderFilter] ?? null;
+    }
+
+    private function buyerStatusesForFilter(): ?array
+    {
+        return $this->statusGroups()[$this->buyerOrderFilter] ?? null;
     }
 
     public function render()
@@ -76,12 +92,13 @@ class Orders extends Component
         }
 
         if ($isBuyer) {
+            $buyerStatuses = $this->buyerStatusesForFilter();
+
             $data['buyerOrders'] = $user->buyerProfile->cropOrders()
                 ->with(['producerProfile', 'cropOffer'])
-                ->when($this->buyerOrderFilter !== 'tous', fn ($q) => $q->where('status', $this->buyerOrderFilter))
+                ->when($buyerStatuses, fn ($q) => $q->whereIn('status', $buyerStatuses))
                 ->latest()
                 ->paginate(10, pageName: 'buyerOrdersPage');
-            $data['buyerOrderStatuses'] = CropOrderStatus::cases();
         }
 
         return view('livewire.learner.orders', $data);

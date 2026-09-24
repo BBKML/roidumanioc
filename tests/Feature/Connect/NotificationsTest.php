@@ -276,7 +276,7 @@ class NotificationsTest extends TestCase
 
         Mail::fake();
 
-        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['collaboration' => $collaboration])
+        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['subject' => $collaboration])
             ->set('rating', 5)
             ->set('criteria.qualite', 5)
             ->set('criteria.quantite', 4)

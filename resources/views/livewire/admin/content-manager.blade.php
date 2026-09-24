@@ -1,11 +1,11 @@
-<div style="display:flex;flex-direction:column;gap:1rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Contenu du site public</h2>
       <p>Modifiez ici tous les <b>textes, titres et images</b> de la vitrine. Chaque bloc correspond à une section de la page d'accueil. L'enregistrement met le site à jour immédiatement.</p>
     </div>
-    <a class="btn ghost" href="{{ route('home') }}" target="_blank" rel="noopener">
+    <a class="mkt-btn secondary" href="{{ route('home') }}" target="_blank" rel="noopener">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
       Voir le site
     </a>
@@ -36,7 +36,7 @@
           @endforeach
         @endisset
 
-        <button class="btn cms-save" wire:click="save(@js($key))">
+        <button class="mkt-btn cms-save" wire:click="save(@js($key))">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>
           Enregistrer « {{ $section['label'] }} »
         </button>
@@ -54,7 +54,7 @@
         <div class="cms-item" wire:key="testi-{{ $t['id'] }}">
           <div class="cms-item-head">
             Témoignage {{ $i + 1 }}
-            <button class="btn sm danger" wire:click="deleteTestimonial({{ $t['id'] }})" data-confirm="Supprimer ce témoignage ?">Retirer</button>
+            <button class="mkt-btn sm danger" wire:click="deleteTestimonial({{ $t['id'] }})" data-confirm="Supprimer ce témoignage ?">Retirer</button>
           </div>
           <div class="bilingual-grid">
             <div class="bilingual-cell"><span class="bilingual-tag">Français</span><textarea wire:model="testimonials.{{ $i }}.quote" rows="2"></textarea></div>
@@ -67,12 +67,12 @@
             <div class="bilingual-cell"><span class="bilingual-tag">Rôle · ville (FR)</span><input type="text" wire:model="testimonials.{{ $i }}.author_role"></div>
             <div class="bilingual-cell"><span class="bilingual-tag">Role · city (EN)</span><input type="text" wire:model="testimonials.{{ $i }}.author_role_en"></div>
           </div>
-          <button class="btn sm" wire:click="saveTestimonial({{ $i }})">Enregistrer ce témoignage</button>
+          <button class="mkt-btn sm" wire:click="saveTestimonial({{ $i }})">Enregistrer ce témoignage</button>
         </div>
       @empty
         <p class="muted">Aucun témoignage.</p>
       @endforelse
-      <button class="btn ghost sm" wire:click="addTestimonial">+ Ajouter un témoignage</button>
+      <button class="mkt-btn secondary sm" wire:click="addTestimonial">+ Ajouter un témoignage</button>
     </div>
   </details>
 
@@ -86,7 +86,7 @@
         <div class="cms-item" wire:key="award-{{ $a['id'] }}">
           <div class="cms-item-head">
             Prix {{ $i + 1 }}
-            <button class="btn sm danger" wire:click="deleteAward({{ $a['id'] }})" data-confirm="Supprimer cette distinction ?">Retirer</button>
+            <button class="mkt-btn sm danger" wire:click="deleteAward({{ $a['id'] }})" data-confirm="Supprimer cette distinction ?">Retirer</button>
           </div>
           <div class="field"><label>Année</label><input type="text" wire:model="awards.{{ $i }}.year" style="max-width:140px"></div>
           <div class="bilingual-grid">
@@ -97,12 +97,12 @@
             <div class="bilingual-cell"><span class="bilingual-tag">Description (FR)</span><textarea wire:model="awards.{{ $i }}.description" rows="2"></textarea></div>
             <div class="bilingual-cell"><span class="bilingual-tag">Description (EN)</span><textarea wire:model="awards.{{ $i }}.description_en" rows="2"></textarea></div>
           </div>
-          <button class="btn sm" wire:click="saveAward({{ $i }})">Enregistrer cette distinction</button>
+          <button class="mkt-btn sm" wire:click="saveAward({{ $i }})">Enregistrer cette distinction</button>
         </div>
       @empty
         <p class="muted">Aucune distinction.</p>
       @endforelse
-      <button class="btn ghost sm" wire:click="addAward">+ Ajouter une distinction</button>
+      <button class="mkt-btn secondary sm" wire:click="addAward">+ Ajouter une distinction</button>
     </div>
   </details>
 
@@ -116,7 +116,7 @@
         <div class="cms-item" wire:key="partner-{{ $p['id'] }}">
           <div class="cms-item-head">
             Partenaire {{ $i + 1 }}
-            <button class="btn sm danger" wire:click="deletePartner({{ $p['id'] }})" data-confirm="Supprimer ce partenaire ?">Retirer</button>
+            <button class="mkt-btn sm danger" wire:click="deletePartner({{ $p['id'] }})" data-confirm="Supprimer ce partenaire ?">Retirer</button>
           </div>
           <div class="img-field">
             @if ($partnerLogos[$i] ?? null)
@@ -131,12 +131,12 @@
               <div class="field"><label>Nom (texte alternatif du logo)</label><input type="text" wire:model="partners.{{ $i }}.name"></div>
             </div>
           </div>
-          <button class="btn sm" wire:click="savePartner({{ $i }})">Enregistrer ce partenaire</button>
+          <button class="mkt-btn sm" wire:click="savePartner({{ $i }})">Enregistrer ce partenaire</button>
         </div>
       @empty
         <p class="muted">Aucun partenaire.</p>
       @endforelse
-      <button class="btn ghost sm" wire:click="addPartner">+ Ajouter un partenaire</button>
+      <button class="mkt-btn secondary sm" wire:click="addPartner">+ Ajouter un partenaire</button>
     </div>
   </details>
 

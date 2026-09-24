@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CollaborationPaymentStatus;
 use App\Enums\CropOrderStatus;
 use App\Enums\DeliveryAssistStatus;
 use App\Enums\DeliveryProposalStatus;
@@ -14,6 +15,7 @@ use App\Events\CropOrderDeliveryAssistStepMarked;
 use App\Events\CropOrderDeliveryConditionsRejected;
 use App\Events\CropOrderDeliveryConditionsSubmittedForReview;
 use App\Events\CropOrderDeliveryFeeProposed;
+use App\Events\CropOrderPaymentDeclared;
 use App\Events\CropOrderRefused;
 use App\Events\CropOrderSelfArrangedDeliveryDeclared;
 use Illuminate\Database\Eloquent\Model;
@@ -50,6 +52,7 @@ class CropOrder extends Model
         'total_amount', 'accepted_at', 'confirmed_at', 'delivery_assist_requested_at',
         'delivered_at', 'cancelled_at', 'pending_product_price_total', 'pending_delivery_fee',
         'admin_review_note', 'self_arranged_mode', 'self_arranged_by', 'self_arranged_at',
+        'disputed_from_status',
     ];
 
     protected function casts(): array
@@ -108,6 +111,16 @@ class CropOrder extends Model
     public function deliveryAssist(): HasOne
     {
         return $this->hasOne(DeliveryAssist::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(CropOrderPayment::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
     }
 
     public function selfArrangedBy(): BelongsTo
@@ -243,6 +256,58 @@ class CropOrder extends Model
     public function canCancelSelfArrangedDeliveryBy(User $user): bool
     {
         return $this->status === CropOrderStatus::LivraisonAutoOrganisee && $this->isParty($user);
+    }
+
+    /** Pouvoir admin exclusif — jamais une partie (§14/§25, symétrique de Collaboration::canBeDisputedBy). */
+    public function canBeDisputedBy(User $user): bool
+    {
+        return $user->isAdmin()
+            && ! in_array($this->status, [CropOrderStatus::Livree, CropOrderStatus::Refusee, CropOrderStatus::Annulee, CropOrderStatus::Litige], true);
+    }
+
+    /** Résoudre un litige = pouvoir admin symétrique à markDisputed() (même famille que Collaboration::canResolveDisputeBy). */
+    public function canResolveDisputeBy(User $user): bool
+    {
+        return $user->isAdmin() && $this->status === CropOrderStatus::Litige;
+    }
+
+    /** Une seule fois par (commande, auteur) — cf. contrainte unique en base. */
+    public function canBeReviewedBy(User $user): bool
+    {
+        return $this->status === CropOrderStatus::Livree
+            && $this->isParty($user)
+            && ! $this->reviews()->where('rater_id', $user->id)->exists();
+    }
+
+    /**
+     * Déclaration côté acheteur — possible dès que le total est fixé (CommandeConfirmee et
+     * au-delà), tant que la commande n'est ni terminale ni en litige. Contrairement à
+     * Collaboration, ceci ne bloque JAMAIS les transitions de livraison (side channel) :
+     * plusieurs déclarations (paiements partiels) restent possibles.
+     */
+    public function canDeclarePaymentBy(User $user): bool
+    {
+        return $this->total_amount !== null
+            && ! $this->status->isTerminal()
+            && $this->status !== CropOrderStatus::Litige
+            && $this->isBuyer($user);
+    }
+
+    /** Même garde pour confirmer ou contester — c'est la réponse du producteur à la DERNIÈRE déclaration en attente. */
+    public function canRespondToPaymentBy(User $user): bool
+    {
+        return $this->isProducer($user)
+            && $this->latestPayment()?->status === CollaborationPaymentStatus::Declare;
+    }
+
+    /**
+     * Trié par `id` (pas `created_at`, dont la granularité à la seconde peut faire égalité
+     * entre deux déclarations rapprochées — même piège que
+     * CropOrder::latestDeliveryProposal()) pour garantir l'ordre d'insertion réel.
+     */
+    public function latestPayment(): ?CropOrderPayment
+    {
+        return $this->payments()->latest('id')->first();
     }
 
     public function canMarkDeliveryAssistStepBy(User $user, DeliveryAssistStatus $to): bool
@@ -557,6 +622,127 @@ class CropOrder extends Model
         event(new CropOrderDeliveryAssistStepMarked($this, $admin, $to));
 
         return true;
+    }
+
+    /**
+     * Pouvoir admin exclusif (§14/§25) : gèle les transitions normales. Retient le statut
+     * courant dans `disputed_from_status` pour pouvoir y revenir exactement à la
+     * résolution — CropOrder n'a pas un seul état « actif » unique comme
+     * Collaboration::EnCours. Motif journalisé via l'activity log (pas de colonne dédiée,
+     * même patron que Collaboration::markDisputed()).
+     */
+    public function markDisputed(User $admin, string $reason): bool
+    {
+        if (! $this->canBeDisputedBy($admin)) {
+            return false;
+        }
+
+        $this->update([
+            'disputed_from_status' => $this->status->value,
+            'status' => CropOrderStatus::Litige,
+        ]);
+
+        activity('crop_order')
+            ->performedOn($this)
+            ->causedBy($admin)
+            ->withProperties(['reason' => $reason])
+            ->log('Litige signalé : '.$reason);
+
+        return true;
+    }
+
+    /**
+     * Un litige n'est pas une impasse : l'admin le résout en restaurant le statut
+     * d'avant litige (`disputed_from_status`) — jamais un statut fixe, ni `livree`
+     * directement (ce serait décider à la place des parties). Motif journalisé de la même
+     * façon que markDisputed() (pas de colonne dédiée).
+     */
+    public function resolveDispute(User $admin, string $resolution): bool
+    {
+        if (! $this->canResolveDisputeBy($admin)) {
+            return false;
+        }
+
+        $this->update([
+            'status' => CropOrderStatus::from($this->disputed_from_status ?? CropOrderStatus::CommandeConfirmee->value),
+            'disputed_from_status' => null,
+        ]);
+
+        activity('crop_order')
+            ->performedOn($this)
+            ->causedBy($admin)
+            ->withProperties(['resolution' => $resolution])
+            ->log('Litige résolu : '.$resolution);
+
+        return true;
+    }
+
+    public function declarePayment(User $buyer, int $amountDeclared, string $method, ?string $note = null): bool
+    {
+        if (! $this->canDeclarePaymentBy($buyer)) {
+            return false;
+        }
+
+        $payment = $this->payments()->create([
+            'declared_by' => $buyer->id,
+            'amount_declared' => $amountDeclared,
+            'method' => $method,
+            'note' => $note,
+            'declared_at' => now(),
+            'status' => CollaborationPaymentStatus::Declare,
+        ]);
+
+        event(new CropOrderPaymentDeclared($this, $payment));
+
+        return true;
+    }
+
+    public function confirmPayment(User $producer): bool
+    {
+        if (! $this->canRespondToPaymentBy($producer)) {
+            return false;
+        }
+
+        $this->latestPayment()?->update([
+            'status' => CollaborationPaymentStatus::Confirme,
+            'confirmed_by' => $producer->id,
+            'confirmed_at' => now(),
+        ]);
+
+        return true;
+    }
+
+    /** Le producteur n'a pas reçu ce qui a été déclaré — l'acheteur peut redéclarer (side channel, jamais de litige automatique). */
+    public function contestPayment(User $producer, string $reason): bool
+    {
+        if (! $this->canRespondToPaymentBy($producer)) {
+            return false;
+        }
+
+        $this->latestPayment()?->update([
+            'status' => CollaborationPaymentStatus::Conteste,
+            'confirmed_by' => $producer->id,
+            'confirmed_at' => now(),
+            'note' => $reason,
+        ]);
+
+        return true;
+    }
+
+    /** Somme des déclarations CONFIRMÉES uniquement (une déclaration contestée ne compte pas). */
+    public function amountPaid(): int
+    {
+        return (int) $this->payments()->where('status', CollaborationPaymentStatus::Confirme)->sum('amount_declared');
+    }
+
+    /** Null tant que le total n'est pas fixé (avant CommandeConfirmee) — pas encore de montant à solder. */
+    public function amountRemaining(): ?int
+    {
+        if ($this->total_amount === null) {
+            return null;
+        }
+
+        return max(0, $this->total_amount - $this->amountPaid());
     }
 
     /**

@@ -1,9 +1,9 @@
 @php
     $c = $collaboration;
 @endphp
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>{{ $c->agreed_product }}</h2>
       <p>
@@ -15,26 +15,26 @@
   </div>
 
   @if ($isViewerAdmin)
-    <div class="card pad-lg" style="border:1px dashed var(--gold);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+    <div class="mkt-card pad-lg" style="border:1px dashed var(--gold);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
       <p style="margin:0;font-size:.84rem">
         <b>Vue administrateur — lecture seule.</b> Vous consultez cette collaboration en tant qu'administrateur, sans être producteur ni acheteur ici. Vous pouvez uniquement signaler un litige.
       </p>
-      <a class="btn sm ghost" href="{{ route('admin.collaborations') }}" wire:navigate>← Retour aux collaborations</a>
+      <a class="mkt-btn sm secondary" href="{{ route('admin.collaborations') }}" wire:navigate>← Retour aux collaborations</a>
     </div>
   @endif
 
   @if ($c->status->value === 'litige')
-    <div class="card pad-lg" style="border-color:var(--danger)">
+    <div class="mkt-card pad-lg" style="border-color:var(--danger)">
       <p style="margin:0;font-weight:700;color:var(--danger)">Cette collaboration fait l'objet d'un litige signalé par l'équipe.</p>
     </div>
   @elseif ($c->status->value === 'annulee')
-    <div class="card pad-lg" style="border-color:var(--danger)">
+    <div class="mkt-card pad-lg" style="border-color:var(--danger)">
       <p style="margin:0;font-weight:700;color:var(--danger)">Cette collaboration a été annulée.</p>
     </div>
   @endif
 
-  <div class="card pad-lg">
-    <div class="card-head"><h3>Progression</h3></div>
+  <div class="mkt-card pad-lg">
+    <div class="mkt-card-head"><h3>Progression</h3></div>
     <div class="stepper">
       @foreach ($steps as $i => $step)
         @php
@@ -59,7 +59,7 @@
     {{-- Bloc 1 : Accord — résumé de commande façon document plutôt qu'un simple
          paragraphe (imprimable : c'est l'écran qui fait foi une fois la collaboration
          confirmée). --}}
-    <div class="card pad-lg">
+    <div class="mkt-card pad-lg">
       <x-adm.order-summary
         :product="$c->agreed_product"
         :quantity="$c->agreed_quantity"
@@ -77,29 +77,29 @@
       @endif
 
       @if ($canCancel)
-        <button class="btn ghost is-danger" style="margin-top:1rem" wire:click="cancel" data-confirm="Annuler cette collaboration ?">Annuler</button>
+        <button class="mkt-btn danger" style="margin-top:1rem" wire:click="cancel" data-confirm="Annuler cette collaboration ?">Annuler</button>
       @endif
 
       @if ($isViewerAdmin && $canDispute)
         <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
           @if (! $showDisputeForm)
-            <button type="button" class="btn ghost is-danger" wire:click="$set('showDisputeForm', true)">Signaler un litige</button>
+            <button type="button" class="mkt-btn danger" wire:click="$set('showDisputeForm', true)">Signaler un litige</button>
           @else
             <div class="field">
               <label>Motif du litige</label>
               <textarea wire:model="disputeReason" rows="3"></textarea>
               @error('disputeReason') <span class="inline-err">{{ $message }}</span> @enderror
             </div>
-            <button class="btn is-danger" wire:click="markDisputed">Confirmer le litige</button>
-            <button type="button" class="btn ghost" wire:click="$set('showDisputeForm', false)">Annuler</button>
+            <button class="mkt-btn danger" wire:click="markDisputed">Confirmer le litige</button>
+            <button type="button" class="mkt-btn secondary" wire:click="$set('showDisputeForm', false)">Annuler</button>
           @endif
         </div>
       @endif
     </div>
 
     {{-- Bloc 2 : Paiement --}}
-    <div class="card pad-lg">
-      <div class="card-head"><h3>Paiement</h3></div>
+    <div class="mkt-card pad-lg">
+      <div class="mkt-card-head"><h3>Paiement</h3></div>
 
       @if ($latestPayment)
         <p style="font-size:.86rem;margin:0 0 .3rem">
@@ -133,7 +133,7 @@
           <p class="muted" style="font-size:.76rem">
             Cette déclaration ne constitue pas une preuve bancaire automatique — c'est au producteur de vérifier la réception réelle avant de confirmer.
           </p>
-          <button type="submit" class="btn">Déclarer le paiement</button>
+          <button type="submit" class="mkt-btn">Déclarer le paiement</button>
         </form>
       @endif
 
@@ -143,9 +143,9 @@
             ⚠️ Cette confirmation ne constitue pas une preuve bancaire automatique. Vérifiez la réception réelle des fonds avant de confirmer.
           </p>
           <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.6rem">
-            <button class="btn" wire:click="confirmPayment" data-confirm="Confirmez-vous avoir bien reçu ce paiement ?">J'ai vérifié, confirmer</button>
+            <button class="mkt-btn" wire:click="confirmPayment" data-confirm="Confirmez-vous avoir bien reçu ce paiement ?">J'ai vérifié, confirmer</button>
             @if (! $showContestForm)
-              <button type="button" class="btn ghost is-danger" wire:click="$set('showContestForm', true)">Contester</button>
+              <button type="button" class="mkt-btn danger" wire:click="$set('showContestForm', true)">Contester</button>
             @endif
           </div>
           @if ($showContestForm)
@@ -154,16 +154,16 @@
               <textarea wire:model="contestReason" rows="3"></textarea>
               @error('contestReason') <span class="inline-err">{{ $message }}</span> @enderror
             </div>
-            <button class="btn ghost is-danger" wire:click="contestPayment">Confirmer la contestation</button>
-            <button type="button" class="btn ghost" wire:click="$set('showContestForm', false)">Annuler</button>
+            <button class="mkt-btn danger" wire:click="contestPayment">Confirmer la contestation</button>
+            <button type="button" class="mkt-btn secondary" wire:click="$set('showContestForm', false)">Annuler</button>
           @endif
         </div>
       @endif
     </div>
 
     {{-- Bloc 3 : Livraison --}}
-    <div class="card pad-lg">
-      <div class="card-head"><h3>Livraison</h3></div>
+    <div class="mkt-card pad-lg">
+      <div class="mkt-card-head"><h3>Livraison</h3></div>
 
       @php $deliveryStatus = $c->delivery?->status; @endphp
       <div class="stepper">
@@ -182,13 +182,13 @@
 
       <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
         @if ($canMarkEnCours)
-          <button class="btn" wire:click="markDeliveryStep('en_cours')">Marquer « en cours »</button>
+          <button class="mkt-btn" wire:click="markDeliveryStep('en_cours')">Marquer « en cours »</button>
         @endif
         @if ($canMarkEffectuee)
-          <button class="btn" wire:click="markDeliveryStep('effectuee')">Marquer « effectuée »</button>
+          <button class="mkt-btn" wire:click="markDeliveryStep('effectuee')">Marquer « effectuée »</button>
         @endif
         @if ($canMarkReceptionnee)
-          <button class="btn" wire:click="markDeliveryStep('receptionnee')" data-confirm="Confirmez-vous avoir bien reçu la marchandise ?">J'ai reçu, confirmer</button>
+          <button class="mkt-btn" wire:click="markDeliveryStep('receptionnee')" data-confirm="Confirmez-vous avoir bien reçu la marchandise ?">J'ai reçu, confirmer</button>
         @endif
       </div>
     </div>
@@ -196,7 +196,7 @@
   </div>
 
   @if ($c->status->value === 'terminee')
-    <livewire:connect.review-form :collaboration="$c" :key="'review-'.$c->id" />
+    <livewire:connect.review-form :subject="$c" :key="'review-collaboration-'.$c->id" />
   @endif
 
 </div>

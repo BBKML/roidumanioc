@@ -50,6 +50,7 @@ use App\Livewire\Buyer\CropOrderForm as BuyerCropOrderForm;
 use App\Livewire\Buyer\Favorites as BuyerFavorites;
 use App\Livewire\Buyer\NeedForm as BuyerNeedForm;
 use App\Livewire\Buyer\Needs as BuyerNeeds;
+use App\Livewire\Buyer\NeedQuotes as BuyerNeedQuotes;
 use App\Livewire\Buyer\Requests as BuyerRequests;
 use App\Livewire\Collaboration\Show as CollaborationShow;
 use App\Livewire\Connect\RequestNeed as ConnectRequestNeed;
@@ -71,7 +72,9 @@ use App\Livewire\Learner\ShopCheckout;
 use App\Livewire\Producer\OfferForm as ProducerOfferForm;
 use App\Livewire\Producer\Offers as ProducerOffers;
 use App\Livewire\Producer\Requests as ProducerRequests;
+use App\Livewire\Public\Catalogue as PublicCatalogue;
 use App\Livewire\Public\Needs as PublicNeeds;
+use App\Livewire\Public\ProductShow as PublicProductShow;
 use App\Livewire\Public\Producers as PublicProducers;
 use App\Livewire\Public\ProducerShow as PublicProducerShow;
 use Illuminate\Support\Facades\Cookie;
@@ -109,6 +112,12 @@ Route::get('/producteurs', PublicProducers::class)->name('producers.index');
 // Fiche publique d'un producteur : toutes ses offres publiées (pas de plafond à 3 comme sur
 // la carte du catalogue), aucune coordonnée personnelle (§8.2, même garde que le catalogue).
 Route::get('/producteurs/{producerProfile}', PublicProducerShow::class)->name('producers.show');
+// Catalogue PRODUITS (par offre, pas par producteur) + fiche produit dédiée — reprise
+// fidèle des écrans Stitch « catalogue_produits_b2b »/« détail_produit », distincte de
+// /producteurs (annuaire producteurs) : même donnée sous-jacente (CropOffer::published()),
+// point d'entrée différent (on cherche un produit, pas un fournisseur en premier).
+Route::get('/produits', PublicCatalogue::class)->name('products.index');
+Route::get('/produits/{cropOffer}', PublicProductShow::class)->name('products.show');
 Route::get('/besoins', PublicNeeds::class)->name('needs.index');
 // Favoris (§11) : ouvert à tout utilisateur connecté (pas seulement un buyer_profiles déjà
 // créé) — contrôleur classique plutôt qu'une action Livewire pour profiter gratuitement du
@@ -192,6 +201,8 @@ Route::middleware(['auth', 'active'])->prefix('mon-espace')->name('learner.')->g
         Route::get('/besoins/creer', BuyerNeedForm::class)
             ->middleware('throttle:6,1')->name('needs.create');
         Route::get('/besoins/{need}/modifier', BuyerNeedForm::class)->name('needs.edit');
+        // Comparaison des devis reçus pour ce besoin (§7 — plusieurs producteurs répondent).
+        Route::get('/besoins/{need}/devis', BuyerNeedQuotes::class)->name('needs.quotes');
         // L'acheteur contacte une offre producteur (amorce une mise en relation, Phase 5).
         Route::get('/offres/{offer}/contacter', ConnectRequestOffer::class)
             ->middleware('throttle:10,1')->name('offers.contact');

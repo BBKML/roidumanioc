@@ -1,9 +1,9 @@
 @php
     $steps = \App\Enums\DeliveryAssistStatus::steps();
 @endphp
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>🚚 Aide livraison</h2>
       <p>Organisez la livraison des commandes confirmées dont une partie a demandé l'aide de l'administration.</p>
@@ -27,8 +27,8 @@
         $nextStep = $currentIndex !== false && $currentIndex < count($steps) - 1 ? $steps[$currentIndex + 1] : null;
         $canCancel = ! in_array($assist->status, [\App\Enums\DeliveryAssistStatus::Livree, \App\Enums\DeliveryAssistStatus::Annulee], true);
       @endphp
-      <div class="card pad-lg" wire:key="assist-{{ $o->id }}">
-        <div class="card-head" style="justify-content:space-between">
+      <div class="mkt-card pad-lg" wire:key="assist-{{ $o->id }}">
+        <div class="mkt-card-head" style="justify-content:space-between">
           <h3>Commande #{{ $o->id }} — {{ $o->product_name }}</h3>
           <x-adm.pill :status="$assist->status" />
         </div>
@@ -62,14 +62,14 @@
 
         <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
           @if ($nextStep)
-            <button class="btn sm" wire:click="markStep({{ $o->id }}, '{{ $nextStep->value }}')">
+            <button class="mkt-btn sm" wire:click="markStep({{ $o->id }}, '{{ $nextStep->value }}')">
               Marquer « {{ $nextStep->label() }} »
             </button>
           @endif
           @if ($canCancel)
-            <button class="btn sm ghost is-danger" wire:click="markStep({{ $o->id }}, 'annulee')" data-confirm="Annuler cette aide à la livraison ?">Annuler l'aide</button>
+            <button class="mkt-btn sm danger" wire:click="markStep({{ $o->id }}, 'annulee')" data-confirm="Annuler cette aide à la livraison ?">Annuler l'aide</button>
           @endif
-          <a class="btn sm ghost" href="{{ route('learner.crop-orders.show', $o) }}" wire:navigate>Voir la commande</a>
+          <a class="mkt-btn sm secondary" href="{{ route('learner.crop-orders.show', $o) }}" wire:navigate>Voir la commande</a>
         </div>
       </div>
     @empty

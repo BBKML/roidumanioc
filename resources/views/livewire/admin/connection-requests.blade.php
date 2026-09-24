@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Demandes de mise en relation</h2>
       <p>Supervision en lecture seule — chaque demande reste pilotée par les deux parties, jamais par l'admin.</p>

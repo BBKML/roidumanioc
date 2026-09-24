@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <a class="link-btn" href="{{ route('learner.dashboard') }}" wire:navigate>← Mon espace</a>
       <h2>{{ $formation->title }}</h2>
@@ -11,7 +11,7 @@
   <div class="progress" style="max-width:420px"><i style="width:{{ $progress['pct'] }}%"></i></div>
 
   @if (! $current)
-    <div class="card"><div class="empty"><p>Cette formation n'a pas encore de leçon.</p></div></div>
+    <div class="mkt-card"><div class="empty"><p>Cette formation n'a pas encore de leçon.</p></div></div>
   @else
     <div class="course-layout">
       <div class="lesson-list">
@@ -83,8 +83,8 @@
           @endif
 
           <div class="lesson-nav">
-            <button class="btn ghost" wire:click="go('prev')" @disabled($currentIndex === 0)>← Leçon précédente</button>
-            <button class="btn {{ $doneIds->contains($current->id) ? 'ghost' : '' }}" wire:click="toggleComplete">
+            <button class="mkt-btn secondary" wire:click="go('prev')" @disabled($currentIndex === 0)>← Leçon précédente</button>
+            <button class="mkt-btn {{ $doneIds->contains($current->id) ? 'secondary' : '' }}" wire:click="toggleComplete">
               @if ($doneIds->contains($current->id))
                 Marqué comme terminé ✓
               @else
@@ -92,7 +92,7 @@
                 Marquer comme terminé
               @endif
             </button>
-            <button class="btn ghost" wire:click="go('next')" @disabled($currentIndex === $lessons->count() - 1)>Leçon suivante →</button>
+            <button class="mkt-btn secondary" wire:click="go('next')" @disabled($currentIndex === $lessons->count() - 1)>Leçon suivante →</button>
           </div>
         </div>
       </div>

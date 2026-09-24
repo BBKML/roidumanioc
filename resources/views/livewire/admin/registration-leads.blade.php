@@ -1,17 +1,17 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Prospects</h2>
       <p>Inscrits via vos <a href="{{ route('admin.registration-forms') }}" wire:navigate>formulaires publics</a>
         (réseaux sociaux). Suivez-les jusqu'à l'inscription confirmée.</p>
     </div>
     <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-      <a class="btn ghost" href="{{ route('admin.registration-leads.export', array_filter(['form' => $formId, 'status' => $filter, 'search' => $search])) }}">
+      <a class="mkt-btn secondary" href="{{ route('admin.registration-leads.export', array_filter(['form' => $formId, 'status' => $filter, 'search' => $search])) }}">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>
         Exporter (CSV)
       </a>
-      <button class="btn ghost" wire:click="openImport">
+      <button class="mkt-btn secondary" wire:click="openImport">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
         Importer une liste
       </button>
@@ -41,7 +41,7 @@
 
   <div style="display:flex;flex-direction:column;gap:.7rem">
     @forelse ($leads as $lead)
-      <div class="card" wire:key="lead-{{ $lead->id }}" style="{{ $lead->status->value === 'nouveau' ? 'border-color:var(--leaf)' : '' }}">
+      <div class="mkt-card" wire:key="lead-{{ $lead->id }}" style="{{ $lead->status->value === 'nouveau' ? 'border-color:var(--leaf)' : '' }}">
         <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start">
           <button class="link-btn" style="text-align:left" wire:click="open({{ $lead->id }})">
             <b style="font-size:.95rem">{{ $lead->fullName() }}</b>
@@ -79,21 +79,21 @@
 
             <div class="row-actions" style="justify-content:flex-start;margin:1rem 0">
               @if ($lead->mailtoLink())
-                <a class="btn sm ghost" href="{{ $lead->mailtoLink() }}">Écrire un e-mail</a>
+                <a class="mkt-btn sm secondary" href="{{ $lead->mailtoLink() }}">Écrire un e-mail</a>
               @endif
               @if ($lead->whatsappLink())
-                <a class="btn sm ghost" href="{{ $lead->whatsappLink() }}" target="_blank" rel="noopener">WhatsApp</a>
+                <a class="mkt-btn sm secondary" href="{{ $lead->whatsappLink() }}" target="_blank" rel="noopener">WhatsApp</a>
               @endif
               @if ($lead->status->value !== 'contacte')
-                <button class="btn sm" wire:click="markContacted({{ $lead->id }})">Marquer contacté</button>
+                <button class="mkt-btn sm" wire:click="markContacted({{ $lead->id }})">Marquer contacté</button>
               @endif
               @if ($lead->status->value !== 'inscrit')
-                <button class="btn sm" wire:click="markEnrolled({{ $lead->id }})">Marquer inscrit</button>
+                <button class="mkt-btn sm" wire:click="markEnrolled({{ $lead->id }})">Marquer inscrit</button>
               @endif
               @if ($lead->status->value !== 'abandonne')
-                <button class="btn sm danger" wire:click="markAbandoned({{ $lead->id }})" data-confirm="Marquer ce prospect comme abandonné ?">Abandonné</button>
+                <button class="mkt-btn sm danger" wire:click="markAbandoned({{ $lead->id }})" data-confirm="Marquer ce prospect comme abandonné ?">Abandonné</button>
               @else
-                <button class="btn sm ghost" wire:click="reopen({{ $lead->id }})">Rouvrir</button>
+                <button class="mkt-btn sm secondary" wire:click="reopen({{ $lead->id }})">Rouvrir</button>
               @endif
               <button class="iact danger" wire:click="delete({{ $lead->id }})" data-confirm="Supprimer définitivement ce prospect ?" title="Supprimer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
@@ -104,7 +104,7 @@
               <label>Note interne</label>
               <textarea wire:model="note" rows="2" placeholder="Suivi, contexte…"></textarea>
             </div>
-            <button class="btn sm ghost" style="margin-top:.4rem" wire:click="saveNote({{ $lead->id }})">Enregistrer la note</button>
+            <button class="mkt-btn sm secondary" style="margin-top:.4rem" wire:click="saveNote({{ $lead->id }})">Enregistrer la note</button>
 
             @if ($lead->handledBy)
               <p class="muted" style="font-size:.76rem;margin:.8rem 0 0">Suivi par {{ $lead->handledBy->name }} le {{ $lead->handled_at?->format('d/m/Y H:i') }}</p>
@@ -113,7 +113,7 @@
         @endif
       </div>
     @empty
-      <div class="card"><div class="empty"><p>Aucun prospect dans cette vue.</p></div></div>
+      <div class="mkt-card"><div class="empty"><p>Aucun prospect dans cette vue.</p></div></div>
     @endforelse
   </div>
 
@@ -146,7 +146,7 @@
     </form>
 
     @if ($importResult)
-      <div class="card" style="margin-top:1rem">
+      <div class="mkt-card" style="margin-top:1rem">
         <p>
           <b>{{ $importResult['created'] }}</b> prospect(s) importé(s)
           @if ($importResult['duplicates'])
@@ -166,8 +166,8 @@
     @endif
 
     <x-slot:footer>
-      <button type="button" class="btn ghost" wire:click="$set('showImport', false)">Fermer</button>
-      <button type="submit" form="import-leads-form" class="btn" wire:loading.attr="disabled" wire:target="import,importFile">Importer</button>
+      <button type="button" class="mkt-btn secondary" wire:click="$set('showImport', false)">Fermer</button>
+      <button type="submit" form="import-leads-form" class="mkt-btn" wire:loading.attr="disabled" wire:target="import,importFile">Importer</button>
     </x-slot:footer>
   </x-adm.modal>
 
