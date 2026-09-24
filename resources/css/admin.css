@@ -200,14 +200,21 @@ button.adm-page:hover{background:var(--cream);border-color:var(--ink-soft);}
 .badge-free{background:var(--ok-bg);color:var(--ok);font-size:.66rem;font-weight:800;padding:.15rem .45rem;border-radius:6px;}
 .badge-prem{background:var(--gold-soft);color:var(--warn);font-size:.66rem;font-weight:800;padding:.15rem .45rem;border-radius:6px;}
 
-/* ---------- buttons ---------- */
-.btn{display:inline-flex;align-items:center;gap:.45rem;border:1.5px solid var(--leaf);background:var(--leaf);color:#fff;font-weight:700;font-size:.8rem;padding:.55rem .95rem;border-radius:9px;white-space:nowrap;}
+/* ---------- buttons ----------
+   F07 (audit Stitch, décision) : forme alignée sur .mkt-btn (marketplace.css) — rayon,
+   padding, poids, taille de police, états hover/active/focus-visible/disabled. Couleurs
+   et modificateurs sémantiques (.ghost/.gold/.sm/.danger) INCHANGÉS, seule la forme
+   bouge. #confirmDialog est exclu ci-dessous (règle : ne jamais changer sa forme). */
+.btn{display:inline-flex;align-items:center;gap:.45rem;border:1.5px solid var(--leaf);background:var(--leaf);color:#fff;font-weight:600;font-size:.86rem;padding:.65rem 1.2rem;border-radius:12px;white-space:nowrap;transition:background .15s ease,transform .1s ease;}
 .btn:hover{background:var(--leaf-600);border-color:var(--leaf-600);}
+.btn:active{transform:scale(.98);}
+.btn:focus-visible{outline:2px solid var(--leaf);outline-offset:2px;}
+.btn[disabled]{opacity:.55;cursor:not-allowed;pointer-events:none;}
 .btn.ghost{background:none;color:var(--ink);border-color:var(--sand);}
 .btn.ghost:hover{background:var(--cream);border-color:var(--ink-soft);}
 .btn.gold{background:var(--gold);border-color:var(--gold);color:var(--soil);}
 .btn.gold:hover{filter:brightness(1.05);}
-.btn.sm{padding:.4rem .7rem;font-size:.74rem;}
+.btn.sm{padding:.45rem .85rem;font-size:.78rem;border-radius:8px;}
 .btn.danger{background:none;border-color:var(--danger-bg);color:var(--danger);}
 .btn.danger:hover{background:var(--danger-bg);}
 .btn .ic{width:15px;height:15px;}
@@ -512,6 +519,10 @@ ul.reset{margin:0;padding:0;list-style:none;}
 .confirm-dialog{z-index:90;align-items:center;}
 .confirm-dialog .modal{animation:confirm-in .14s ease-out;}
 @keyframes confirm-in{from{opacity:0;transform:translateY(6px) scale(.98);}to{opacity:1;transform:none;}}
+/* F07 (audit Stitch) : la forme de confirm-dialog ne doit pas bouger (règle explicite,
+   voir plus haut) — restaure ici exactement les valeurs pré-F07 de .btn pour ses deux
+   boutons, alors que .btn lui-même a changé de forme partout ailleurs. */
+.confirm-dialog .btn{font-weight:700;font-size:.8rem;padding:.55rem .95rem;border-radius:9px;}
 .btn.is-danger{background:var(--danger);border-color:var(--danger);color:#fff;}
 .btn.is-danger:hover{filter:brightness(1.05);background:var(--danger);}
 

@@ -1465,10 +1465,20 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
   `marketplace-layout`. `vitrine.css` et `admin.css` (+ `auth.css`) ont par ailleurs été
   **retintés** séparément — mêmes NOMS de variables qu'avant (`--soil`/`--leaf`/`--gold`/…),
   mêmes valeurs hexadécimales que la palette `--mkt-*` (couleur unifiée), mais classes et
-  typographie propres à chaque monde restées distinctes (trois systèmes de bouton
-  différents : `.btn` pilule de `vitrine.css`, `.btn` rectangle 9px de `admin.css`,
-  `.mkt-btn` rectangle 12px de `marketplace.css` — **DÉCISION F07 en attente**, non
-  réconciliés).
+  typographie propres à chaque monde restées distinctes. **F07 (décision : option
+  « aligner admin↔marketplace uniquement »)** : `admin.css` `.btn` a été reshapé en CSS
+  pur pour correspondre exactement à `.mkt-btn` (rayon 12px, padding `.65rem 1.2rem`,
+  poids 600, police `.86rem`, `.sm` en 8px, états `:active`/`:focus-visible`/`[disabled]`
+  ajoutés) — aucune classe renommée, aucun markup touché, seuls les modificateurs
+  sémantiques (`.ghost`/`.gold`/`.sm`/`.danger`) gardent leurs couleurs propres à
+  `admin.css`. `#confirmDialog` est explicitement exclu (`.confirm-dialog .btn{...}`,
+  règle « ne jamais changer sa forme ») et garde ses valeurs d'avant F07. `vitrine.css`
+  **reste volontairement distinct** (pilule 999px) — c'est un choix assumé documenté
+  dans le fichier lui-même depuis la refonte (« le reste du site public garde sa palette
+  Fraunces/Manrope chaleureuse, ce sous-espace a son propre langage visuel »), pas une
+  incohérence oubliée : la vitrine et le monde B2B/back-office ne coexistent jamais sur
+  le même écran (sauf `home.blade.php`, déjà traité par F04 en séparant les deux
+  sections plutôt qu'en unifiant leurs boutons).
 - **Typographie : Plus Jakarta Sans partout**, y compris le corps de `vitrine.css` — corrige
   la mention « Fraunces/Manrope inchangés » de la section Vitrine ci-dessus, exacte à
   l'époque de la Phase « Mise à niveau design », obsolète depuis cette refonte.
@@ -1526,7 +1536,7 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
 | F04 | Deux systèmes de carte produit sur l'accueil (`.mkt-product-card` vs `.offer`) | **Décision en attente** |
 | F05 | CSS mort `vitrine.css` (`.catalog-layout`, `.catalog-filters*`, `.offer-tags*`, `.rating-row`, `.rating-stars*`, `.page-hero-badge`, `.badge-verified`, `.back-link`, `.producer-profile*`, `.vt-pagination`/`.vt-page*`) + `vendor/pagination/vitrine.blade.php` orphelin | Corrigé — supprimés (approuvé) |
 | F06 | `marketplace-layout.blade.php` : header/footer hors de tout ancêtre `.mkt`, `var(--mkt-*)` non résolues | Corrigé — enveloppés dans un `.mkt` nu |
-| F07 | Trois systèmes de bouton non réconciliés (pilule / 9px / 12px) | **Décision en attente** |
+| F07 | Trois systèmes de bouton non réconciliés (pilule / 9px / 12px) | Corrigé — `admin.css` `.btn` aligné en CSS pur sur `.mkt-btn` (décision : option « admin↔marketplace uniquement », `vitrine.css` reste distinct, `#confirmDialog` exclu) |
 | F08 | `admin.css` `.stat`/`.k`/`.v`/`.d`/`.card.stat-card` orphelines (`<x-adm.stat>` émet du `.mkt-kpi*`) | Corrigé — supprimées, composant documenté (non renommé) |
 | F09 | `vendor/pagination/marketplace.blade.php` : `<a href>` + `wire:click` sans `.prevent` | Corrigé → `wire:click.prevent` |
 | F10 | `marketplace.js` : tiroir de filtres mobile ciblant des ids absents du DOM | Corrigé — implémenté sur `/produits` et `/producteurs` |
