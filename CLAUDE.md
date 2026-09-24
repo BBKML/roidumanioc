@@ -1493,6 +1493,20 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
   faible (couleur déjà unifiée, seule la forme diffère), et la cloche vient de recevoir
   tout le travail d'accessibilité de la Phase 7 (F13) qu'un remaniement visuel risquerait
   de fragiliser sans nécessité.
+- **F19 (décision : documenter, ne pas aligner)** : les trois mondes replient leur
+  navigation à des seuils différents, chacun pour sa propre raison — pas un oubli :
+  `vitrine.css` (`.nav`) replie à **1220px**, seuil délibérément haut car le lien de nav
+  structurel « Producteurs & Acheteurs » (Phase 12) a poussé la largeur nécessaire
+  au-delà du seuil « générique » ; `marketplace.css` (`.mkt-header-nav`) replie à
+  **960px**, une nav plus courte (3 liens) qui a besoin de moins de place ;
+  `admin.css` (sidebar) replie à **820px**, une barre latérale verticale (pas une nav
+  horizontale) qui répond à une contrainte différente (largeur de contenu du back-office,
+  pas nombre de liens). Aucun des trois n'a été retouché par cet audit. **À remesurer
+  manuellement dans un navigateur réel avant toute décision d'alignement** (indisponible
+  dans cet environnement) — en particulier vérifier si 1220px reste nécessaire pour
+  `vitrine.css` maintenant que la refonte Stitch a changé sa police (Plus Jakarta Sans a
+  une largeur de caractère différente de l'ancienne Fraunces/Manrope, ce qui peut avoir
+  déplacé le seuil réel).
 - **Typographie : Plus Jakarta Sans partout**, y compris le corps de `vitrine.css` — corrige
   la mention « Fraunces/Manrope inchangés » de la section Vitrine ci-dessus, exacte à
   l'époque de la Phase « Mise à niveau design », obsolète depuis cette refonte.
@@ -1547,7 +1561,7 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
 | F01 | `admin.css` `.lesson-body p` en ancienne couleur (`#33402f`) | Corrigé → `var(--ink-soft)` |
 | F02 | `vitrine.css` `.placali-tags span` — ancien `--gold-soft` figé en `rgba()` | Corrigé → `color-mix(in srgb, var(--gold-soft) 35%, transparent)` |
 | F03 | `admin.css` `.chip` défini deux fois (topbar **et** cloche de notifications, cascade non voulue) | Corrigé — second bloc renommé `.chip-btn`, un seul appelant (`notification-bell.blade.php`) mis à jour |
-| F04 | Deux systèmes de carte produit sur l'accueil (`.mkt-product-card` vs `.offer`) | **Décision en attente** |
+| F04 | Deux systèmes de carte produit sur l'accueil (`.mkt-product-card` vs `.offer`) | Corrigé — sur-titre/titre CMS ajoutés (décision : séparer clairement, pas de fusion) |
 | F05 | CSS mort `vitrine.css` (`.catalog-layout`, `.catalog-filters*`, `.offer-tags*`, `.rating-row`, `.rating-stars*`, `.page-hero-badge`, `.badge-verified`, `.back-link`, `.producer-profile*`, `.vt-pagination`/`.vt-page*`) + `vendor/pagination/vitrine.blade.php` orphelin | Corrigé — supprimés (approuvé) |
 | F06 | `marketplace-layout.blade.php` : header/footer hors de tout ancêtre `.mkt`, `var(--mkt-*)` non résolues | Corrigé — enveloppés dans un `.mkt` nu |
 | F07 | Trois systèmes de bouton non réconciliés (pilule / 9px / 12px) | Corrigé — `admin.css` `.btn` aligné en CSS pur sur `.mkt-btn` (décision : option « admin↔marketplace uniquement », `vitrine.css` reste distinct, `#confirmDialog` exclu) |
@@ -1562,7 +1576,7 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
 | F16 | `Public\Catalogue`/`ProductShow` sans aucun test | Corrigé — `tests/Feature/Public/{CatalogueTest,ProductShowTest}.php` |
 | F17 | Couleurs hors token (`#b3432b`, `#fbf3de`/`#e9d9a8`, `#c0392b`, `#0b3d1e`) | Corrigé, voir tokens ci-dessus |
 | F18 | CSS mort `.pay-ref`/`.active-items`/`.active-item` ; `.mkt-steps*` inutilisée | `.pay-ref`/`.active-items` supprimés ; `.mkt-steps*` conservée (décision) pour un usage futur |
-| F19 | Seuils de repli de nav incohérents (1220/960/820px) | **Décision en attente** |
+| F19 | Seuils de repli de nav incohérents (1220/960/820px) | Documenté (décision : chaque seuil justifié séparément, non aligné — à remesurer manuellement) |
 | F21 | 13 composants Breeze morts + `app.css`/`app.js` | Corrigé — supprimés, retirés de `vite.config.js` |
 | F23 | Refonte Stitch totalement absente de `CLAUDE.md` | Corrigé — cette section |
 
