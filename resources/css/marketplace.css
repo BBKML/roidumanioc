@@ -102,6 +102,14 @@
   cursor:pointer;transition:background .15s ease,transform .1s ease,box-shadow .15s ease;
   white-space:nowrap;
 }
+/* Bug de spécificité : `.mkt a{color:inherit}` (une classe + un élément = 0,1,1) l'emportait
+   sur `.mkt-btn{color:#fff}` (une seule classe = 0,1,0) chaque fois que .mkt-btn était posé
+   sur un <a> plutôt qu'un <button> — texte sombre hérité sur fond vert, illisible, sur
+   ~30 boutons/liens du site (Commander, Créer un compte, Demander un devis...). Les
+   variantes .secondary/.ghost/.danger n'étaient pas touchées (deux classes = 0,2,0, déjà
+   suffisant) — seul le bouton de base l'était. `.mkt .mkt-btn` (0,2,0) référence sa propre
+   couleur explicitement, quel que soit l'élément HTML. */
+.mkt .mkt-btn{color:#fff;}
 .mkt-btn:hover{background:var(--mkt-p800);border-color:var(--mkt-p800);}
 .mkt-btn:active{transform:scale(.98);}
 .mkt-btn:focus-visible{outline:2px solid var(--mkt-p700);outline-offset:2px;}
