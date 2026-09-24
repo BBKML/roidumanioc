@@ -398,8 +398,8 @@ ul.reset{margin:0;padding:0;list-style:none;}
 @media (max-width:680px){.bilingual-grid{grid-template-columns:1fr;}}
 
 /* ---------- authentification ---------- */
-.chip{border:none;background:none;cursor:pointer;padding:.3rem .4rem;border-radius:10px;font-family:inherit;color:inherit;}
-.chip:hover{background:var(--sand-2);}
+.chip-btn{border:none;background:none;cursor:pointer;padding:.3rem .4rem;border-radius:10px;font-family:inherit;color:inherit;}
+.chip-btn:hover{background:var(--sand-2);}
 .auth{position:fixed;inset:0;z-index:200;display:grid;grid-template-columns:minmax(0,44%) 1fr;background:var(--bg);}
 .auth-brand{background:var(--soil);color:var(--cream);padding:clamp(1.6rem,4vw,3.2rem);display:flex;flex-direction:column;gap:1.4rem;}
 .auth-brand .b-logo{display:flex;align-items:center;gap:.7rem;}
@@ -461,7 +461,7 @@ ul.reset{margin:0;padding:0;list-style:none;}
 .video{aspect-ratio:16/9;background:linear-gradient(135deg,var(--soil),var(--soil-700));border-radius:var(--r);display:flex;align-items:center;justify-content:center;color:rgba(248,250,248,.8);margin-bottom:1.2rem;}
 .video .play{width:60px;height:60px;border-radius:50%;background:rgba(248,250,248,.15);display:flex;align-items:center;justify-content:center;}
 .lesson-body h3{font-size:1.3rem;margin-bottom:.3rem;}
-.lesson-body p{margin:.7rem 0;color:#33402f;}
+.lesson-body p{margin:.7rem 0;color:var(--ink-soft);}
 .keypoints{background:var(--cream);border:1px solid var(--sand);border-radius:var(--r);padding:1rem 1.2rem;margin:1.2rem 0;}
 .keypoints b{font-size:.78rem;}
 .keypoints ul{margin:.5rem 0 0;padding-left:1.1rem;}

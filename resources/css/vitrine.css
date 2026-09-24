@@ -394,7 +394,7 @@ p{margin:0;}
 .placali-tags span{
   font-size:.74rem;font-weight:700;letter-spacing:.04em;
   padding:.4rem .8rem;border-radius:999px;
-  border:1px solid rgba(236,220,178,.35);color:var(--gold-soft);
+  border:1px solid color-mix(in srgb, var(--gold-soft) 35%, transparent);color:var(--gold-soft);
 }
 .placali-price{display:flex;align-items:baseline;gap:.6rem;margin-bottom:1.8rem;}
 .placali-price b{font-family:"Plus Jakarta Sans",sans-serif;font-size:2rem;color:var(--gold-soft);}

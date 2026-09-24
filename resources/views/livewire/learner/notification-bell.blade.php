@@ -1,5 +1,5 @@
 <div class="notif-bell" x-data="{ open: false }" wire:poll.30s>
-    <button type="button" class="chip notif-trigger" @click="open = !open" aria-label="Notifications">
+    <button type="button" class="chip-btn notif-trigger" @click="open = !open" aria-label="Notifications">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/>
             <path d="M10 21a2 2 0 0 0 4 0"/>
