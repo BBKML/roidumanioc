@@ -171,4 +171,26 @@
       });
     });
   }
+
+  // Bug signalé : un lien du type route('home').'#producteurs' (ex. "Comment ça marche"
+  // dans marketplace-layout) atterrissait toujours en haut de la page d'accueil au lieu de
+  // la section visée. Cause : wire:navigate remet TOUJOURS le scroll à 0 sur une nouvelle
+  // page (vendor/livewire/.../scroll.js, restoreScrollPositionOrScrollToTop(), aucune
+  // gestion de location.hash) — un simple lien HTML avec ancre fonctionnerait nativement,
+  // mais Livewire écrase ce comportement après son propre swap. Le double
+  // requestAnimationFrame s'exécute après la file de microtasks de Livewire (deux
+  // queueMicrotask imbriqués), donc toujours après son reset — scroll-margin-top sur la
+  // section cible (ex. .connect) dégage déjà le header fixe, ici et pour un premier
+  // chargement natif direct sur l'ancre.
+  var scrollToHash=function(){
+    if(!location.hash)return;
+    var target;
+    try{target=document.getElementById(decodeURIComponent(location.hash.slice(1)));}catch(e){return;}
+    // `behavior` volontairement omis : suit scroll-behavior défini sur <html> (smooth,
+    // sauf prefers-reduced-motion:reduce, cf. scrollTopBtn plus haut).
+    if(target)target.scrollIntoView({block:'start'});
+  };
+  document.addEventListener('livewire:navigated',function(){
+    requestAnimationFrame(function(){requestAnimationFrame(scrollToHash);});
+  });
 })();

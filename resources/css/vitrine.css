@@ -417,7 +417,10 @@ p{margin:0;}
    (formations/marketplace/communauté) : fond sombre + accent doré radial (même esprit que
    .stats), vraie photo, chiffres réels en gros format — pour donner au cœur du produit un
    poids visuel à sa mesure plutôt qu'un simple paragraphe entre deux grilles de cartes. */
-.connect{position:relative;background:var(--soil);color:var(--cream);overflow:hidden;}
+/* scroll-margin-top : dégage le header fixe (~88px) quand on arrive directement sur
+   #producteurs via une ancre (ex. "Comment ça marche" dans marketplace-layout) — sans ça,
+   le haut de la section reste caché sous le header une fois le scroll positionné dessus. */
+.connect{position:relative;background:var(--soil);color:var(--cream);overflow:hidden;scroll-margin-top:6rem;}
 .connect::after{content:"";position:absolute;inset:0;pointer-events:none;background:
    radial-gradient(58% 85% at 88% 6%,rgba(46,125,50,.2),transparent 70%);}
 .connect .wrap{position:relative;padding-block:var(--section);}
