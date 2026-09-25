@@ -237,6 +237,13 @@
 .mkt-product-stock{font-size:.74rem;color:var(--mkt-text-muted);}
 .mkt-product-actions{display:flex;gap:.5rem;padding:0 1.1rem 1.1rem;}
 .mkt-product-actions .mkt-btn{flex:1;}
+/* 3 actions (tableau de bord acheteur : Voir le produit / Demander un devis / Commander) —
+   avec .mkt-btn en white-space:nowrap, 3 boutons flex:1 dépassaient la largeur de la carte
+   (overflow:hidden la coupait, "Commander" invisible). Modificateur scopé, .mkt-product-
+   actions "nu" (catalogue public, 2 boutons) reste inchangé. */
+.mkt-product-actions.stack-3{flex-wrap:wrap;}
+.mkt-product-actions.stack-3 .mkt-btn{flex:1 1 calc(50% - .25rem);}
+.mkt-product-actions.stack-3 .mkt-btn:last-child{flex:1 1 100%;}
 
 /* ---------- fournisseurs vérifiés ---------- */
 .mkt-supplier-card{background:#fff;border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);padding:1.4rem;box-shadow:var(--mkt-shadow);}

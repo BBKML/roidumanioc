@@ -292,7 +292,7 @@
                   </div>
                 </div>
               </div>
-              <div class="mkt-product-actions">
+              <div class="mkt-product-actions stack-3">
                 <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-btn secondary sm">Voir le produit</a>
                 <a href="{{ route('learner.buyer.offers.contact', $offer) }}" wire:navigate class="mkt-btn secondary sm">Demander un devis</a>
                 <a href="{{ route('learner.buyer.crop-orders.create', $offer) }}" wire:navigate class="mkt-btn sm">Commander</a>
@@ -300,7 +300,6 @@
             </article>
           @endforeach
         </div>
-        <a href="{{ route('producers.index') }}" wire:navigate class="mkt-btn ghost sm" style="margin-top:.8rem">Voir tout le catalogue →</a>
       @endif
     </div>
   @endif
