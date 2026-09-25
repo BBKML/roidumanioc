@@ -17,7 +17,8 @@
           </a>
         </div>
         <div class="mkt-dash-hero-photo">
-          <img src="{{ asset('img/producteur-agent.jpg') }}" alt="">
+          {{-- Photo de profil ("Mon compte") si renseignée, sinon la photo générique par défaut. --}}
+          <img src="{{ $user->avatarUrl() ?? asset('img/producteur-agent.jpg') }}" alt="">
         </div>
       </div>
 

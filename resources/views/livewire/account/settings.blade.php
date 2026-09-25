@@ -18,6 +18,29 @@
     {{-- Identité --}}
     <form wire:submit="updateProfile" class="mkt-card pad-lg">
       <div class="mkt-card-head"><h3>Identité</h3></div>
+
+      <div class="field">
+        <label>Photo de profil</label>
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+          <span class="avatar" style="width:64px;height:64px;font-size:1.1rem;overflow:hidden">
+            @if ($avatar)
+              <img src="{{ $avatar->temporaryUrl() }}" alt="" style="width:100%;height:100%;object-fit:cover">
+            @elseif ($avatar_path)
+              <img src="{{ \Illuminate\Support\Facades\Storage::url($avatar_path) }}" alt="" style="width:100%;height:100%;object-fit:cover">
+            @else
+              {{ $user->initials() }}
+            @endif
+          </span>
+          <div style="display:flex;flex-direction:column;gap:.4rem">
+            <input type="file" wire:model="avatar" accept="image/*">
+            @if ($avatar_path)
+              <button type="button" wire:click="removeAvatar" class="link-btn" style="text-align:left;font-size:.78rem" data-confirm="Retirer votre photo de profil ?">Retirer la photo</button>
+            @endif
+          </div>
+        </div>
+        @error('avatar') <span class="inline-err">{{ $message }}</span> @enderror
+      </div>
+
       <div class="field">
         <label>Nom complet</label>
         <input type="text" wire:model="name">

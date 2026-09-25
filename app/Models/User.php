@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -37,7 +38,7 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name', 'email', 'password', 'password_changed_at',
-        'phone', 'city',
+        'phone', 'city', 'avatar_path',
         'provider', 'provider_id', 'joined_at',
     ];
 
@@ -163,6 +164,12 @@ class User extends Authenticatable
             ->take(2)
             ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
             ->implode('');
+    }
+
+    /** Photo de profil facultative (« Mon compte ») — null tant qu'elle n'a jamais été renseignée. */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path ? Storage::url($this->avatar_path) : null;
     }
 
     public function isEnrolledIn(Formation $formation): bool

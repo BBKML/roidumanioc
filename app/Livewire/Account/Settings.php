@@ -6,12 +6,16 @@ use App\Enums\EnrollmentStatus;
 use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class Settings extends Component
 {
+    use WithFileUploads;
+
     // Identité
     public string $name = '';
 
@@ -20,6 +24,12 @@ class Settings extends Component
     public ?string $phone = null;
 
     public ?string $city = null;
+
+    /** Chemin de la photo déjà enregistrée — même patron que ProducerProfile::$logo_path. */
+    public ?string $avatar_path = null;
+
+    /** Nouvelle photo en attente d'enregistrement. */
+    public $avatar = null;
 
     // Mot de passe
     public string $current_password = '';
@@ -38,6 +48,7 @@ class Settings extends Component
         $this->email = $user->email;
         $this->phone = $user->phone;
         $this->city = $user->city;
+        $this->avatar_path = $user->avatar_path;
     }
 
     public function updateProfile(): void
@@ -51,6 +62,7 @@ class Settings extends Component
             'email' => ['nullable', 'required_without:phone', 'email', 'max:180', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'required_without:email', 'string', 'max:20', Rule::unique('users', 'phone')->ignore($user->id)],
             'city' => ['nullable', 'string', 'max:120'],
+            'avatar' => ['nullable', 'image', 'max:4096'],
         ]);
 
         // e-mail modifié -> re-vérification (v1 : on marque simplement non vérifié)
@@ -58,9 +70,35 @@ class Settings extends Component
             $user->email_verified_at = $user->provider === 'google' ? now() : null;
         }
 
+        // Même patron que ProducerProfile::save() (logo) : l'ancien fichier est supprimé au
+        // remplacement, jamais gardé orphelin sur le disque.
+        if ($this->avatar) {
+            if ($user->avatar_path) {
+                Storage::disk('public')->delete($user->avatar_path);
+            }
+            $data['avatar_path'] = $this->avatar->store('avatars', 'public');
+            $this->avatar = null;
+        }
+        unset($data['avatar']);
+
         $user->fill($data)->save();
+        $this->avatar_path = $user->avatar_path;
 
         $this->dispatch('notify', message: 'Informations enregistrées.');
+    }
+
+    /** Retire la photo sans avoir à en retéléverser une autre. */
+    public function removeAvatar(): void
+    {
+        $user = Auth::user();
+
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+            $user->update(['avatar_path' => null]);
+        }
+
+        $this->avatar_path = null;
+        $this->dispatch('notify', message: 'Photo de profil retirée.');
     }
 
     public function updatePassword(): void
