@@ -41,7 +41,10 @@ php artisan storage:link
 php artisan serve
 ```
 
-### Comptes de démonstration
+### Comptes de démonstration (local/testing uniquement)
+
+`UserSeeder` (mots de passe volontairement devinables) ne tourne plus qu'en `local`/`testing`
+— jamais en production (voir « Déploiement LWS » ci-dessous pour créer le premier admin réel).
 
 | Rôle       | E-mail                    | Mot de passe |
 |------------|---------------------------|--------------|
@@ -155,21 +158,129 @@ du back-office).
 
 ## Déploiement LWS
 
-Voir `.env.production.example`. Points clés :
+Cible : **hébergement mutualisé LWS** (Terminal SSH + Composer disponibles depuis le Panel,
+section *Logiciels* — confirmé par la doc officielle LWS). `.env.production.example` liste
+toutes les variables ; ce qui suit est la checklist complète, dans l'ordre.
 
-- `NODE_ENV=development npm run build` **en local**, puis uploader `public/build/`
-- `composer install --no-dev --optimize-autoloader` (ou uploader `vendor/` si pas de Composer sur le serveur)
-- Racine web du domaine → `/public`
-- Cron `schedule:run` : `* * * * * php /chemin/artisan schedule:run` → lance backup:run, activitylog:clean et payments:expire-pending
-  (03h00, → `storage/app/backups/`) et `activitylog:clean` (lundi). Régler `DB_DUMP_BINARY`
-  si `mysqldump` n'est pas dans le PATH.
-- File d'attente : `QUEUE_CONNECTION=database` + cron `queue:work --stop-when-empty --max-time=55`
-- `php artisan migrate --force` puis `php artisan db:seed --force` (⚠️ le `DemoSeeder` ne
-  s'exécute **pas** hors `local`/`testing`)
-- `php artisan config:cache route:cache view:cache event:cache` (la route `/dashboard` est
-  désormais un contrôleur → `route:cache` OK)
-- Vérifier les en-têtes de sécurité (`SecurityHeaders`) et `SESSION_SECURE_COOKIE=true` sous HTTPS
-- Vidéos : renseigner `BUNNY_STREAM_*` pour des lectures signées (sinon YouTube/Vimeo restent gérés)
+Un paquet prêt à l'emploi est fourni à la racine du repo : **`roidumanioc.zip`** — code source,
+`vendor/` déjà installé en mode production (`composer install --no-dev --optimize-autoloader`)
+et assets front déjà compilés (`public/build/`). Il exclut volontairement `.git`, `node_modules`,
+`tests/`, la doc interne (`CLAUDE.md`…) et tout `.env` réel. Il se régénère avec :
+
+```bash
+NODE_ENV=development npm run build
+rsync -a --exclude={.git,node_modules,tests,vendor,stitch_le_roi_du_manioc,'*.zip','.env'} . /tmp/stage/
+cd /tmp/stage && composer install --no-dev --optimize-autoloader
+# puis zipper /tmp/stage (chemins UNIX avec "/", jamais "\" — un zip généré sous Windows
+# avec System.IO.Compression peut produire des entrées "public\index.php" illisibles par
+# unzip sous Linux ; vérifier avec `unzip -l` avant d'uploader)
+```
+
+### 1. Côté panel LWS
+
+- Créer la base **MySQL** (Panel → Bases de données) : noter host/nom/utilisateur/mot de passe.
+- Choisir **PHP 8.3** pour le domaine (Panel → Gérer le domaine → version PHP).
+- Activer le **Terminal SSH** (Panel → Logiciels → Terminal SSH) — permet Composer et `artisan`
+  en ligne de commande plutôt qu'un upload FTP de `vendor/`.
+
+### 2. Racine du site → dossier `public/`
+
+Le point le plus important : **le visiteur ne doit jamais atteindre autre chose que le contenu
+de `public/`** (jamais `app/`, `vendor/`, `.env`…).
+
+- **Si le panel LWS permet de choisir un dossier racine pour le (sous-)domaine** (Gérer mes
+  domaines → dossier racine) : pointer directement sur `public/`. C'est la méthode propre —
+  rien d'autre à faire, tout le reste de l'appli reste hors de portée du web.
+- **Sinon** (repli documenté par LWS pour Laravel en mutualisé) : déposer toute l'appli à la
+  racine du domaine, puis ajouter un `.htaccess` À LA RACINE (à côté de `app/`, PAS dans
+  `public/`) :
+  ```apache
+  RewriteEngine On
+  RewriteRule ^(.*)$ public/$1 [L]
+  ```
+  ⚠️ Dans ce cas précis, `app/`, `vendor/`, `.env`, `storage/`… deviennent des dossiers
+  *physiquement* servis par Apache si rien ne les bloque explicitement — la règle ci-dessus ne
+  redirige que les URLs qui ne correspondent à AUCUN fichier réel, donc une requête directe sur
+  `/.env` ou `/composer.json` resterait servie telle quelle. Ajouter impérativement, dans le
+  même `.htaccess` racine :
+  ```apache
+  <FilesMatch "^\.env|composer\.(json|lock)|artisan|package\.json$">
+    Require all denied
+  </FilesMatch>
+  RewriteRule ^(app|bootstrap|config|database|lang|resources|routes|storage|tests|vendor)/ - [F,L]
+  ```
+  Préférer la première méthode si le panel le permet — c'est la seule qui rend cette
+  précaution inutile par construction.
+
+### 3. Envoyer les fichiers
+
+- **Avec Terminal SSH + Composer** (recommandé) : `git clone`/upload du zip puis, sur le
+  serveur, `composer install --no-dev --optimize-autoloader` — pas besoin d'uploader `vendor/`
+  par FTP (des milliers de petits fichiers, lent en FTP).
+- **FTP seul** : décompresser `roidumanioc.zip` (déjà avec `vendor/` et `public/build/` dedans)
+  et uploader l'ensemble.
+
+### 4. Configuration
+
+```bash
+cp .env.production.example .env
+php artisan key:generate   # ⚠️ ne jamais réutiliser une clé d'un autre environnement
+```
+
+Puis éditer `.env` : `APP_URL`, `DB_*` (valeurs notées à l'étape 1), `MAIL_*` (SMTP LWS,
+`mail.VOTRE-DOMAINE` ou `mailXX.lwspanel.com` selon le panel), `DB_DUMP_BINARY` si `mysqldump`
+n'est pas dans le `PATH`, `GOOGLE_CLIENT_ID/SECRET` si la connexion Google est activée,
+`BUNNY_STREAM_*` si les vidéos passent par Bunny.
+
+**Upload de fichiers** (captures de paiement, vidéos de leçon) : sur du mutualisé, créer un
+`.user.ini` à la racine de `public/` si les valeurs par défaut du serveur sont trop basses :
+
+```ini
+upload_max_filesize = 128M
+post_max_size = 130M
+```
+
+### 5. Initialisation
+
+```bash
+php artisan migrate --force
+php artisan db:seed --force        # catalogue/CMS de départ — le DemoSeeder ne tourne PAS hors local/testing
+php artisan app:create-admin       # crée le tout premier compte admin (prompts interactifs, mot de passe fort exigé)
+php artisan storage:link
+php artisan config:cache route:cache view:cache event:cache
+```
+
+⚠️ **Avant d'accepter un vrai paiement** : `PaymentSettingSeeder` pose des numéros
+**placeholder** (Wave/Orange/MTN/Moov, RIB, lien Flutterwave) — à remplacer par les vraies
+coordonnées depuis Admin → Paramètres. Un client qui paierait sur un numéro placeholder
+perdrait réellement son argent.
+
+### 6. Tâche planifiée (cron)
+
+Une seule entrée cron suffit — `routes/console.php` définit tout ce qu'elle déclenche
+(sauvegarde quotidienne 03h00, purge du journal d'activité le lundi, expiration des paiements/
+commandes/besoins non honorés) :
+
+```cron
+* * * * * php /home/xxx/artisan schedule:run >> /dev/null 2>&1
+```
+
+File d'attente (e-mails de paiement) — `QUEUE_CONNECTION=database` déjà dans `.env` — ajouter :
+
+```cron
+* * * * * php /home/xxx/artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1
+```
+
+### 7. Vérifications finales
+
+- HTTPS actif (LWS fournit Let's Encrypt gratuit) → `SESSION_SECURE_COOKIE=true` déjà dans
+  `.env.production.example`.
+- `APP_DEBUG=false` impérativement (sinon la moindre erreur affiche la stack trace + le `.env`
+  en clair aux visiteurs).
+- Se connecter avec le compte créé par `app:create-admin`, vérifier `/admin`.
+- Tester un parcours complet (inscription formation gratuite, dépôt d'une annonce, formulaire
+  de contact) et vérifier la réception des e-mails.
+- Vérifier les en-têtes de sécurité (`SecurityHeaders`) via un simple `curl -I`.
 
 ---
 

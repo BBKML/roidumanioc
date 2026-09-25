@@ -7,14 +7,16 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Contenu de base — toujours exécuté (aussi en production).
+     * Contenu de base — toujours exécuté (aussi en production) : catalogue/CMS de départ,
+     * modifiable ensuite depuis le back-office (formations, boutique, "Contenu du site",
+     * Paramètres → coordonnées de paiement — celles posées par PaymentSettingSeeder sont
+     * des numéros PLACEHOLDER à remplacer avant d'accepter un vrai paiement).
      * Pour la démo (inscriptions, paiements à vérifier) :
      *   php artisan db:seed --class=DemoSeeder
      */
     public function run(): void
     {
         $this->call([
-            UserSeeder::class,
             FormationSeeder::class,
             CatalogSeeder::class,
             CommunitySeeder::class,
@@ -22,7 +24,13 @@ class DatabaseSeeder extends Seeder
             SiteContentSeeder::class,
         ]);
 
+        // UserSeeder crée des comptes à mot de passe DEVINABLE ("admin"/"demo", documentés
+        // en clair dans le README) — pratique en local, mais un compte admin avec un mot de
+        // passe public sur un site en ligne est une faille immédiate. Réservé à local/testing,
+        // comme DemoSeeder/MarketplaceDemoSeeder ci-dessous. Le premier admin de production se
+        // crée avec `php artisan app:create-admin` (voir README → Déploiement LWS).
         if (app()->environment('local', 'testing')) {
+            $this->call(UserSeeder::class);
             $this->call(DemoSeeder::class);
         }
 
