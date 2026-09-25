@@ -1168,6 +1168,49 @@ Migrations : `2026_10_02_000001_remap_removed_crop_order_statuses`,
 `2026_10_02_000003_drop_crop_order_delivery_proposals_table`,
 `2026_10_02_000004_drop_delivery_assists_table`.
 
+## Refonte visuelle du tableau de bord apprenant (mockup Stitch appliqué)
+
+Demande directe à partir d'une capture d'écran d'une maquette Stitch (dossier non versionné
+`stitch_le_roi_du_manioc/`) montrant un tableau de bord à 2 colonnes (bandeau d'accueil,
+tuiles KPI à icônes colorées, colonne latérale statut/communauté/raccourcis). Constat avant
+d'agir : la coquille (sidebar `components/layouts/learner.blade.php`, groupes « Ma
+formation »/« Le royaume »/« Mon royaume », topbar avec cloche) correspondait déjà presque
+mot pour mot à la maquette — seul le CONTENU de la page (`livewire/learner/dashboard.blade.php`,
+jusque-là un simple empilement de `.mkt-card`) ne reprenait pas son langage visuel. La
+fusion producteur+acheteur+apprenant sur une seule page (Phase 15/16 ci-dessous) n'a PAS été
+défaite — la maquette montrant un espace producteur isolé a été adaptée à cette architecture
+déjà actée, pas l'inverse.
+
+- **Bandeau d'accueil** (`.mkt-dash-hero`) : dégradé `--mkt-p700`→`--mkt-p900`, citation
+  motivante, CTA `.mkt-btn.white` (nouveau modificateur — bouton blanc/texte vert, pour rester
+  lisible sur fond coloré, `.mkt-btn` classique se fondant dans le dégradé) + photo ronde
+  (`img/producteur-agent.jpg`, asset déjà existant — aucune illustration inventée, masquée
+  sous 720px).
+- **Tuiles KPI recolorées** : `.mkt-kpi-ic` gagne des variantes `.blue`/`.purple`/`.amber`/
+  `.red` (une couleur par catégorie de métrique — demandes/collaborations/note/commandes)
+  au lieu du badge vert unique précédent. Purement additif : `.mkt-kpi-ic` nu (admin,
+  ailleurs) reste inchangé.
+- **Colonne latérale** (`.mkt-dash-grid`/`.mkt-dash-side`, nouveau — grid CSS 2 colonnes,
+  1 seule sous 960px) : visible uniquement si `$isProducer || $isBuyer` (jamais pour un
+  apprenant pur, testé explicitement) — carte(s) de statut d'espace (« Actif » + CTA),
+  widget « Communauté » (**nombre réel** de publications visibles postées cette semaine,
+  `CommunityPost::visible()->where('created_at','>=',now()->subWeek())->count()` — jamais un
+  chiffre inventé comme « nouveaux membres », donnée qui n'existe pas dans ce modèle), et un
+  bloc « Raccourcis » (grille de 4 liens, adaptés au(x) rôle(s) actif(s) : « Publier un
+  produit »/« Publier un besoin » selon producteur ou acheteur, + Mes commandes/Mes
+  demandes/Mon profil communs).
+- **Tableaux avec en-têtes explicites** : les listes « Demandes des acheteurs »/« Commandes
+  en cours » (producteur et acheteur) gagnent un vrai `<thead>` (Produit/Quantité/Statut/
+  Date/Action, `.mkt-table thead` déjà stylé ailleurs) au lieu de 3 colonnes sans en-tête —
+  Quantité affichée seulement pour `CropOrder` (champ réel disponible), pas pour
+  `ConnectionRequest`/`Collaboration` (pas de quantité unique propre à ces modèles).
+- **`Dashboard::render()`** gagne `communityPostsThisWeekCount` (calculé seulement si
+  `$isProducer || $isBuyer`, comme `connectUnreadNotificationsCount`/`unreadMessages`).
+
+Tests : `tests/Feature/Learner/DashboardTest.php` étendu
+(`test_the_producer_sees_the_redesigned_hero_and_side_rail`, plus l'assertion sur l'absence
+de `.mkt-dash-side` ajoutée au test apprenant-pur existant).
+
 ## Tableau de bord UNIQUE par compte (Phase 15)
 
 Suite directe de la Phase 13 (voir juste au-dessus) : renommer les deux libellés ne

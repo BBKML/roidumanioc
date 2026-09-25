@@ -9,6 +9,7 @@ use App\Enums\CropOfferStatus;
 use App\Enums\CropOrderStatus;
 use App\Enums\EnrollmentStatus;
 use App\Models\Collaboration;
+use App\Models\CommunityPost;
 use App\Models\ConnectionRequest;
 use App\Models\CropOffer;
 use App\Models\Event;
@@ -234,6 +235,12 @@ class Dashboard extends Component
                 ->latest()
                 ->limit(5)
                 ->get();
+            // Widget "Communauté" du tableau de bord — nombre réel de publications visibles
+            // cette semaine (jamais un chiffre inventé, même doctrine que l'indicateur
+            // communauté de l'accueil, §8.1).
+            $data['communityPostsThisWeekCount'] = CommunityPost::visible()
+                ->where('created_at', '>=', now()->subWeek())
+                ->count();
         }
 
         return view('livewire.learner.dashboard', $data);

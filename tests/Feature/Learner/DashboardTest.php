@@ -57,7 +57,29 @@ class DashboardTest extends TestCase
 
         Livewire::actingAs($user)->test(Dashboard::class)
             ->assertDontSee('Espace producteur')
-            ->assertDontSee('Espace acheteur');
+            ->assertDontSee('Espace acheteur')
+            ->assertDontSee('Raccourcis')
+            ->assertDontSeeHtml('mkt-dash-side');
+    }
+
+    /**
+     * Refonte du tableau de bord (mockup Stitch appliqué) : bandeau d'accueil + colonne
+     * latérale (statut d'espace, communauté, raccourcis) — visible uniquement pour un
+     * compte producteur et/ou acheteur, jamais pour un apprenant pur (couvert par le test
+     * ci-dessus, qui vérifie explicitement l'absence de "Raccourcis"/"Communauté").
+     */
+    public function test_the_producer_sees_the_redesigned_hero_and_side_rail(): void
+    {
+        $user = $this->makeProducer();
+
+        Livewire::actingAs($user)->test(Dashboard::class)
+            ->assertSee('Chaque jour est une nouvelle opportunité de progresser')
+            ->assertSee('Votre espace producteur')
+            ->assertSee('Gérer mes offres')
+            ->assertSee('Raccourcis')
+            ->assertSee('Publier un produit')
+            ->assertSeeHtml(route('learner.producer.offers.create'))
+            ->assertDontSee('Votre espace acheteur');
     }
 
     public function test_a_producer_sees_their_own_metrics_in_the_unified_dashboard(): void

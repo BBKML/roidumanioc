@@ -160,6 +160,48 @@
 .mkt-kpi-hint{display:flex;align-items:center;gap:.4rem;margin-top:.4rem;font-size:.78rem;font-weight:600;color:var(--mkt-success);}
 .mkt-kpi-hint.down{color:var(--mkt-danger);}
 .mkt-kpi-hint.flat{color:var(--mkt-text-subtle);}
+/* Variantes de couleur du badge d'icône — une couleur par catégorie de métrique plutôt que
+   le vert unique par défaut (tableau de bord apprenant, demande explicite de refonte). */
+.mkt-kpi-ic.blue{background:#dbeafe;color:#2563eb;}
+.mkt-kpi-ic.purple{background:#ede9fe;color:#7c3aed;}
+.mkt-kpi-ic.amber{background:#fef3c7;color:#b45309;}
+.mkt-kpi-ic.red{background:#fee2e2;color:#dc2626;}
+
+/* ---------- tableau de bord apprenant : disposition à 2 colonnes + hero ---------- */
+.mkt-dash-grid{display:grid;grid-template-columns:1fr 300px;gap:1.4rem;align-items:start;}
+@media(max-width:960px){.mkt-dash-grid{grid-template-columns:1fr;}}
+.mkt-dash-main{display:flex;flex-direction:column;gap:1.4rem;min-width:0;}
+.mkt-dash-side{display:flex;flex-direction:column;gap:1.2rem;}
+
+.mkt-dash-hero{
+  position:relative;overflow:hidden;border-radius:var(--mkt-r-xl);
+  background:linear-gradient(135deg,var(--mkt-p700) 0%,var(--mkt-p900) 100%);
+  color:#fff;padding:1.8rem 2.1rem;display:flex;align-items:center;justify-content:space-between;gap:1.6rem;flex-wrap:wrap;
+}
+.mkt-dash-hero h2{color:#fff;font-size:1.5rem;margin:0 0 .4rem;}
+.mkt-dash-hero p{color:rgba(255,255,255,.85);margin:0;font-size:.9rem;}
+.mkt-dash-hero-quote{margin-top:.8rem;font-style:italic;color:rgba(255,255,255,.68);font-size:.84rem;}
+.mkt-dash-hero-photo{flex:none;width:130px;height:130px;border-radius:50%;overflow:hidden;border:4px solid rgba(255,255,255,.25);display:none;}
+.mkt-dash-hero-photo img{width:100%;height:100%;object-fit:cover;}
+@media(min-width:720px){.mkt-dash-hero-photo{display:block;}}
+
+.mkt-btn.white{background:#fff;color:var(--mkt-p700);border-color:#fff;}
+.mkt-btn.white:hover{background:var(--mkt-p100);border-color:var(--mkt-p100);}
+
+.mkt-status-card{background:var(--mkt-card);border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);padding:1.2rem;box-shadow:var(--mkt-shadow);}
+.mkt-status-top{display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem;}
+.mkt-status-top b{font-size:.92rem;flex:1;}
+.mkt-status-card p{font-size:.8rem;color:var(--mkt-text-muted);margin:0 0 .9rem;}
+
+.mkt-shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.mkt-shortcut{
+  display:flex;flex-direction:column;align-items:center;gap:.4rem;text-align:center;
+  padding:.9rem .5rem;border-radius:var(--mkt-r-lg);border:1px solid var(--mkt-border);
+  background:var(--mkt-p50);color:var(--mkt-p700);font-size:.76rem;font-weight:700;
+  transition:background .15s ease;
+}
+.mkt-shortcut svg{width:20px;height:20px;}
+.mkt-shortcut:hover{background:var(--mkt-p100);}
 
 /* ---------- hero (catalogue/produit/profil) ---------- */
 .mkt-hero{background:linear-gradient(180deg,var(--mkt-p900) 0%,var(--mkt-p800) 100%);color:#fff;padding-block:clamp(2.5rem,6vw,4rem) clamp(3rem,7vw,5rem);}
