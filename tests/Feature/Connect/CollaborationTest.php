@@ -146,6 +146,25 @@ class CollaborationTest extends TestCase
         $this->assertSame('confirme', $collaboration->payments()->first()->status->value);
     }
 
+    /**
+     * Régression (bug signalé en usage réel, même défaut que CropOrder\Show) : une fois
+     * `terminee` atteint, la dernière étape du stepper doit s'afficher comme ACQUISE
+     * (coche verte), jamais comme "étape actuelle" (cercle vide) — la collaboration est
+     * terminée, pas "en cours".
+     */
+    public function test_the_last_stepper_step_shows_as_done_once_terminee(): void
+    {
+        $collaboration = $this->confirmAndGetCollaboration();
+        $collaboration->declarePayment($this->buyerUser, 150000, 'Mobile Money');
+        $collaboration->confirmPayment($this->producerUser);
+        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours);
+        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::Effectuee);
+        $collaboration->markDeliveryStep($this->buyerUser, CollaborationDeliveryStatus::Receptionnee);
+
+        Livewire::actingAs($this->buyerUser)->test(CollaborationShow::class, ['collaboration' => $collaboration->fresh()])
+            ->assertDontSee('Étape actuelle');
+    }
+
     /* ------------------------------------------------------------------ *
      |  declarePayment()
      * ------------------------------------------------------------------ */

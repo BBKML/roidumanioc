@@ -68,9 +68,15 @@
         <div class="stepper">
           @foreach ($steps as $i => $step)
             @php
-              $state = $furthestIndex !== null && $i <= $furthestIndex && $i === $currentIndex
-                  ? 'is-current'
-                  : ($furthestIndex !== null && $i <= $furthestIndex ? 'is-done' : 'upcoming');
+              // Même correctif que CropOrder\Show (bug signalé en usage réel) : la DERNIÈRE
+              // étape (Collaboration confirmée — état terminal pour ConnectionRequest, cf.
+              // ConnectionRequestStatus::isTerminal()) ne doit jamais rester "étape actuelle"
+              // une fois réellement atteinte — is-current n'est possible que pour une étape
+              // qui n'est pas la dernière du parcours.
+              $isLastStep = $i === count($steps) - 1;
+              $state = $furthestIndex !== null && $i <= $furthestIndex
+                  ? (($i === $currentIndex && ! $isLastStep) ? 'is-current' : 'is-done')
+                  : 'upcoming';
             @endphp
             <div class="step {{ $state }}">
               <div class="step-dot">{{ $state === 'is-done' ? '✓' : $i + 1 }}</div>

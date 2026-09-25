@@ -38,9 +38,14 @@
     <div class="stepper">
       @foreach ($steps as $i => $step)
         @php
-          $state = $currentIndex !== null && $i <= $currentIndex && $i === $currentIndex
-              ? 'is-current'
-              : ($currentIndex !== null && $i <= $currentIndex ? 'is-done' : 'upcoming');
+          // Même correctif que CropOrder\Show (bug signalé en usage réel) : la DERNIÈRE
+          // étape (Terminée) ne doit jamais rester "étape actuelle" une fois réellement
+          // atteinte — is-current n'est possible que pour une étape qui n'est pas la
+          // dernière du parcours.
+          $isLastStep = $i === count($steps) - 1;
+          $state = $currentIndex !== null && $i <= $currentIndex
+              ? (($i === $currentIndex && ! $isLastStep) ? 'is-current' : 'is-done')
+              : 'upcoming';
         @endphp
         <div class="step {{ $state }}">
           <div class="step-dot">{{ $state === 'is-done' ? '✓' : $i + 1 }}</div>

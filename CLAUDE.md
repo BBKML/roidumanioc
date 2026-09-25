@@ -501,9 +501,15 @@ classiques, ce n'est pas un changement d'architecture générale.
   - **`livraison_confirmee` n'est jamais une valeur persistée** : le dernier maillon de la
     livraison (`receptionnee`) fait directement passer `Collaboration.status` à `terminee`
     (rien ne distingue les deux dans cette V1). Le stepper (même algorithme `furthestIndex`/
-    `currentIndex` que `Connect\Show`, Phase 5) l'affiche quand même comme « acquis » dès que
-    `terminee` est atteint, purement via la position de `terminee` dans
-    `CollaborationStatus::happyPath()` — voir `App\Enums\CollaborationStatus` pour le détail.
+    `currentIndex` que `Connect\Show`, Phase 5) affiche la dernière étape comme « acquise »
+    (coche verte) dès que `terminee` est atteint — **correctif ⚠️ (bug signalé en usage
+    réel)** : contrairement à ce qu'affirmait cette section avant l'audit, ce n'était PAS
+    le cas — la formule `is-current`/`is-done` d'origine traitait la DERNIÈRE étape
+    atteinte comme « en cours » même une fois le parcours terminé (aucune coche, cercle
+    vide affiché indéfiniment). Corrigé dans `Connect\Show`/`Collaboration\Show`/
+    `CropOrder\Show` (même défaut copié-collé dans les trois stepper) : une étape n'est
+    `is-current` que si elle n'est PAS la dernière du parcours — la dernière étape,
+    une fois atteinte, est toujours `is-done`, jamais `is-current`.
   - **`refuse`/`cancel` d'un paiement, deux issues différentes** : `contestPayment()` (producteur,
     « je n'ai rien reçu ») **ne bascule PAS en `litige`** — retour direct à `en_cours` pour que
     l'acheteur redéclare (`CollaborationPaymentStatus::Conteste` reste sur CE paiement précis,

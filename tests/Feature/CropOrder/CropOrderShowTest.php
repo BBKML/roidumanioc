@@ -198,6 +198,20 @@ class CropOrderShowTest extends TestCase
     }
 
     /**
+     * Régression (bug signalé en usage réel) : une fois `livree` atteint, la dernière
+     * étape du stepper ("Livrée") doit s'afficher comme ACQUISE (coche verte), jamais
+     * comme "étape actuelle" (cercle vide) — la commande est terminée, pas "en cours".
+     */
+    public function test_the_last_stepper_step_shows_as_done_once_delivered(): void
+    {
+        $order = $this->confirmedOrder();
+        $order->markDelivered($this->buyerUser);
+
+        Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order->fresh()])
+            ->assertDontSee('Étape actuelle');
+    }
+
+    /**
      * Régression : une commande passée un jour par un statut du parcours admin-médié
      * désormais retiré (validation admin des conditions, négociation des frais, aide
      * livraison…) garde cette valeur telle quelle dans son historique figé
