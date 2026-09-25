@@ -826,22 +826,31 @@ p{margin:0;}
    rebours chiffré (.event-countdown, encore utilisé par le hero ci-dessus) laisse ici
    la place à une date relative en texte ("Dans 3 jours") pour rester sobre. ---------- */
 .events-list{display:flex;flex-direction:column;gap:1.6rem;}
+/* Refonte (signalé en usage réel, "j'aime pas du tout le design") : l'ancienne colonne
+   .85fr/1fr avec object-fit:contain en plein cadre laissait d'immenses bandes vertes vides
+   autour d'une affiche étroite (souvent un flyer vertical), et .event-row-foot en
+   margin-top:auto forçait un grand vide au milieu du panneau blanc quand l'événement n'a
+   pas de description. Colonne image resserrée à une largeur fixe + image encadrée (jamais
+   collée aux bords) + contenu qui garde sa hauteur naturelle au lieu de s'étirer. */
 .event-row{
-  display:grid;grid-template-columns:.85fr 1fr;background:var(--paper);border:1px solid var(--sand);
+  display:grid;grid-template-columns:300px 1fr;background:var(--paper);border:1px solid var(--sand);
   border-radius:22px;overflow:hidden;transition:transform .22s ease,box-shadow .22s ease;
+  align-items:stretch;
 }
 .event-row:hover{transform:translateY(-4px);box-shadow:var(--shadow);}
 /* object-fit:contain (pas cover) : les images d'événements sont souvent des affiches
    verticales très chargées en texte (programme, tarifs) — un recadrage aurait coupé
-   l'essentiel. --soil en fond plutôt qu'un vide blanc dans les bandes latérales. */
-.event-row-media{position:relative;min-height:320px;background:var(--soil);}
-.event-row-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+   l'essentiel. --soil en fond plutôt qu'un vide blanc dans les bandes latérales, mais
+   encadrée (padding) plutôt que plein cadre pour ne plus ressembler à une affiche perdue
+   dans un grand aplat vert. */
+.event-row-media{position:relative;min-height:240px;background:var(--soil);padding:1.4rem;}
+.event-row-media img{position:absolute;inset:1.4rem;width:calc(100% - 2.8rem);height:calc(100% - 2.8rem);object-fit:contain;border-radius:10px;}
 .event-row-badge{
   position:absolute;top:1.2rem;left:1.2rem;background:var(--gold);color:var(--soil);
   font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:.76rem;letter-spacing:.02em;
-  padding:.5rem 1.1rem;border-radius:999px;
+  padding:.5rem 1.1rem;border-radius:999px;z-index:1;
 }
-.event-row-body{padding:clamp(1.6rem,3vw,2.6rem);display:flex;flex-direction:column;gap:.9rem;}
+.event-row-body{padding:clamp(1.6rem,3vw,2.6rem);display:flex;flex-direction:column;gap:.9rem;justify-content:center;}
 .event-row-date{display:flex;align-items:center;gap:.5rem;font-size:.88rem;color:var(--ink-soft);font-weight:600;}
 .event-row-date svg{width:17px;height:17px;flex:none;color:var(--gold);}
 .event-row-date .rel{color:var(--leaf);font-weight:700;}
@@ -850,7 +859,7 @@ p{margin:0;}
   color:var(--soil);text-transform:uppercase;letter-spacing:-.01em;
 }
 .event-row-desc{color:var(--ink-soft);font-size:.98rem;line-height:1.6;}
-.event-row-foot{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;flex-wrap:wrap;margin-top:auto;padding-top:.6rem;}
+.event-row-foot{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;flex-wrap:wrap;padding-top:.6rem;}
 .event-row-org{display:flex;align-items:center;gap:.7rem;}
 .event-row-org img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:var(--sand-2);}
 .event-row-org b{display:block;font-size:.92rem;color:var(--soil);}
