@@ -23,7 +23,7 @@
           <tr wire:key="req-{{ $r->id }}">
             <td>{{ $r->cropOffer->product_name ?? $r->buyerNeed?->product_wanted }}</td>
             <td class="mkt-muted">{{ $r->buyerProfile->company_name ?: 'Acheteur' }}</td>
-            <td><span class="mkt-badge">{{ $r->status->label() }}</span></td>
+            <td><x-adm.mkt-badge :status="$r->status" /></td>
             <td style="text-align:right">
               <a href="{{ route('learner.requests.show', $r) }}" wire:navigate class="mkt-btn secondary sm">Voir →</a>
             </td>

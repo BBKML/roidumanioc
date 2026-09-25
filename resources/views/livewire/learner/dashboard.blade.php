@@ -138,7 +138,7 @@
                     <tr wire:key="dash-received-req-{{ $req->id }}">
                       <td>{{ $req->productLabel() }}</td>
                       <td class="mkt-muted">{{ $req->buyerProfile->company_name ?: 'Acheteur' }}</td>
-                      <td><span class="mkt-badge">{{ $req->status->label() }}</span></td>
+                      <td><x-adm.mkt-badge :status="$req->status" /></td>
                       <td class="mkt-muted">{{ $req->updated_at->format('d/m/Y') }}</td>
                       <td style="text-align:right"><a href="{{ route('learner.requests.show', $req) }}" wire:navigate class="mkt-btn secondary sm">Voir →</a></td>
                     </tr>
@@ -160,7 +160,7 @@
                       <td>{{ $order->product_name }}</td>
                       <td class="mkt-muted">{{ rtrim(rtrim(number_format((float) $order->requested_quantity, 2, '.', ' '), '0'), '.') }} {{ $order->requested_unit }}</td>
                       <td class="mkt-muted">{{ $order->buyerProfile->company_name ?: 'Acheteur' }}</td>
-                      <td><span class="mkt-badge">{{ $order->status->label() }}</span></td>
+                      <td><x-adm.mkt-badge :status="$order->status" /></td>
                       <td class="mkt-muted">{{ $order->updated_at->format('d/m/Y') }}</td>
                       <td style="text-align:right"><a href="{{ route('learner.crop-orders.show', $order) }}" wire:navigate class="mkt-btn secondary sm">Voir →</a></td>
                     </tr>
@@ -181,7 +181,7 @@
                     <tr wire:key="dash-producer-{{ $item['url'] }}">
                       <td>{{ $item['label'] }}</td>
                       <td class="mkt-muted">{{ $item['otherParty'] }}</td>
-                      <td><span class="mkt-badge">{{ $item['status']->label() }}</span></td>
+                      <td><x-adm.mkt-badge :status="$item['status']" /></td>
                       <td style="text-align:right"><a href="{{ $item['url'] }}" wire:navigate class="mkt-btn secondary sm">Voir →</a></td>
                     </tr>
                   @endforeach
@@ -234,7 +234,7 @@
                       <td>{{ $order->product_name }}</td>
                       <td class="mkt-muted">{{ rtrim(rtrim(number_format((float) $order->requested_quantity, 2, '.', ' '), '0'), '.') }} {{ $order->requested_unit }}</td>
                       <td class="mkt-muted">{{ $order->producerProfile->business_name }}</td>
-                      <td><span class="mkt-badge">{{ $order->status->label() }}</span></td>
+                      <td><x-adm.mkt-badge :status="$order->status" /></td>
                       <td class="mkt-muted">{{ $order->updated_at->format('d/m/Y') }}</td>
                       <td style="text-align:right"><a href="{{ route('learner.crop-orders.show', $order) }}" wire:navigate class="mkt-btn secondary sm">Voir →</a></td>
                     </tr>
@@ -255,7 +255,7 @@
                     <tr wire:key="dash-buyer-{{ $item['url'] }}">
                       <td>{{ $item['label'] }}</td>
                       <td class="mkt-muted">{{ $item['otherParty'] }}</td>
-                      <td><span class="mkt-badge">{{ $item['status']->label() }}</span></td>
+                      <td><x-adm.mkt-badge :status="$item['status']" /></td>
                       <td style="text-align:right"><a href="{{ $item['url'] }}" wire:navigate class="mkt-btn secondary sm">Voir →</a></td>
                     </tr>
                   @endforeach

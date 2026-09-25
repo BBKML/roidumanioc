@@ -204,6 +204,34 @@ class DashboardTest extends TestCase
     }
 
     /**
+     * Demande explicite (« le site est trop vert ») : les pastilles de statut des tableaux
+     * du tableau de bord affichaient TOUJOURS le même badge vert par défaut de
+     * `.mkt-badge` (aucune classe de sévérité appliquée) — une demande "en attente" et
+     * une demande "refusée" étaient visuellement identiques. <x-adm.mkt-badge> répare ça
+     * avec la même table de correspondance que <x-adm.pill> (monde admin.css), traduite
+     * vers les classes .mkt-badge (success/warning/danger/info/neutral).
+     */
+    public function test_request_status_badges_use_a_color_that_matches_their_meaning(): void
+    {
+        $user = $this->makeProducer();
+        $offer = CropOffer::create([
+            'producer_profile_id' => $user->producerProfile->id,
+            'product_name' => 'Manioc frais', 'quantity' => 10, 'unit' => 'kg',
+            'location' => 'Daloa', 'status' => 'publiee', 'is_available' => true,
+        ]);
+
+        $buyer = User::factory()->create();
+        BuyerProfile::create(['user_id' => $buyer->id, 'buyer_type' => 'transformateur', 'zone' => 'Abidjan']);
+
+        // "en_attente" (demande fraîche) -> warning, jamais le badge vert par défaut.
+        app(CreateConnectionRequest::class)->handle($buyer, 'acheteur', $offer);
+
+        Livewire::actingAs($user)->test(Dashboard::class)
+            ->assertSeeHtml('mkt-badge warning')
+            ->assertDontSeeHtml('class="mkt-badge">');
+    }
+
+    /**
      * Audit UX (signalé en usage réel) : la tuile "Commandes" affichait
      * producerCropOrdersPendingCount (souvent 0, seul le statut en_attente_producteur
      * compte) juste au-dessus de la liste "Commandes en cours", qui montre elle TOUTES

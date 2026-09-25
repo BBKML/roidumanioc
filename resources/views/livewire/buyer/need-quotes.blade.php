@@ -29,7 +29,7 @@
               <td class="mkt-mono">
                 {{ $quote['priceTotal'] !== null ? number_format($quote['priceTotal'], 0, ',', ' ').' FCFA' : 'À convenir' }}
               </td>
-              <td><span class="mkt-badge">{{ $r->status->label() }}</span></td>
+              <td><x-adm.mkt-badge :status="$r->status" /></td>
               <td style="text-align:right"><a href="{{ route('learner.requests.show', $r) }}" wire:navigate class="mkt-btn secondary sm">Voir le fil</a></td>
             </tr>
           @endforeach
