@@ -133,6 +133,16 @@ class Dashboard extends Component
                 'producerRequestsPendingCount' => $profile->connectionRequests()
                     ->where('requester_user_id', '!=', $user->id)
                     ->where('status', ConnectionRequestStatus::EnAttente)->count(),
+                // Liste dédiée des demandes REÇUES d'acheteurs (jamais celles envoyées par ce
+                // producteur en répondant à un besoin) — demande explicite : les rendre
+                // visibles directement sur le tableau de bord, pas seulement comptées dans la
+                // tuile KPI ci-dessus ni noyées avec les collaborations dans `producerActiveItems`.
+                'producerReceivedRequests' => $profile->connectionRequests()
+                    ->where('requester_user_id', '!=', $user->id)
+                    ->with('buyerProfile')
+                    ->latest('updated_at')
+                    ->limit(5)
+                    ->get(),
                 'producerCollaborationsOngoing' => $collaborations
                     ->whereNotIn('status', [CollaborationStatus::Terminee, CollaborationStatus::Annulee, CollaborationStatus::Litige])
                     ->count(),
@@ -192,7 +202,10 @@ class Dashboard extends Component
                     ->count(),
                 'buyerCollaborationsDone' => $collaborations->where('status', CollaborationStatus::Terminee)->count(),
                 'buyerFavoritesCount' => $user->favoriteProducers()->count(),
-                'buyerRecentOffers' => CropOffer::published()->with('producerProfile')->latest()->limit(3)->get(),
+                // Mêmes relations que Public\Catalogue (`/produits`) — demande explicite :
+                // montrer TOUTES les informations produit ici, comme sur la page publique
+                // (photo, grade qualité, palier de prix, stock/MOQ), pas une version tronquée.
+                'buyerRecentOffers' => CropOffer::published()->with(['producerProfile', 'photos', 'priceTiers'])->latest()->limit(3)->get(),
                 'buyerCropOrdersActive' => $profile->cropOrders()
                     ->whereNotIn('status', [CropOrderStatus::Livree, CropOrderStatus::Refusee, CropOrderStatus::Annulee])
                     ->with('producerProfile')

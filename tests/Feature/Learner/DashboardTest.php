@@ -121,6 +121,42 @@ class DashboardTest extends TestCase
     }
 
     /**
+     * Demande explicite : les demandes des acheteurs doivent être visibles directement sur
+     * le tableau de bord producteur, pas seulement comptées dans la tuile KPI — et jamais
+     * mélangées avec une demande que CE producteur a lui-même envoyée en répondant à un
+     * besoin (même distinction requester_user_id que le compteur ci-dessus).
+     */
+    public function test_the_producer_sees_a_dedicated_list_of_buyer_requests_received(): void
+    {
+        $user = $this->makeProducer();
+        $offer = CropOffer::create([
+            'producer_profile_id' => $user->producerProfile->id,
+            'product_name' => 'Manioc frais', 'quantity' => 10, 'unit' => 'kg',
+            'location' => 'Daloa', 'status' => 'publiee', 'is_available' => true,
+        ]);
+
+        $buyer = User::factory()->create();
+        $buyerProfile = BuyerProfile::create([
+            'user_id' => $buyer->id, 'buyer_type' => 'transformateur', 'zone' => 'Abidjan',
+            'company_name' => 'Minoterie Ivoire',
+        ]);
+        $need = BuyerNeed::create([
+            'buyer_profile_id' => $buyerProfile->id, 'product_wanted' => 'Farine de manioc',
+            'quantity' => 5, 'unit' => 'tonne', 'location' => 'Abidjan', 'frequency' => 'ponctuel', 'status' => 'ouvert',
+        ]);
+
+        // Le producteur répond lui-même à un besoin : jamais dans "les demandes des acheteurs".
+        app(CreateConnectionRequest::class)->handle($user, 'producteur', $need);
+        // L'acheteur contacte l'offre du producteur : doit apparaître dans la liste.
+        app(CreateConnectionRequest::class)->handle($buyer, 'acheteur', $offer);
+
+        Livewire::actingAs($user)->test(Dashboard::class)
+            ->assertSee('Demandes des acheteurs')
+            ->assertSee('Minoterie Ivoire')
+            ->assertSeeHtml(route('learner.producer.requests'));
+    }
+
+    /**
      * Audit UX (signalé en usage réel) : la tuile "Commandes" affichait
      * producerCropOrdersPendingCount (souvent 0, seul le statut en_attente_producteur
      * compte) juste au-dessus de la liste "Commandes en cours", qui montre elle TOUTES
@@ -283,6 +319,37 @@ class DashboardTest extends TestCase
 
         $component = Livewire::actingAs($user)->test(Dashboard::class);
         $this->assertSame(1, $component->viewData('buyerRequestsReceivedCount'));
+    }
+
+    /**
+     * Demande explicite : les offres affichées côté acheteur doivent porter TOUTES les
+     * informations produit, comme sur la page publique du catalogue (/produits) — pas une
+     * version tronquée. Vérifie que le grade qualité, la quantité minimale de commande
+     * (MOQ) et le lien vers la fiche produit complète sont bien présents.
+     */
+    public function test_the_buyer_sees_full_product_details_on_recent_offer_cards(): void
+    {
+        $user = $this->makeBuyer();
+
+        $producerUser = User::factory()->create();
+        $producerProfile = ProducerProfile::create([
+            'user_id' => $producerUser->id, 'business_name' => 'Ferme Kouassi',
+            'zone' => 'Daloa', 'activity_type' => 'recolte',
+        ]);
+        $offer = CropOffer::create([
+            'producer_profile_id' => $producerProfile->id, 'product_name' => 'Farine panifiable',
+            'quantity' => 50, 'unit' => 'tonne', 'min_order_quantity' => 5,
+            'quality_grade' => 'Grade A', 'price_indicative' => 350000,
+            'location' => 'Daloa', 'status' => 'publiee', 'is_available' => true,
+        ]);
+
+        Livewire::actingAs($user)->test(Dashboard::class)
+            ->assertSee('Farine panifiable')
+            ->assertSee('Grade A')
+            ->assertSee('MOQ 5', escape: false)
+            ->assertSee('350 000 FCFA', escape: false)
+            ->assertSeeHtml(route('products.show', $offer))
+            ->assertSee('Voir le produit');
     }
 
     /** Le cœur du correctif : un compte cumulant les deux espaces voit TOUT sur une seule page. */

@@ -124,6 +124,24 @@
         </div>
       </div>
 
+      @if ($producerReceivedRequests->isNotEmpty())
+        <p class="mkt-eyebrow" style="margin:1.4rem 0 .6rem">Demandes des acheteurs</p>
+        <div class="mkt-table-wrap">
+          <table class="mkt-table">
+            <tbody>
+              @foreach ($producerReceivedRequests as $req)
+                <tr wire:key="dash-received-req-{{ $req->id }}">
+                  <td><span class="mkt-badge">{{ $req->status->label() }}</span></td>
+                  <td>{{ $req->productLabel() }} <span class="mkt-muted">· {{ $req->buyerProfile->company_name ?: 'Acheteur' }}</span></td>
+                  <td style="text-align:right"><a href="{{ route('learner.requests.show', $req) }}" wire:navigate class="mkt-btn secondary sm">Voir →</a></td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+        <a href="{{ route('learner.producer.requests') }}" wire:navigate class="mkt-btn ghost sm" style="margin-top:.8rem">Voir toutes les demandes reçues →</a>
+      @endif
+
       @if ($producerCropOrdersActive->isNotEmpty())
         <p class="mkt-eyebrow" style="margin:1.4rem 0 .6rem">Commandes en cours</p>
         <div class="mkt-table-wrap">
@@ -228,27 +246,55 @@
       @endif
 
       @if ($buyerRecentOffers->isNotEmpty())
+        @php $fcfa = fn ($n) => number_format((int) $n, 0, ',', ' ').' FCFA'; @endphp
         <p class="mkt-eyebrow" style="margin:1.4rem 0 .6rem">Offres récentes des producteurs</p>
+        {{-- Mêmes informations que la carte du catalogue public (/produits) — demande
+             explicite : photo, grade qualité, note, zone, palier de prix, stock/MOQ. --}}
         <div class="mkt-grid">
           @foreach ($buyerRecentOffers as $offer)
+            @php
+              $tier1 = $offer->priceTiers->first();
+              $displayPrice = $tier1?->price ?? $offer->price_indicative;
+              $rating = $offer->producerProfile->averageRating();
+            @endphp
             <article class="mkt-product-card" wire:key="dash-offer-{{ $offer->id }}">
+              <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-product-photo">
+                <img loading="lazy" src="{{ $offer->photos->first() ? asset('storage/'.$offer->photos->first()->path) : asset('img/champ-manioc.jpg') }}" alt="{{ $offer->product_name }}">
+                @if ($offer->quality_grade)
+                  <span class="mkt-badge success">{{ $offer->quality_grade }}</span>
+                @endif
+              </a>
               <div class="mkt-product-body">
-                <h3 class="mkt-product-title">
+                <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-product-title">
                   {{ $offer->product_name }}
                   @if ($offer->variety)<span class="mkt-muted" style="font-weight:400"> · {{ $offer->variety }}</span>@endif
-                </h3>
-                <p class="mkt-muted" style="font-size:.8rem">
-                  {{ $offer->producerProfile->business_name }}
+                </a>
+                <div class="mkt-product-meta">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                  {{ $offer->producerProfile->zone }}
                   @if ($offer->producerProfile->isVerified())<span title="Producteur vérifié">✅</span>@endif
-                  · {{ $offer->location }}
-                </p>
-                <div class="mkt-kv" style="margin-top:.4rem">
-                  <dt>Disponible</dt><dd>{{ number_format((float) $offer->quantity, 0, ',', ' ') }} {{ $offer->unit->label() }}</dd>
-                  <dt>Prix</dt><dd>{{ $offer->price_indicative ? number_format($offer->price_indicative, 0, ',', ' ').' FCFA' : 'À négocier' }}</dd>
+                  @if ($rating)
+                    <span class="mkt-rating" style="margin-left:auto">
+                      <svg viewBox="0 0 20 20"><path d="M10 1l2.7 6 6.6.6-5 4.4 1.5 6.5L10 15l-5.8 3.5 1.5-6.5-5-4.4 6.6-.6z"/></svg>
+                      {{ number_format($rating, 1) }}
+                    </span>
+                  @endif
+                </div>
+                <p class="mkt-muted" style="font-size:.8rem">{{ $offer->producerProfile->business_name }}</p>
+                <div class="mkt-product-price">
+                  <b>{{ $displayPrice ? $fcfa($displayPrice) : 'Prix à convenir' }}</b>
+                  <span class="unit">/ {{ $offer->unit->label() }}</span>
+                  <div class="mkt-product-stock">
+                    Disponible {{ number_format((float) $offer->quantity, 0, ',', ' ') }} {{ $offer->unit->label() }}
+                    @if ($offer->min_order_quantity)
+                      · MOQ {{ number_format((float) $offer->min_order_quantity, 0, ',', ' ') }} {{ $offer->unit->label() }}
+                    @endif
+                  </div>
                 </div>
               </div>
               <div class="mkt-product-actions">
-                <a href="{{ route('learner.buyer.offers.contact', $offer) }}" wire:navigate class="mkt-btn secondary sm">Négocier</a>
+                <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-btn secondary sm">Voir le produit</a>
+                <a href="{{ route('learner.buyer.offers.contact', $offer) }}" wire:navigate class="mkt-btn secondary sm">Demander un devis</a>
                 <a href="{{ route('learner.buyer.crop-orders.create', $offer) }}" wire:navigate class="mkt-btn sm">Commander</a>
               </div>
             </article>
