@@ -40,6 +40,14 @@ class Nav extends Component
             'admin.crop-orders' => CropOrder::where('status', 'litige')->count(),
         ];
 
+        // Ordre des groupes réorganisé par fréquence d'usage réelle (demande explicite,
+        // plan validé avant application — même méthode que pour l'apprenant) : "Pilotage"
+        // reste premier (files d'action quotidiennes, "Vue d'ensemble" déjà épinglée en
+        // tête). "Mise en relation" — "le cœur de la V1" (§14) : supervision continue des
+        // producteurs/acheteurs/offres/demandes/collaborations — passe AVANT "Contenu",
+        // qui reste surtout du paramétrage ponctuel une fois le site en place. "Gestion"
+        // (membres, etc.) garde une fréquence intermédiaire entre les deux. "Campagnes"
+        // (le plus occasionnel/saisonnier) reste en dernier avant "Mon compte".
         $nav = [
             'Pilotage' => [
                 ['admin.dashboard', "Vue d'ensemble", 'grid'],
@@ -47,18 +55,6 @@ class Nav extends Component
                 ['admin.orders', 'Commandes', 'cart'],
                 ['admin.messages', 'Messages reçus', 'chat'],
                 ['admin.conversations', 'Conversations signalées', 'flag'],
-            ],
-            'Contenu' => [
-                ['admin.content', 'Contenu du site', 'layout'],
-                ['admin.formations', 'Formations', 'book'],
-                ['admin.marketplace', 'Marketplace', 'spark'],
-                ['admin.shop', 'Boutique officielle', 'box'],
-                ['admin.events', 'Événements', 'calendar'],
-                ['admin.community', 'Communauté', 'chat'],
-            ],
-            'Campagnes' => [
-                ['admin.registration-forms', "Formulaires d'inscription", 'link'],
-                ['admin.registration-leads', 'Prospects', 'users'],
             ],
             'Mise en relation' => [
                 // Plus de "Chiffres de la mise en relation" ici : ces agrégats vivent
@@ -79,6 +75,23 @@ class Nav extends Component
                 ['admin.newsletter', 'Infolettre', 'spark'],
                 ['admin.activity', "Journal d'activité", 'grid'],
                 ['admin.settings', 'Paramètres', 'gear'],
+            ],
+            'Contenu' => [
+                ['admin.content', 'Contenu du site', 'layout'],
+                ['admin.formations', 'Formations', 'book'],
+                ['admin.marketplace', 'Marketplace', 'spark'],
+                ['admin.shop', 'Boutique officielle', 'box'],
+                ['admin.events', 'Événements', 'calendar'],
+                ['admin.community', 'Communauté', 'chat'],
+            ],
+            'Campagnes' => [
+                ['admin.registration-forms', "Formulaires d'inscription", 'link'],
+                ['admin.registration-leads', 'Prospects', 'users'],
+            ],
+            // Toujours le tout dernier groupe (même patron que côté apprenant) : "Mon
+            // compte" n'est pas une activité opérationnelle, il ne doit jamais se retrouver
+            // au milieu des autres groupes selon leur fréquence d'usage.
+            'Compte' => [
                 ['account.edit', 'Mon compte', 'users'],
             ],
         ];
