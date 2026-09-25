@@ -219,7 +219,9 @@ p{margin:0;}
 }
 
 /* ---------- hero (image plein cadre, texte superposé) ---------- */
-.hero{position:relative;min-height:min(720px,90vh);display:flex;align-items:flex-end;overflow:hidden;background:var(--soil);}
+/* Hauteur réduite (signalé en usage réel : "la première page est longue") — 720px/90vh
+   forçait le bandeau à occuper la quasi-totalité de l'écran avant tout autre contenu visible. */
+.hero{position:relative;min-height:min(600px,78vh);display:flex;align-items:flex-end;overflow:hidden;background:var(--soil);}
 .hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;}
 /* Voile en deux dégradés superposés : plus sombre en bas (texte ancré en bas) et à
    gauche (là où vit le texte), plus clair à droite pour laisser voir la photo. */
@@ -229,7 +231,7 @@ p{margin:0;}
     linear-gradient(180deg,rgba(10,38,12,.3) 0%,rgba(10,38,12,.58) 55%,rgba(10,38,12,.92) 100%),
     linear-gradient(100deg,rgba(10,38,12,.78) 0%,rgba(10,38,12,.4) 42%,rgba(10,38,12,.05) 72%);
 }
-.hero-content{position:relative;z-index:2;padding-block:9rem clamp(3.5rem,7vw,5.5rem);}
+.hero-content{position:relative;z-index:2;padding-block:7.5rem clamp(3.5rem,7vw,5.5rem);}
 .hero-content>*{max-width:640px;}
 .hero h1{
   color:var(--paper);
@@ -246,9 +248,10 @@ p{margin:0;}
 .hero-trust{display:flex;align-items:center;gap:.9rem;font-size:.8rem;color:rgba(248,250,248,.72);flex-wrap:wrap;}
 .hero-trust .dot{width:5px;height:5px;border-radius:50%;background:var(--gold);flex:none;}
 .hero-trust b{color:var(--cream);font-weight:700;}
+/* .hero-content padding-top:7.5rem retiré de la règle mobile ci-dessous : identique à la
+   base depuis la réduction ci-dessus, devenu redondant. */
 @media (max-width:640px){
   .hero{min-height:min(560px,84vh);}
-  .hero-content{padding-top:7.5rem;}
 }
 
 /* ---------- hero de page dédiée (Formations / Marketplace / Communauté) ---------- */
