@@ -9,6 +9,8 @@ use App\Models\BuyerNeed;
 use App\Models\BuyerProfile;
 use App\Models\CropOffer;
 use App\Models\CropOrder;
+use App\Models\Enrollment;
+use App\Models\Formation;
 use App\Models\ProducerProfile;
 use App\Models\User;
 use App\Notifications\ConversationMessageSentNotification;
@@ -84,6 +86,29 @@ class DashboardTest extends TestCase
         $this->assertSame(1, $user->producerProfile->cropOffers()->where('status', 'publiee')->count());
         $this->assertSame(2, $user->producerProfile->cropOffers()->count());
         $this->assertSame(1, $user->producerProfile->connectionRequests()->count());
+    }
+
+    /**
+     * Demande explicite : le suivi de formation ("Ma formation") ne doit plus apparaître
+     * sur le tableau de bord d'un compte producteur — même s'il a une formation en cours
+     * (cas réel signalé : le compte de test avait 1 inscription validée). Un compte
+     * acheteur pur ou apprenant pur continue de le voir (régression à ne pas introduire).
+     */
+    public function test_a_producer_does_not_see_their_formation_progress_but_a_buyer_still_does(): void
+    {
+        $formation = Formation::create(['title' => 'Techniques de récolte', 'category' => 'Agronomie', 'price' => 0, 'status' => 'publiee']);
+
+        $producer = $this->makeProducer();
+        Enrollment::create(['user_id' => $producer->id, 'formation_id' => $formation->id, 'status' => 'validee']);
+
+        Livewire::actingAs($producer)->test(Dashboard::class)
+            ->assertDontSee('Techniques de récolte');
+
+        $buyer = $this->makeBuyer();
+        Enrollment::create(['user_id' => $buyer->id, 'formation_id' => $formation->id, 'status' => 'validee']);
+
+        Livewire::actingAs($buyer)->test(Dashboard::class)
+            ->assertSee('Techniques de récolte');
     }
 
     /**

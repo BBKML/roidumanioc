@@ -40,7 +40,7 @@
     </div>
   @endif
 
-  @if ($enrolled->isNotEmpty())
+  @if ($enrolled->isNotEmpty() && ! $isProducer)
     <div class="grid g-2">
       @foreach ($enrolled as $enrollment)
         @php
