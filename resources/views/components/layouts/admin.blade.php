@@ -63,7 +63,7 @@
     </a>
 
     <div class="side-user">
-      <span class="avatar">{{ $user?->initials() }}</span>
+      <x-adm.avatar :user="$user" />
       <span class="su-txt">
         <b>{{ $user?->name }}</b>
         <span class="su-role">Administrateur</span>
@@ -92,7 +92,7 @@
         <h1>{{ $pageTitle }}</h1>
       </div>
       <div class="sp"></div>
-      <span class="chip"><span class="avatar">{{ $user?->initials() }}</span><span class="muted">{{ $user?->name }}</span></span>
+      <span class="chip"><x-adm.avatar :user="$user" /><span class="muted">{{ $user?->name }}</span></span>
     </header>
 
     <div class="view">

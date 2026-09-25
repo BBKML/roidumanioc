@@ -135,7 +135,7 @@
     </a>
 
     <div class="side-user">
-      <span class="avatar">{{ $user?->initials() }}</span>
+      <x-adm.avatar :user="$user" />
       <span class="su-txt">
         <b>{{ $user?->name }}</b>
         <span class="su-role">{{ $isAdmin ? 'Administrateur' : 'Apprenant' }}</span>
@@ -178,7 +178,7 @@
       </div>
       <div class="sp"></div>
       <livewire:learner.notification-bell />
-      <span class="chip"><span class="avatar">{{ $user?->initials() }}</span><span class="muted">{{ $user?->name }}</span></span>
+      <span class="chip"><x-adm.avatar :user="$user" /><span class="muted">{{ $user?->name }}</span></span>
     </header>
 
     {{-- learner.dashboard seul dépasse le plafond `.view` habituel (1180px, pensé pour des
