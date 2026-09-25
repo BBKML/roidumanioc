@@ -336,7 +336,15 @@
               @if ($activity->event === 'created')
                 Commande créée
               @elseif ($newStatus)
-                Statut : {{ \App\Enums\CropOrderStatus::from($newStatus)->label() }}
+                {{-- tryFrom, pas from() : une commande passée par un statut du parcours
+                     admin-médié désormais retiré (ex. en_attente_validation_admin, cf. la
+                     simplification du parcours) garde cette valeur telle quelle dans son
+                     historique figé (spatie/activitylog), jamais réécrite par la migration
+                     de données qui n'a remappé que le statut COURANT des commandes — un
+                     ::from() strict ici faisait planter la page (ValueError) sur toute
+                     commande ayant un jour transité par l'un de ces statuts. --}}
+                @php $historicalStatus = \App\Enums\CropOrderStatus::tryFrom($newStatus); @endphp
+                Statut : {{ $historicalStatus?->label() ?? \Illuminate\Support\Str::of($newStatus)->replace('_', ' ')->ucfirst() }}
               @else
                 Mise à jour
               @endif

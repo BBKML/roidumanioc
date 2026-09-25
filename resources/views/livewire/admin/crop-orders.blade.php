@@ -62,7 +62,11 @@
             @switch($filter)
               @case('litige') Aucun litige en cours — tout se passe bien entre les parties. @break
               @case('tous') Aucune commande pour le moment. @break
-              @default Aucune commande au statut « {{ \App\Enums\CropOrderStatus::from($filter)->label() }} » pour le moment.
+              {{-- tryFrom, pas from() : un lien admin bookmarké sur un ancien statut retiré
+                   par la simplification du parcours (ex. ?filter=en_attente_validation_admin)
+                   ne doit jamais faire planter la page, même s'il ne matchera plus jamais
+                   aucune ligne. --}}
+              @default Aucune commande au statut « {{ \App\Enums\CropOrderStatus::tryFrom($filter)?->label() ?? $filter }} » pour le moment.
             @endswitch
           </p></div></td></tr>
         @endforelse

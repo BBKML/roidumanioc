@@ -11,6 +11,7 @@ use App\Models\ProducerProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 class CropOrderShowTest extends TestCase
@@ -194,5 +195,32 @@ class CropOrderShowTest extends TestCase
 
         Livewire::actingAs($this->producerUser)->test(Show::class, ['cropOrder' => $order])
             ->assertViewHas('canRefuse', false);
+    }
+
+    /**
+     * Régression : une commande passée un jour par un statut du parcours admin-médié
+     * désormais retiré (validation admin des conditions, négociation des frais, aide
+     * livraison…) garde cette valeur telle quelle dans son historique figé
+     * (spatie/activitylog) — la migration de simplification n'a remappé que le statut
+     * COURANT des commandes, jamais ces entrées d'historique. Un ::from() strict sur cette
+     * valeur dans la vue faisait planter la page (ValueError, signalé en usage réel sur une
+     * vraie commande).
+     */
+    public function test_a_legacy_status_in_the_activity_history_does_not_crash_the_page(): void
+    {
+        $order = $this->makeOrder();
+
+        Activity::create([
+            'log_name' => 'crop_order',
+            'description' => 'updated',
+            'subject_type' => CropOrder::class,
+            'subject_id' => $order->id,
+            'event' => 'updated',
+            'properties' => ['attributes' => ['status' => 'en_attente_validation_admin']],
+        ]);
+
+        Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order])
+            ->assertOk()
+            ->assertSee('En attente validation admin');
     }
 }
