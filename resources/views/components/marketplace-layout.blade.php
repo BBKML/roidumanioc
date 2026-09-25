@@ -61,8 +61,12 @@
     </nav>
     <div class="mkt-header-actions">
       @auth
-        <a href="{{ route('dashboard') }}" wire:navigate class="mkt-header-avatar" title="{{ auth()->user()->name }}">
-          {{ \Illuminate\Support\Str::substr(auth()->user()->name, 0, 1) }}
+        <a href="{{ route('dashboard') }}" wire:navigate class="mkt-header-avatar" title="{{ auth()->user()->name }}" style="overflow:hidden">
+          @if (auth()->user()->avatarUrl())
+            <img src="{{ auth()->user()->avatarUrl() }}" alt="" style="width:100%;height:100%;object-fit:cover">
+          @else
+            {{ \Illuminate\Support\Str::substr(auth()->user()->name, 0, 1) }}
+          @endif
         </a>
       @else
         <a href="{{ route('login') }}" wire:navigate class="link">Connexion</a>
