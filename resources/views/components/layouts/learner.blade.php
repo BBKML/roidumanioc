@@ -12,31 +12,27 @@
     // n'importe quel apprenant (confusion signalée en usage réel) — masquées ci-dessous.
     $isAdmin = $user?->isAdmin() ?? false;
 
+    // Ordre du menu réorganisé par fréquence d'usage réelle (demande explicite, validée
+    // avant application) : "Tableau de bord" reste épinglé en tout premier (point d'entrée),
+    // puis "Mon royaume" (l'activité principale d'un compte producteur/acheteur actif — gérer
+    // ses offres/besoins et répondre aux demandes reçues, plus fréquent que modifier sa
+    // fiche de profil) passe AVANT "Le royaume" (parcourir/suivre, Mes commandes avant
+    // Marketplace : suivre ce qu'on a déjà est plus fréquent qu'explorer une fois qu'on
+    // vend déjà), et "Catalogue"/"Ma progression" (formation) ferment la marche juste avant
+    // "Compte" — plus la priorité qu'ils avaient quand ce menu ne servait qu'à l'apprenant.
     $nav = [
-        'Ma formation' => [
+        'Accueil' => [
             ['learner.dashboard', 'Tableau de bord', 'home'],
-            ['learner.catalog', 'Catalogue', 'book'],
-            ['learner.progress', 'Ma progression', 'award'],
-        ],
-        'Le royaume' => [
-            ['learner.marketplace', 'Marketplace', 'spark'],
-            ['learner.orders', 'Mes commandes', 'cart'],
-            ['learner.community', 'Communauté', 'chat'],
         ],
         'Mon royaume' => [
             ...($isProducer ? [
-                // Pas de "Tableau de bord" ici : Phase 15, ses informations ont été
-                // fusionnées dans le tableau de bord UNIQUE de "Mon espace" (§9/§11 réunis,
-                // cf. App\Livewire\Learner\Dashboard) — précisément pour qu'un compte
-                // cumulant producteur+acheteur n'ait plus jamais deux liens "Tableau de
-                // bord" distincts dans ce même menu (confusion signalée en usage réel).
-                ['learner.producer', 'Profil producteur', 'leaf', true],
-                ['learner.producer.offers', 'Mes offres', 'box', true],
                 // Note terminologie (audit UX, Phase 2) : "Demandes reçues" aurait été
                 // trompeur — cette boîte mélange déjà les deux sens (une demande reçue sur
                 // une offre ET une demande envoyée à un besoin, cf. docblock de
                 // App\Livewire\Producer\Requests). Qualifiée par rôle plutôt que par sens.
+                ['learner.producer.offers', 'Mes offres', 'box', true],
                 ['learner.producer.requests', 'Mes demandes (producteur)', 'chat', true],
+                ['learner.producer', 'Profil producteur', 'leaf', true],
                 // Les commandes structurées reçues (§3) vivent désormais dans « Mes
                 // commandes » (Le royaume, App\Livewire\Learner\Orders) — un seul onglet
                 // « commande » par compte, pas un lien séparé ici en plus.
@@ -44,13 +40,22 @@
                 ['learner.producer', 'Devenir producteur', 'leaf', false],
             ])),
             ...($isBuyer ? [
-                ['learner.buyer', 'Profil acheteur', 'basket', true],
                 ['learner.buyer.needs', 'Mes besoins', 'target', true],
                 ['learner.buyer.requests', 'Mes demandes (acheteur)', 'chat', true],
                 ['learner.buyer.favorites', 'Mes favoris', 'heart', true],
+                ['learner.buyer', 'Profil acheteur', 'basket', true],
             ] : ($isAdmin ? [] : [
                 ['learner.buyer', 'Devenir acheteur', 'basket', false],
             ])),
+        ],
+        'Le royaume' => [
+            ['learner.orders', 'Mes commandes', 'cart'],
+            ['learner.marketplace', 'Marketplace', 'spark'],
+            ['learner.community', 'Communauté', 'chat'],
+        ],
+        'Formations' => [
+            ['learner.catalog', 'Catalogue', 'book'],
+            ['learner.progress', 'Ma progression', 'award'],
         ],
         'Compte' => [
             ['account.edit', 'Mon compte', 'users'],
