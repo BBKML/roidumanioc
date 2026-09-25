@@ -133,9 +133,12 @@ p{margin:0;}
    sections de contenu, une barre de navigation n'a pas besoin de s'aligner à la largeur de
    lecture — elle a juste besoin de place. C'est le vrai correctif du débordement du bouton
    « Rejoindre le royaume » : avec --maxw, le header-inner restait bloqué à 1180px de large
-   sur TOUS les écrans ≥1180px (donc même en plein écran sur un grand moniteur), et le 6e
-   lien de nav (pastille « Producteurs & Acheteurs ») ne pouvait plus y tenir, quelle que soit
-   la taille de la fenêtre — relever le seuil mobile seul n'aurait rien changé à ce plafond. */
+   sur TOUS les écrans ≥1180px (donc même en plein écran sur un grand moniteur), et le lien
+   de nav mis en avant (pastille, ex-« Producteurs & Acheteurs », renommé « Marché ») ne
+   pouvait plus y tenir, quelle que soit la taille de la fenêtre — relever le seuil mobile
+   seul n'aurait rien changé à ce plafond. Un 7e lien (« Événements ») a rejoint le menu
+   depuis — à reconsidérer avec le seuil ci-dessous si jamais mesuré en vrai navigateur
+   (cf. F19, audit Stitch : jamais vérifié visuellement dans cet environnement). */
 .header-inner{
   max-width:1600px;margin:0 auto;padding:1rem var(--pad);
   display:flex;align-items:center;justify-content:space-between;gap:1.5rem;
@@ -198,10 +201,14 @@ p{margin:0;}
 .mobile-menu a.nav-login svg{width:26px;height:26px;flex:none;}
 @media (min-width:1221px){.mobile-menu{display:none;}}
 
-/* 1220px (pas 1120px) : le lien « Producteurs & Acheteurs » (pastille + icône) élargit la
-   nav d'environ 200px par rapport aux 5 liens texte d'origine — un peu de marge en plus
-   avant de basculer en menu mobile, maintenant que .header-inner peut vraiment s'étendre
-   au-delà de 1180px (voir son commentaire ci-dessus pour le vrai correctif du débordement). */
+/* 1220px (pas 1120px) : le lien mis en avant (pastille + icône, ex-« Producteurs &
+   Acheteurs », renommé « Marché ») élargissait la nav d'environ 200px par rapport aux 5
+   liens texte d'origine — un peu de marge en plus avant de basculer en menu mobile,
+   maintenant que .header-inner peut vraiment s'étendre au-delà de 1180px (voir son
+   commentaire ci-dessus pour le vrai correctif du débordement). Le libellé plus court
+   (« Marché ») et le 7e lien (« Événements ») ajouté depuis changent la largeur réelle du
+   menu — ce seuil n'a pas été remesuré (cf. F19, jamais vérifié visuellement dans cet
+   environnement). */
 @media (max-width:1220px){
   .nav{display:none;}
   .header-cta .btn.gold{display:none;}

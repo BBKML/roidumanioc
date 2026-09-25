@@ -75,6 +75,12 @@
             'label' => $menu[$i] ?? $anchorRoutes[$i]['url'],
             'active' => $anchorRoutes[$i]['active'],
         ], [3]),
+        // Événements (demande explicite) : la page publique existait déjà (PageController::
+        // evenements, /evenements) mais n'avait jusqu'ici aucune entrée de menu — même
+        // traitement "structurel" qu'Accueil/Contact (libellé dans lang/site.php, pas dans
+        // le tableau positionnel CMS `entete.menu`), placé après Communauté avec qui les
+        // événements sont déjà associés (§ tableau de bord apprenant, "Prochains événements").
+        ['url' => route('events.index'), 'label' => __('site.nav.events'), 'active' => request()->routeIs('events.index')],
         ['url' => route('contact'), 'label' => __('site.nav.contact'), 'active' => request()->routeIs('contact')],
     ];
 

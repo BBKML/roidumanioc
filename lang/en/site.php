@@ -13,7 +13,8 @@ return [
         'login' => 'Log in',
         'open_menu' => 'Open menu',
         'contact' => 'Contact',
-        'connect' => 'Producers & Buyers',
+        'connect' => 'Market',
+        'events' => 'Events',
     ],
     'press' => [
         'trusted_by' => 'Trusted by',

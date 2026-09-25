@@ -13,7 +13,14 @@ return [
         'login' => 'Connexion',
         'open_menu' => 'Ouvrir le menu',
         'contact' => 'Contact',
-        'connect' => 'Producteurs & Acheteurs',
+        // Renommé depuis "Producteurs & Acheteurs" (trop long dans le header, demande
+        // explicite de trouver un mot qui regroupe les deux) — volontairement PAS
+        // "Marketplace" : ce mot désigne déjà autre chose dans ce projet (/marketplace,
+        // l'ancien panneau d'annonces MarketplaceListing, cf. CLAUDE.md "trois choses
+        // distinctes portent un nom voisin") alors que ce lien pointe vers /produits.
+        // "Marché" reste intuitif sans créer cette confusion.
+        'connect' => 'Marché',
+        'events' => 'Événements',
     ],
     'press' => [
         'trusted_by' => 'Ils nous distinguent',
