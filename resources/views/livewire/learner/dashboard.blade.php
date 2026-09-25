@@ -68,12 +68,6 @@
         </div>
       @endforeach
     </div>
-  @else
-    <div class="mkt-card"><div class="empty">
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v16l7-2 7 2V4l-7 2-7-2z"/></svg>
-      <p>Vous ne suivez encore aucune formation.</p>
-      <a class="mkt-btn" href="{{ route('learner.catalog') }}" wire:navigate style="margin-top:.6rem">Voir le catalogue</a>
-    </div></div>
   @endif
 
   @if ($pending->isNotEmpty())
