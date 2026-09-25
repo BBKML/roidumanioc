@@ -319,6 +319,7 @@
                 </article>
               @endforeach
             </div>
+            <a href="{{ route('products.index') }}" wire:navigate class="mkt-btn ghost sm" style="margin-top:.8rem">Voir tout le catalogue →</a>
           @endif
         </div>
       @endif

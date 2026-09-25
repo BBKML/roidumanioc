@@ -326,7 +326,9 @@ class DashboardTest extends TestCase
             ->assertSee('Manioc frais')
             ->assertSee('Ferme Kouassi')
             ->assertDontSee('Brouillon jamais publié')
-            ->assertSeeHtml(route('learner.buyer.offers.contact', $offer));
+            ->assertSeeHtml(route('learner.buyer.offers.contact', $offer))
+            ->assertSeeHtml(route('products.index'))
+            ->assertSee('Voir tout le catalogue');
 
         $this->assertSame(1, $user->buyerProfile->buyerNeeds()->where('status', 'ouvert')->count());
         $this->assertSame(1, $user->buyerProfile->connectionRequests()->count());
