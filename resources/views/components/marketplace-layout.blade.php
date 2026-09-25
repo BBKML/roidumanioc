@@ -69,12 +69,35 @@
           @endif
         </a>
       @else
-        <a href="{{ route('login') }}" wire:navigate class="link">Connexion</a>
-        <a href="{{ route('register') }}" wire:navigate class="mkt-btn sm">Créer un compte</a>
+        <a href="{{ route('login') }}" wire:navigate class="link mkt-hide-mobile">Connexion</a>
+        <a href="{{ route('register') }}" wire:navigate class="mkt-btn sm mkt-hide-mobile">Créer un compte</a>
       @endauth
+      {{--
+          Le lien de nav (Produits/Producteurs.../Comment ça marche) disparaît en dessous
+          de 960px (voir marketplace.css) sans qu'aucun repli n'existait jusqu'ici — sur
+          mobile, il n'y avait alors aucun moyen d'atteindre ces pages depuis le header, et
+          les liens Connexion/Créer un compte débordaient hors du viewport (signalé en
+          audit visuel). Ce bouton + le panneau ci-dessous reprennent exactement le motif
+          #navToggle/#mobileMenu de public-layout.blade.php, adapté aux tokens .mkt-*.
+      --}}
+      <button type="button" class="mkt-nav-toggle" id="mktNavToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mktMobileMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </div>
   </div>
 </header>
+
+<nav class="mkt-mobile-menu" id="mktMobileMenu" aria-label="Menu mobile marketplace" aria-hidden="true">
+  @foreach ($navLinks as $link)
+    <a href="{{ $link['url'] }}" wire:navigate @if ($link['active']) class="on" @endif>{{ $link['label'] }}</a>
+  @endforeach
+  @auth
+    <a href="{{ route('dashboard') }}" wire:navigate>Mon espace</a>
+  @else
+    <a href="{{ route('login') }}" wire:navigate>Connexion</a>
+    <a href="{{ route('register') }}" wire:navigate class="mkt-btn">Créer un compte</a>
+  @endauth
+</nav>
 
 {{ $slot }}
 

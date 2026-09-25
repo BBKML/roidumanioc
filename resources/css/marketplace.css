@@ -58,7 +58,24 @@
 .mkt-header-actions a.link{font-size:.84rem;font-weight:600;color:var(--mkt-text-muted);padding:.5rem .6rem;white-space:nowrap;}
 .mkt-header-actions a.link:hover{color:var(--mkt-text);}
 .mkt-header-avatar{width:32px;height:32px;border-radius:50%;background:var(--mkt-p700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.76rem;flex:none;}
-@media (max-width:960px){.mkt-header-nav{display:none;}}
+
+/* Bouton hamburger (repli mobile du header, voir marketplace-layout.blade.php) + panneau
+   plein écran — mêmes classes/comportement que .nav-toggle/.mobile-menu de vitrine.css,
+   sous les noms .mkt-* pour rester dans ce monde CSS. */
+.mkt-nav-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:var(--mkt-r-lg);border:1.5px solid var(--mkt-border);background:#fff;color:var(--mkt-text);cursor:pointer;flex:none;}
+.mkt-nav-toggle svg{width:20px;height:20px;}
+.mkt-mobile-menu{position:fixed;inset:0;z-index:150;background:var(--mkt-p900);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:.3rem;padding:2rem clamp(1.1rem,4vw,2.5rem);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;font-family:"Plus Jakarta Sans",sans-serif;}
+.mkt-mobile-menu.open{opacity:1;visibility:visible;}
+.mkt-mobile-menu a{font-size:1.5rem;font-weight:600;color:#fff;padding:.65rem 0;border-bottom:1px solid rgba(255,255,255,.16);}
+.mkt-mobile-menu a.on{color:var(--mkt-p200);}
+.mkt-mobile-menu a.mkt-btn{margin-top:1.4rem;align-self:flex-start;border-bottom:none;}
+@media (min-width:961px){.mkt-mobile-menu{display:none;}}
+
+@media (max-width:960px){
+  .mkt-header-nav{display:none;}
+  .mkt-hide-mobile{display:none;}
+  .mkt-nav-toggle{display:inline-flex;}
+}
 
 .mkt-footer{background:var(--mkt-p50);border-top:1px solid var(--mkt-border);padding-block:2.5rem 1.5rem;font-family:"Plus Jakarta Sans",sans-serif;}
 .mkt-footer-wrap{max-width:1280px;margin:0 auto;padding-inline:clamp(1.1rem,4vw,2.5rem);}

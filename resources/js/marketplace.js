@@ -43,8 +43,39 @@ function bindFiltersDrawer() {
   });
 }
 
+/* -------------------------------------------------------------------------
+ |  Menu mobile du header (< 960px) — #mktNavToggle / #mktMobileMenu, posés sur
+ |  les 5 pages servies par marketplace-layout.blade.php. Même motif que
+ |  #navToggle/#mobileMenu de vitrine.js (Échap referme + rend le focus, scroll
+ |  du body bloqué pendant l'ouverture), sous les ids .mkt* de ce monde CSS.
+ * ---------------------------------------------------------------------- */
+function bindMobileNav() {
+  const toggle = document.getElementById('mktNavToggle');
+  const menu = document.getElementById('mktMobileMenu');
+  if (!toggle || !menu || toggle.dataset.bound) return;
+  toggle.dataset.bound = '1';
+
+  const setMenu = (open) => {
+    menu.classList.toggle('open', open);
+    menu.setAttribute('aria-hidden', open ? 'false' : 'true');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+    document.body.style.overflow = open ? 'hidden' : '';
+  };
+
+  toggle.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
+  menu.addEventListener('click', (e) => { if (e.target.tagName === 'A') setMenu(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu.classList.contains('open')) {
+      setMenu(false);
+      toggle.focus();
+    }
+  });
+}
+
 function boot() {
   bindFiltersDrawer();
+  bindMobileNav();
 }
 
 document.addEventListener('DOMContentLoaded', boot);
