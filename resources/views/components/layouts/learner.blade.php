@@ -176,7 +176,12 @@
       <span class="chip"><span class="avatar">{{ $user?->initials() }}</span><span class="muted">{{ $user?->name }}</span></span>
     </header>
 
-    <div class="view">
+    {{-- learner.dashboard seul dépasse le plafond `.view` habituel (1180px, pensé pour des
+         écrans de liste/formulaire) : sa grille à 2 colonnes (Phase refonte Stitch) veut
+         occuper toute la largeur disponible plutôt que rester plaquée à gauche sur un
+         écran large (espace vide à droite, signalé en usage réel). Modificateur scopé à
+         cette seule route — le reste de l'admin/apprenant garde son plafond habituel. --}}
+    <div class="view {{ $current === 'learner.dashboard' ? 'view-wide' : '' }}">
       {{ $slot }}
     </div>
   </div>

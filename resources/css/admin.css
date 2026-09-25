@@ -103,6 +103,11 @@ a.brand:hover b{color:var(--gold-soft);}
 .avatar{width:34px;height:34px;border-radius:50%;background:var(--leaf);color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Plus Jakarta Sans",sans-serif;font-weight:600;font-size:.8rem;flex:none;}
 
 .view{padding:clamp(1rem,3vw,2rem);display:flex;flex-direction:column;gap:1.4rem;max-width:1180px;width:100%;}
+/* learner.dashboard uniquement (voir components/layouts/learner.blade.php) — sa grille à
+   2 colonnes veut occuper toute la largeur disponible sur un écran large. 1600px (pas
+   `none`) : même plafond « généreux » déjà choisi pour le header vitrine sur grand écran
+   (resources/css/vitrine.css, .header-inner) plutôt qu'une largeur illimitée. */
+.view.view-wide{max-width:1600px;}
 .page-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;}
 .page-intro h2{font-size:1.5rem;}
 .page-intro p{color:var(--ink-soft);margin:.3rem 0 0;font-size:.86rem;}
