@@ -112,7 +112,7 @@ class HardeningTest extends TestCase
         $admin = User::factory()->admin()->create();
         $learner = User::factory()->create(['role' => 'apprenant']);
 
-        $this->actingAs($admin)->get('/dashboard')->assertRedirect(route('admin.dashboard'));
+        $this->actingAs($admin)->get('/dashboard')->assertRedirect(route('filament.admin.pages.dashboard'));
         $this->actingAs($learner)->get('/dashboard')->assertRedirect(route('learner.dashboard'));
     }
 

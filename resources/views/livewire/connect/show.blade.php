@@ -32,7 +32,7 @@
       <p style="margin:0;font-size:.84rem">
         <b>Vue administrateur — lecture seule.</b> Vous consultez cette demande en tant qu'administrateur, sans être ni le producteur ni l'acheteur concerné.
       </p>
-      <a class="mkt-btn sm secondary" href="{{ route('admin.connection-requests') }}" wire:navigate>← Retour aux demandes</a>
+      <a class="mkt-btn sm secondary" href="{{ \App\Filament\Resources\ConnectionRequests\ConnectionRequestResource::getUrl() }}">← Retour aux demandes</a>
     </div>
   @endif
 

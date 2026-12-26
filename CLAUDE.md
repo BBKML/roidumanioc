@@ -4,6 +4,10 @@ Application Laravel 13 (Blade + Livewire 4, MySQL). Reconstruit la maquette
 `../index.html` (vitrine) et `../tableau-de-bord.html` (admin + apprenant).
 Voir `README.md` pour l'installation et le mapping des tables.
 
+**Back-office = Filament 5 sur `/admin`** (thème Filament, voir la section « Back-office
+Filament ») ; l'ancien back-office Livewire reste sur `/admin-ancien` le temps de la
+validation client.
+
 **4 « mondes » CSS/JS séparés (entrées Vite)** — pas de Tailwind côté app :
 `vitrine.{css,js}` (site public), `admin.{css,js}` (back-office **et** espace apprenant),
 `auth.{css,js}` (connexion/inscription, layout `layouts/guest.blade.php` à 2 colonnes repris
@@ -268,7 +272,9 @@ classiques, ce n'est pas un changement d'architecture générale.
   - Écran admin `Admin\Payments` : verdict + signaux, capture via route gardée
     `payments.proof` (admin **ou** propriétaire), **case « j'ai vérifié la réception »
     obligatoire** avant de confirmer. 4 e-mails (`app/Mail/Payment*`).
-- **Back-office = Livewire** dans `app/Livewire/Admin/` (composants *classe*, pas SFC),
+- **Back-office officiel = Filament sur `/admin`** (voir « Back-office Filament » plus bas).
+  Ce qui suit décrit l'**ancien back-office Livewire, en sursis sur `/admin-ancien`** jusqu'à
+  validation du client : `app/Livewire/Admin/` (composants *classe*, pas SFC),
   layout `components.layouts.admin`, assets `resources/{css/admin.css,js/admin.js}`.
   Routes nommées `admin.*` sous middleware `['auth','admin']`. Feedback via
   `$this->dispatch('notify', message: …)` (toast JS). Modale réutilisable : `<x-adm.modal>`,
@@ -1699,6 +1705,142 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
 | F21 | 13 composants Breeze morts + `app.css`/`app.js` | Corrigé — supprimés, retirés de `vite.config.js` |
 | F23 | Refonte Stitch totalement absente de `CLAUDE.md` | Corrigé — cette section |
 
+## Back-office Filament (`/admin`) + formations façon systeme.io (Phase Filament)
+
+Demande du client : un back-office « professionnel » et, pour les formations, le
+fonctionnement de **systeme.io** (sa préférence). Branche `feature/filament`.
+
+### Le panneau
+
+- **Filament 5** (`App\Providers\Filament\AdminPanelProvider`), servi sur **`/admin`**,
+  écrans dans `app/Filament/` (Resources, Pages, Widgets — découverte automatique). C'est un
+  **5ᵉ monde visuel**, distinct des 4 mondes CSS du site : thème Filament (Tailwind interne au
+  paquet) + petite feuille maison `resources/css/filament-admin.css` (entrée Vite chargée par
+  un render hook `HEAD_END` — classes `.rdm-*` : lignes non lues/atténuées, fil de
+  conversation, constructeur de programme `.rdm-curr*`). Assets Filament publiés dans
+  `public/{css,js,fonts}/filament` (ignorés par git, `php artisan filament:assets` — lancé
+  aussi par `post-autoload-dump`).
+- **Accès** : `User::canAccessPanel()` = admin **et** actif. Pas d'écran de connexion propre :
+  l'invité passe par `route('login')` (e-mail/téléphone/Google) puis revient. `EnsureUserIsActive`
+  est un middleware d'auth **persistant** du panneau (rejoué à chaque requête Livewire).
+  `SecurityHeaders` ajouté explicitement (les routes du panneau ne sont pas dans le groupe `web`).
+  Police Google Fonts (autorisée par la CSP), pas Bunny. **Avatar = initiales générées
+  localement** (`App\Filament\Support\InitialsAvatarProvider`) — jamais ui-avatars.com, qui
+  recevrait le nom de chaque membre.
+- `/dashboard` (`DashboardController`) envoie l'admin sur `filament.admin.pages.dashboard`.
+  Tableau de bord unique (`App\Filament\Pages\Dashboard`, « Vue d'ensemble ») : widgets
+  `PilotageStats`, `EnrollmentsChart`, `PendingPayments` (`poll 60s`), `ConnectStats`.
+- **Groupes de navigation** : Pilotage (Paiements, Commandes, Messages), Formations
+  (Formations, Questions des apprenants, Certificats), Mise en relation (Producteurs,
+  Acheteurs, Offres, Besoins, Demandes, Collaborations, Commandes producteur, Avis,
+  Conversations), Boutique & marketplace (Boutique, Annonces marketplace), Contenu du site
+  (Textes & images, Témoignages, Distinctions, Partenaires, Événements, Communauté),
+  Campagnes (Formulaires d'inscription, Prospects), Gestion (Membres, Infolettre, Journal
+  d'activité, Paramètres de paiement). Les badges (paiements à vérifier, annonces en attente,
+  questions signalées, prospects nouveaux…) sont des `getNavigationBadge()` de chaque resource.
+- **Règles métier inchangées et jamais dupliquées** : les écrans Filament appellent les mêmes
+  points d'entrée que l'ancien back-office — `App\Actions\Admin\{DecidePayment, HandleOrder,
+  ManageMember}` (extraits des anciens composants `Payments`/`Orders`/`Members`, qui les
+  utilisent aussi), `Payment::confirm()`/`reject()`, `ProducerProfile::verify()`,
+  `Collaboration`/`CropOrder::markDisputed()`/`resolveDispute()` (actions partagées
+  `App\Filament\Support\DisputeActions`), `Review::hide()`… La case « j'ai vérifié la
+  réception » reste obligatoire avant de confirmer un paiement. `Gate::before` inchangé : les
+  abilities « une partie agit » restent exclues (l'admin consulte, n'agit jamais à la place
+  d'une partie) — c'est pourquoi `ReviewResource::canCreate()` est `false`.
+- **Fichiers du disque `public`** : `App\Filament\Support\ManagesPublicFiles` (trait des pages
+  d'édition) recopie sur le disque une photo d'exemple livrée avec le site (`img/...`, sinon le
+  champ d'upload la viderait au premier enregistrement) et supprime le fichier remplacé ou
+  retiré ; `ManagesPublicFiles::deletePublicFiles()` à la suppression. Utilisé par Formations,
+  Boutique, Événements, Formulaires de campagne (et Partenaires à la suppression).
+- **CMS « Textes & images du site »** (`SiteContentResource`, `/admin/contenu/{key}`) : une
+  page d'édition par section, **formulaire construit depuis `app/Livewire/Admin/
+  content-sections.php`** (toujours la source de vérité, aussi lue par `SiteContent` — ne pas
+  supprimer ce fichier avec l'ancien back-office, le déplacer). Paires FR/EN (EN facultatif =
+  repli FR), listes « une entrée par ligne », images + texte alternatif, répéteurs fixes
+  (chiffres, piliers). `EditSiteContent` : convertit `src` (`storage/...` ↔ chemin du disque,
+  copie des `img/...`), **nettoie le HTML** (`Str::sanitizeHtml`, affiché brut sur le site —
+  d'où la vue `/evenements` qui gère `<br />`/entités pour son `<title>`), **fusionne** sur la
+  donnée stockée (seuls les champs du schéma sont réécrits) et enregistre par l'instance
+  (`update()` → cache public invalidé). 4ᵉ élément facultatif d'un champ du schéma =
+  options Filament (`editor => 'rich'`, `max`) : les 3 textes légaux ont un éditeur riche et
+  acceptent 100 000 caractères (l'ancien écran les plafonnait à 600).
+- **Campagnes** : `RegistrationFormResource` — les blocs « à points » sont des répéteurs,
+  convertis par `App\Support\RegistrationFormItems` (seule implémentation, aussi utilisée par
+  l'ancien éditeur) ; aperçu de la vraie page publique dans une modale (`iframe srcdoc`,
+  mobile/ordinateur) ; suppression refusée si des prospects existent.
+  `RegistrationLeadResource` : suivi nouveau → contacté → inscrit/abandonné, note, WhatsApp,
+  **import CSV** (`ImportRegistrationLeads`) et export.
+- **Téléchargements CSV** (infolettre, prospects, modèle d'import) : routes Laravel classiques
+  sous **`/admin/exports/*`** (mêmes noms `admin.*.export`), hors du groupe `/admin-ancien`.
+- **Limite d'upload** : `config/livewire.php` (nouveau, surcharge partielle) relève le plafond
+  des fichiers temporaires Livewire (12 Mo par défaut, qui bloquait toute vidéo de leçon) au
+  plus gros média autorisé (`MEDIA_VIDEO_MAX_MB`) et la durée d'envoi à 30 min. Chaque champ
+  garde sa limite propre. Côté serveur, `upload_max_filesize`/`post_max_size` doivent suivre.
+
+### Ancien back-office en sursis : `/admin-ancien`
+
+Toujours joignable (mêmes noms de routes `admin.*`, mêmes tests `tests/Feature/Admin/`) le
+temps que le client valide, avec un bandeau « Ancien back-office → ouvrir le nouveau ».
+**Aucun lien hors de cet ancien back-office ne doit y pointer** (redirection post-connexion,
+e-mails admin — qui ouvrent désormais la fiche Filament exacte : membre, commande, paiement,
+prospect —, bandeaux « Vue administrateur » de `Connect\Show`/`Collaboration\Show`/
+`CropOrder\Show`, lien « Retour à l'administration » du layout apprenant). À la validation :
+supprimer le groupe de routes, `app/Livewire/Admin/*` (sauf `content-sections.php`, à
+déplacer), `resources/views/livewire/admin/*`, `components/layouts/admin.blade.php`, les
+composants `<x-adm.*>` qui ne servent plus à l'espace apprenant, et les tests
+`tests/Feature/Admin/*` qui ciblent ces composants (leurs scénarios sont rejoués dans
+`tests/Feature/Filament/`).
+
+### Formations façon systeme.io
+
+- **Modules > leçons** (`formation_modules`, `lessons.formation_module_id`, `position`
+  relative au module ; une migration a créé un module « Contenu de la formation » pour chaque
+  formation existante). Module ou leçon désactivable (`is_active`) sans être supprimé.
+- **Accès** : ouverture **programmée** (`lessons.drip_days` = N jours après l'inscription) et
+  parcours **séquentiel** (`formations.sequential_access` : leçon suivante ouverte quand la
+  précédente est terminée). **Une seule source de vérité : `App\Support\Curriculum`**
+  (`lock()`, `canAccess()`, `progress()`, `resumeLesson()`, `next()`/`previous()`, etc. —
+  l'aperçu admin n'a aucun verrou). `LessonMediaController::ensureUnlocked()` renvoie 403 sur
+  la vidéo/la pièce jointe d'une leçon verrouillée ou masquée — un verrou n'est jamais
+  seulement visuel. `progressFor()` ne compte que les leçons visibles.
+- **Quiz** (`lessons.quiz_questions` JSON, `quiz_pass_percent`, `quiz_attempts`) : une leçon
+  quiz ne se coche pas à la main, elle est validée quand le quiz est réussi
+  (`Lesson::gradeQuiz()`, rate limit 10/min).
+- **Commentaires** sous les leçons (`lesson_comments`, activables par leçon, rate limit 5/min) ;
+  l'admin répond depuis « Questions des apprenants » (`LessonCommentResource`, notification
+  cloche `LessonCommentRepliedNotification`) ou masque.
+- **Certificat** (`certificates`, option `formations.certificate_enabled`) : émis
+  automatiquement à 100 % (`Certificate::issueIfEligible()`), page imprimable publique
+  `/certificats/{code}` (code `RDM-XXXX-XXXX`, `noindex`, `throttle`) qui sert aussi de
+  vérification d'authenticité.
+- **Page de vente** (`formations/show.blade.php`) : sous-titre, « ce que vous allez apprendre »,
+  programme dépliable, formateur, FAQ, CTA final (`formations.subtitle`, `learning_outcomes`,
+  `faq`, `instructor_*`, `show_module_titles`). Textes structurels traduits
+  (`site.formation.*`), contenu en français comme le reste du catalogue.
+- **Côté admin** : `FormationResource` (fiche : Informations / Page de vente / Parcours &
+  certificat) + **`ManageCurriculum`** (`/admin/formations/{slug}/programme`) : constructeur de
+  programme, glisser-déposer des modules et des leçons (`reorderModules`/`reorderLessons`, avec
+  contrôle d'appartenance), ajout/édition de leçon en modale (`Schemas\LessonForm` : vidéo
+  lien/Bunny/fichier, texte riche, pièces jointes, quiz, ouverture programmée, commentaires),
+  duplication (fichiers copiés), activation. `EnrollmentsRelationManager` : donner/retirer/
+  rétablir un accès à la main, journalisé (`activity('enrollment')`).
+- **Côté apprenant** : `Learner\CourseViewer` (barre latérale modules/leçons avec coches et
+  cadenas, `?lecon=` pour un lien direct, quiz, commentaires, bandeau de fin + certificat) ;
+  `Learner\Catalog` en deux onglets « Mes formations » / « Explorer ».
+- **`php artisan formations:notify-unlocked-lessons`** (planifiée 07:00) : prévient l'apprenant
+  dans la cloche quand des leçons programmées s'ouvrent pour lui — regroupé par formation et
+  par jour, rattrapage sur 3 jours, jamais deux fois la même ouverture, comptes suspendus et
+  inscriptions non validées ignorés.
+- `App\Support\RichText::toHtml()` : texte de leçon ancien (texte brut → `nl2br(e())`) ou
+  nouveau (HTML de l'éditeur riche → `Str::sanitizeHtml`).
+
+Tests : `tests/Feature/Filament/` (`FormationResourceTest`, `ConnectResourcesTest`,
+`OperationsResourcesTest`, `ContentResourcesTest`, `SiteContentResourcesTest`,
+`DashboardTest`), `tests/Feature/Learner/CoursePlayerTest.php`,
+`tests/Feature/Learner/DripNotificationsTest.php`. Les relation managers se chargent en
+différé : les tester directement (`Livewire::test(RM::class, ['ownerRecord' => …,
+'pageClass' => …])`), pas via le HTML de la page.
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.
@@ -1709,7 +1851,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 560 verts. Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 826 verts (fin de la Phase Filament). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

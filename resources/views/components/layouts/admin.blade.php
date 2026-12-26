@@ -95,6 +95,11 @@
     </header>
 
     <div class="view">
+      {{-- Ancien back-office en sursis (validation client) : toujours rappeler où est le nouveau. --}}
+      <div class="alert-legacy" role="note" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;justify-content:space-between;background:color-mix(in srgb, var(--gold) 12%, #fff);border:1px solid color-mix(in srgb, var(--gold) 45%, #fff);color:var(--soil);border-radius:12px;padding:.7rem 1rem;margin-bottom:1.2rem;font-size:.86rem">
+        <span><b>Ancien back-office</b> — conservé le temps de la validation, il sera bientôt retiré. Toutes les fonctions sont désormais dans le nouveau back-office.</span>
+        <a href="{{ route('filament.admin.pages.dashboard') }}" class="btn sm">Ouvrir le nouveau back-office →</a>
+      </div>
       {{ $slot }}
     </div>
   </div>

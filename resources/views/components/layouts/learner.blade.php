@@ -157,7 +157,7 @@
 
     <div class="sidebar-foot">
       @if ($isAdmin)
-        <a href="{{ route('admin.dashboard') }}" class="foot-site" style="margin-bottom:.4rem" wire:navigate>← Retour à l'administration</a>
+        <a href="{{ route('filament.admin.pages.dashboard') }}" class="foot-site" style="margin-bottom:.4rem">← Retour à l'administration</a>
       @endif
       <a href="{{ route('home') }}" class="foot-site">← Voir le site public</a>
       <form method="POST" action="{{ route('logout') }}" style="margin-top:.7rem">

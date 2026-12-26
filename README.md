@@ -5,9 +5,18 @@ Voir la **feuille de route** (9 phases) pour le plan complet.
 
 - **Laravel** 13 · **PHP** 8.3 · **MySQL** 8
 - **Front** : Blade + Livewire 4 (Vite, CSS maison)
+- **Back-office** : Filament 5 sur `/admin` (l'ancien back-office Livewire reste sur `/admin-ancien`
+  le temps de la validation client)
 - **Auth** : Laravel Breeze (Blade) + 2 rôles : `admin`, `apprenant`
 
-État : **Phase 7 terminée** — durcissement (en-têtes + CSP, politique de mot de passe, journal
+État : **back-office Filament + formations façon systeme.io** (branche `feature/filament`) —
+tout le back-office est porté sur Filament (paiements, commandes, membres, messages, mise en
+relation, boutique, marketplace, contenu du site bilingue, campagnes, journal…), et les formations
+fonctionnent comme sur systeme.io : modules > leçons en glisser-déposer, ouverture programmée
+(drip) ou séquentielle, quiz, commentaires sous les leçons, certificat vérifiable, page de vente
+complète (objectifs, programme, formateur, FAQ). Voir `CLAUDE.md` § « Back-office Filament ».
+
+Avant cela — **Phase 7** — durcissement (en-têtes + CSP, politique de mot de passe, journal
 d'audit admin, `route:cache`, N+1), **sauvegardes** autonomes planifiées (`backup:run`), et
 **média de leçon** : chaque leçon accepte un **lien** (YouTube/Vimeo), un **fichier vidéo
 téléversé** (privé, servi par une route gardée, filigrane sur les cours payants), une source
@@ -140,11 +149,14 @@ compte existant se fait uniquement sur une adresse Google **vérifiée**.
 | `/mon-compte`  | `auth`, `active`        | Mon compte (apprenant & admin) — `Livewire\Account\Settings` |
 | `/mon-espace/…` (catalogue, formations/{f}, formations/{f}/paiement, boutique/{p}/paiement, progression, marketplace, commandes, communaute) | `auth`, `active` | espace apprenant Livewire (`app/Livewire/Learner/`) |
 | `/paiements/{payment}/preuve` | `auth` | capture de paiement — admin ou propriétaire uniquement |
-| `/admin/…` (paiements, commandes, membres, contenu, formations, formations/{f}/lecons, marketplace, boutique, evenements, communaute, parametres) | `auth`, `admin` | back-office Livewire (`app/Livewire/Admin/`) |
+| `/admin/…` | panneau Filament (admin **actif** uniquement) | back-office officiel (`app/Filament/`) |
+| `/admin/exports/…` (infolettre, prospects, modèle d'import) | `auth`, `admin` | téléchargements CSV |
+| `/admin-ancien/…` | `auth`, `admin` | ancien back-office Livewire (`app/Livewire/Admin/`), en sursis — à supprimer après validation |
+| `/certificats/{code}` | `throttle` | certificat de fin de formation imprimable (vérification d'authenticité) |
 
-Back-office et espace apprenant : composants Livewire *classe*, layouts
-`components.layouts.{admin,learner}`, assets partagés `resources/{css/admin.css,js/admin.js}`.
-Le CMS « Contenu du site » (`ContentManager`) édite `site_contents.data` puis vide le cache
+Espace apprenant (et ancien back-office) : composants Livewire *classe*, layouts
+`components.layouts.{learner,admin}`, assets partagés `resources/{css/admin.css,js/admin.js}`.
+Le CMS (Filament → Contenu du site → Textes & images) édite `site_contents.data` puis vide le cache
 `site_content` → la vitrine se met à jour immédiatement. Formation gratuite → inscription
 immédiate ; premium → `Checkout` (Enrollment `paiement` + Payment `a_verifier`, confirmation
 admin en Phase 5).
@@ -243,7 +255,13 @@ n'est pas dans le `PATH`, `GOOGLE_CLIENT_ID/SECRET` si la connexion Google est a
 ```ini
 upload_max_filesize = 128M
 post_max_size = 130M
+max_input_time = 1800
 ```
+
+Garder `upload_max_filesize` ≥ `MEDIA_VIDEO_MAX_MB` (128 dans `.env.production.example`) : le
+back-office accepte les vidéos jusqu'à cette taille (`config/livewire.php` suit la même valeur),
+encore faut-il que PHP laisse passer la requête. `max_input_time` laisse le temps d'envoyer une
+grosse vidéo depuis une connexion lente.
 
 ### 5. Initialisation
 
@@ -264,7 +282,7 @@ perdrait réellement son argent.
 
 Une seule entrée cron suffit — `routes/console.php` définit tout ce qu'elle déclenche
 (sauvegarde quotidienne 03h00, purge du journal d'activité le lundi, expiration des paiements/
-commandes/besoins non honorés) :
+commandes/besoins non honorés, notification des leçons programmées qui s'ouvrent à 07h00) :
 
 ```cron
 * * * * * php /home/xxx/artisan schedule:run >> /dev/null 2>&1
@@ -282,7 +300,8 @@ File d'attente (e-mails de paiement) — `QUEUE_CONNECTION=database` déjà dans
   `.env.production.example`.
 - `APP_DEBUG=false` impérativement (sinon la moindre erreur affiche la stack trace + le `.env`
   en clair aux visiteurs).
-- Se connecter avec le compte créé par `app:create-admin`, vérifier `/admin`.
+- Se connecter avec le compte créé par `app:create-admin`, vérifier `/admin` (panneau Filament :
+  si la page est sans style, relancer `php artisan filament:assets`).
 - Tester un parcours complet (inscription formation gratuite, dépôt d'une annonce, formulaire
   de contact) et vérifier la réception des e-mails.
 - Vérifier les en-têtes de sécurité (`SecurityHeaders`) via un simple `curl -I`.

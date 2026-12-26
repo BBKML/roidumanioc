@@ -20,7 +20,7 @@
       <p style="margin:0;font-size:.84rem">
         <b>Vue administrateur — lecture seule.</b> Vous consultez cette commande en tant qu'administrateur, sans être ni le producteur ni l'acheteur concerné.
       </p>
-      <a class="mkt-btn sm secondary" href="{{ route('admin.crop-orders') }}" wire:navigate>← Retour aux commandes</a>
+      <a class="mkt-btn sm secondary" href="{{ \App\Filament\Resources\CropOrders\CropOrderResource::getUrl() }}">← Retour aux commandes</a>
     </div>
   @endif
 

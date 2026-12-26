@@ -17,7 +17,7 @@
 **Ville et pays :** {{ $lead->city_country }}
 **Moyen de paiement souhaité :** {{ $lead->payment_method }}
 
-<x-mail::button :url="route('admin.registration-leads')">
+<x-mail::button :url="\App\Filament\Resources\RegistrationLeads\RegistrationLeadResource::getUrl('view', ['record' => $lead])">
 Ouvrir le back-office
 </x-mail::button>
 
