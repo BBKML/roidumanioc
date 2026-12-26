@@ -1736,8 +1736,13 @@ fonctionnement de **systeme.io** (sa préférence). Branche `feature/filament`.
 - **Groupes de navigation** : Pilotage (Paiements, Commandes, Messages), Formations
   (Formations, Questions des apprenants, Certificats), Mise en relation (Producteurs,
   Acheteurs, Offres, Besoins, Demandes, Collaborations, Commandes producteur, Avis,
-  Conversations), Boutique & marketplace (Boutique, Annonces marketplace), Contenu du site
-  (Textes & images, Témoignages, Distinctions, Partenaires, Événements, Communauté),
+  Conversations), Boutique & marketplace (Boutique, Annonces marketplace), **Contenu du
+  site · Accueil** (une entrée par section de la page d'accueil, dans l'ordre de la page :
+  bandeau principal, « Ils nous distinguent », raison d'être, chiffres clés, piliers, Placali,
+  sections Formations/Marketplace/Producteurs, communauté, distinctions, fondateur, appel à
+  l'action), **Contenu du site · Général** (SEO, en-tête & menu, page Événements, pied de
+  page & contact, mentions légales), **Contenu du site · Listes** (Témoignages, Distinctions,
+  Partenaires, Événements, Communauté),
   Campagnes (Formulaires d'inscription, Prospects), Gestion (Membres, Infolettre, Journal
   d'activité, Paramètres de paiement). Les badges (paiements à vérifier, annonces en attente,
   questions signalées, prospects nouveaux…) sont des `getNavigationBadge()` de chaque resource.
@@ -1755,8 +1760,15 @@ fonctionnement de **systeme.io** (sa préférence). Branche `feature/filament`.
   champ d'upload la viderait au premier enregistrement) et supprime le fichier remplacé ou
   retiré ; `ManagesPublicFiles::deletePublicFiles()` à la suppression. Utilisé par Formations,
   Boutique, Événements, Formulaires de campagne (et Partenaires à la suppression).
-- **CMS « Textes & images du site »** (`SiteContentResource`, `/admin/contenu/{key}`) : une
-  page d'édition par section, **formulaire construit depuis `app/Livewire/Admin/
+- **CMS « Contenu du site »** (`SiteContentResource`, `/admin/contenu/{key}`) : une
+  page d'édition par section, **et une entrée de menu par section** (demande du client —
+  `SiteContentResource::getNavigationItems()` remplace l'entrée unique « Textes & images » ;
+  libellé court, icône, groupe `accueil`/`general` et page publique du bouton « Voir sur le
+  site » viennent de la clé `nav` de chaque section du schéma ; une section absente de la
+  base n'a pas d'entrée, la liste `/admin/contenu` reste joignable par le fil d'Ariane).
+  Le stockage reste UNE table `site_contents`, une ligne par section — volontairement pas
+  une table par section : c'est ce qui garde l'invalidation du cache public en un seul
+  endroit (`SiteContent::booted()`). Le **formulaire est construit depuis `app/Livewire/Admin/
   content-sections.php`** (toujours la source de vérité, aussi lue par `SiteContent` — ne pas
   supprimer ce fichier avec l'ancien back-office, le déplacer). Paires FR/EN (EN facultatif =
   repli FR), listes « une entrée par ligne », images + texte alternatif, répéteurs fixes
@@ -1952,7 +1964,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 873 verts (fin de la Phase Espace). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 877 verts (fin de la Phase Espace). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

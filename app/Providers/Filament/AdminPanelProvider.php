@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Espace\Pages\Account;
+use App\Filament\Resources\SiteContents\SiteContentResource;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
@@ -74,7 +75,11 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Formations'),
                 NavigationGroup::make('Mise en relation'),
                 NavigationGroup::make('Boutique & marketplace'),
-                NavigationGroup::make('Contenu du site'),
+                // Une entrée par section du site (SiteContentResource::getNavigationItems()),
+                // puis les listes (témoignages, distinctions, partenaires, événements…).
+                NavigationGroup::make(SiteContentResource::NAV_GROUPS['accueil']),
+                NavigationGroup::make(SiteContentResource::NAV_GROUPS['general']),
+                NavigationGroup::make('Contenu du site · Listes'),
                 NavigationGroup::make('Campagnes'),
                 NavigationGroup::make('Gestion'),
             ])

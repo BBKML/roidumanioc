@@ -11,6 +11,6 @@ class ListSiteContents extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Tous les textes et images de la vitrine, section par section. Chaque enregistrement met le site à jour immédiatement. Témoignages, distinctions et partenaires ont leur propre écran dans ce menu.';
+        return 'Tous les textes et images de la vitrine, section par section. Chaque section a aussi sa propre entrée dans le menu (« Contenu du site · Accueil » et « · Général »). Chaque enregistrement met le site à jour immédiatement.';
     }
 }

@@ -42,7 +42,7 @@ class EventResource extends Resource
 
     protected static ?string $navigationLabel = 'Événements';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Contenu du site';
+    protected static string|UnitEnum|null $navigationGroup = 'Contenu du site · Listes';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 

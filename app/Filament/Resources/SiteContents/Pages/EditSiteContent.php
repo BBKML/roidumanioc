@@ -37,11 +37,18 @@ class EditSiteContent extends EditRecord
         return SiteContentResource::sectionFor($this->getRecord())['label'] ?? $this->getRecord()->label;
     }
 
+    public function getSubheading(): ?string
+    {
+        $hint = SiteContentResource::sectionFor($this->getRecord())['hint'] ?? null;
+
+        return $hint ? Str::ucfirst($hint).'. Chaque enregistrement met le site à jour immédiatement.' : null;
+    }
+
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('site')->label('Voir le site')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
-                ->url(fn (): string => route('home'), shouldOpenInNewTab: true),
+            Action::make('site')->label('Voir sur le site')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
+                ->url(fn (): string => SiteContentResource::previewUrlFor($this->getRecord()), shouldOpenInNewTab: true),
         ];
     }
 

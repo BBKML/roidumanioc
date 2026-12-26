@@ -13,7 +13,6 @@ use App\Models\Testimonial;
 use App\Models\User;
 use Database\Seeders\SiteContentSeeder;
 use Filament\Actions\Testing\TestAction;
-use Filament\Forms\Components\Repeater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -55,6 +54,57 @@ class SiteContentResourcesTest extends TestCase
         foreach (SiteContent::pluck('key') as $key) {
             $this->actingAs($this->admin)->get(SiteContentResource::getUrl('edit', ['record' => $key]))->assertOk();
         }
+    }
+
+    public function test_every_section_has_its_own_menu_entry(): void
+    {
+        $html = $this->actingAs($this->admin)->get(route('filament.admin.pages.dashboard'))->assertOk()->getContent();
+
+        foreach (['Contenu du site · Accueil', 'Contenu du site · Général', 'Contenu du site · Listes'] as $group) {
+            $this->assertStringContainsString(e($group), $html);
+        }
+
+        foreach (SiteContentResource::sections() as $key => $section) {
+            $this->assertStringContainsString(e($section['nav']['label']), $html, "Entrée de menu manquante : $key");
+            $this->assertStringContainsString(e(SiteContentResource::getUrl('edit', ['record' => $key])), $html);
+        }
+
+        // L'ancienne entrée unique vers la liste a disparu (la liste reste joignable).
+        $this->assertStringNotContainsString('Textes &amp; images du site', $html);
+    }
+
+    public function test_only_the_open_section_is_highlighted_in_the_menu(): void
+    {
+        $html = $this->actingAs($this->admin)->get(SiteContentResource::getUrl('edit', ['record' => 'pied']))
+            ->assertOk()
+            ->assertSee('Voir sur le site')
+            ->getContent();
+
+        $isActive = fn (string $key): bool => (bool) preg_match(
+            '#href="'.preg_quote(SiteContentResource::getUrl('edit', ['record' => $key]), '#').'"\s*aria-current="page"#',
+            $html,
+        );
+
+        $this->assertTrue($isActive('pied'));
+        $this->assertFalse($isActive('hero'));
+        $this->assertFalse($isActive('seo'));
+    }
+
+    public function test_a_section_missing_from_the_database_has_no_menu_entry(): void
+    {
+        $this->section('legal')->delete();
+
+        $keys = collect(SiteContentResource::getNavigationItems())->map->getKey();
+
+        $this->assertNotContains('site-content.legal', $keys);
+        $this->assertContains('site-content.pied', $keys);
+    }
+
+    public function test_view_on_site_points_to_the_page_showing_the_section(): void
+    {
+        $this->assertSame(route('home').'#mission', SiteContentResource::previewUrlFor($this->section('mission')));
+        $this->assertSame(route('events.index'), SiteContentResource::previewUrlFor($this->section('evenements_section')));
+        $this->assertSame(route('legal.notice'), SiteContentResource::previewUrlFor($this->section('legal')));
     }
 
     public function test_learners_cannot_open_the_cms(): void

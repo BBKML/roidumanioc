@@ -11,10 +11,16 @@
  * 4ᵉ élément facultatif d'un champ = options lues par le back-office Filament
  * (SiteContentResource) : `editor` => 'rich' (éditeur de texte riche au lieu d'une zone de
  * texte HTML brute), `max` => longueur maximale (sinon : valeur par défaut du type).
+ *
+ * `nav` (facultatif, lu par le back-office Filament) : entrée de menu propre à la section —
+ * `group` (`accueil` | `general`, cf. SiteContentResource::NAV_GROUPS), libellé court,
+ * icône, et `preview` = page publique où voir la section (nom de route, `#ancre` facultative).
+ * Une section sans `nav` a quand même son entrée, dans « Général », avec son `label`.
  */
 return [
     'seo' => [
         'label' => 'Référencement (SEO)',
+        'nav' => ['group' => 'general', 'label' => 'Référencement (SEO)', 'icon' => 'heroicon-o-magnifying-glass', 'preview' => 'home'],
         'hint' => "titre d'onglet & description Google",
         'fields' => [
             ['title', 'text', "Titre affiché dans l'onglet du navigateur"],
@@ -23,6 +29,7 @@ return [
     ],
     'entete' => [
         'label' => 'En-tête & identité',
+        'nav' => ['group' => 'general', 'label' => 'En-tête & menu', 'icon' => 'heroicon-o-bars-3', 'preview' => 'home'],
         'hint' => 'nom, slogan, menu, bouton',
         'fields' => [
             ['brand', 'text', 'Nom de la marque'],
@@ -33,6 +40,7 @@ return [
     ],
     'hero' => [
         'label' => 'Accueil — bandeau principal',
+        'nav' => ['group' => 'accueil', 'label' => 'Bandeau principal (hero)', 'icon' => 'heroicon-o-sparkles', 'preview' => 'home#top'],
         'hint' => 'le grand titre en haut du site',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre (petit texte doré)'],
@@ -48,6 +56,7 @@ return [
     ],
     'bandeau' => [
         'label' => 'Bandeau « Ils nous distinguent »',
+        'nav' => ['group' => 'accueil', 'label' => 'Bandeau « Ils nous distinguent »', 'icon' => 'heroicon-o-star', 'preview' => 'home'],
         'hint' => 'mentions défilant sous le hero',
         'fields' => [
             ['items', 'list', 'Mentions (une par ligne)'],
@@ -55,6 +64,7 @@ return [
     ],
     'mission' => [
         'label' => "Notre raison d'être",
+        'nav' => ['group' => 'accueil', 'label' => 'Notre raison d\'être', 'icon' => 'heroicon-o-heart', 'preview' => 'home#mission'],
         'hint' => 'texte de mission + citation + image',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -67,6 +77,7 @@ return [
     ],
     'chiffres' => [
         'label' => 'Les chiffres clés',
+        'nav' => ['group' => 'accueil', 'label' => 'Chiffres clés', 'icon' => 'heroicon-o-chart-bar', 'preview' => 'home'],
         'hint' => 'les 4 grands nombres',
         'repeater' => ['path' => 'items', 'fixed' => true, 'label' => 'Chiffre', 'fields' => [
             ['value', 'text', 'Valeur'],
@@ -76,6 +87,7 @@ return [
     ],
     'piliers' => [
         'label' => 'Les 4 piliers',
+        'nav' => ['group' => 'accueil', 'label' => 'Les 4 piliers', 'icon' => 'heroicon-o-squares-2x2', 'preview' => 'home#piliers'],
         'hint' => 'intro + les 4 cartes',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -90,6 +102,7 @@ return [
     ],
     'placali' => [
         'label' => 'Placali du Roi',
+        'nav' => ['group' => 'accueil', 'label' => 'Placali du Roi', 'icon' => 'heroicon-o-gift', 'preview' => 'home#placali'],
         'hint' => 'section produit signature',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -105,6 +118,7 @@ return [
     ],
     'formations_section' => [
         'label' => 'Section Formations (titres)',
+        'nav' => ['group' => 'accueil', 'label' => 'Section Formations', 'icon' => 'heroicon-o-academic-cap', 'preview' => 'home#formations'],
         'hint' => 'les fiches se gèrent dans « Formations » — image utilisée sur la page dédiée /formations',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -115,6 +129,7 @@ return [
     ],
     'marketplace_section' => [
         'label' => 'Section Marketplace (titres)',
+        'nav' => ['group' => 'accueil', 'label' => 'Section Marketplace', 'icon' => 'heroicon-o-shopping-bag', 'preview' => 'home#marketplace'],
         'hint' => 'les offres se gèrent dans « Marketplace » — image utilisée sur la page dédiée /marketplace',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -125,6 +140,7 @@ return [
     ],
     'evenements_section' => [
         'label' => 'Section Événements (titres)',
+        'nav' => ['group' => 'general', 'label' => 'Page Événements', 'icon' => 'heroicon-o-calendar-days', 'preview' => 'events.index'],
         'hint' => 'les événements se gèrent dans « Événements » plus bas — ici, juste les titres et la photo du hero de la page /evenements',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -135,6 +151,7 @@ return [
     ],
     'producteurs_section' => [
         'label' => 'Section Producteurs & Acheteurs',
+        'nav' => ['group' => 'accueil', 'label' => 'Section Producteurs & acheteurs', 'icon' => 'heroicon-o-arrows-right-left', 'preview' => 'home#producteurs'],
         'hint' => 'les producteurs et besoins affichés se gèrent dans « Producteurs » / « Besoins » (catalogues publics) — ici, les titres, les opportunités, les boutons, et la photo utilisée sur l\'accueil et sur les pages dédiées /producteurs, /besoins',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -155,6 +172,7 @@ return [
     ],
     'communaute' => [
         'label' => 'Communauté',
+        'nav' => ['group' => 'accueil', 'label' => 'Communauté', 'icon' => 'heroicon-o-chat-bubble-left-right', 'preview' => 'home#communaute'],
         'hint' => 'titres + photo de groupe',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -165,6 +183,7 @@ return [
     ],
     'distinctions' => [
         'label' => 'Distinctions (titres + image)',
+        'nav' => ['group' => 'accueil', 'label' => 'Distinctions (titres)', 'icon' => 'heroicon-o-trophy', 'preview' => 'home#distinctions'],
         'hint' => 'la liste des prix est éditable plus bas',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -174,6 +193,7 @@ return [
     ],
     'fondateur' => [
         'label' => 'Le fondateur',
+        'nav' => ['group' => 'accueil', 'label' => 'Le fondateur', 'icon' => 'heroicon-o-user', 'preview' => 'home#fondateur'],
         'hint' => 'citation + nom + rôle + photo',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -185,6 +205,7 @@ return [
     ],
     'cta' => [
         'label' => "Appel à l'action (bas de page)",
+        'nav' => ['group' => 'accueil', 'label' => 'Appel à l\'action (bas de page)', 'icon' => 'heroicon-o-cursor-arrow-rays', 'preview' => 'home#rejoindre'],
         'hint' => 'le grand encart vert avant le pied de page',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -196,6 +217,7 @@ return [
     ],
     'pied' => [
         'label' => 'Pied de page',
+        'nav' => ['group' => 'general', 'label' => 'Pied de page & contact', 'icon' => 'heroicon-o-map-pin', 'preview' => 'contact'],
         'hint' => 'description, réseaux, contact, newsletter, carte de la page Contact',
         'fields' => [
             ['description', 'textarea', 'Phrase de description'],
@@ -218,6 +240,7 @@ return [
     ],
     'legal' => [
         'label' => 'Mentions légales & confidentialité',
+        'nav' => ['group' => 'general', 'label' => 'Mentions légales & confidentialité', 'icon' => 'heroicon-o-scale', 'preview' => 'legal.notice'],
         'hint' => 'texte fourni par Le Roi du Manioc — à coller tel quel, jamais rédigé ici',
         'fields' => [
             ['mentions_legales', 'html', 'Mentions légales / CGU — HTML autorisé', ['editor' => 'rich', 'max' => 100000]],

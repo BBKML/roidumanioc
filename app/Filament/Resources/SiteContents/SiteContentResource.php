@@ -12,6 +12,7 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Navigation\NavigationItem;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Fieldset;
@@ -21,7 +22,10 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Route;
 use UnitEnum;
+
+use function Filament\Support\original_request;
 
 /**
  * « Contenu du site » : une ligne `site_contents` par section de la vitrine. Le formulaire
@@ -33,6 +37,12 @@ use UnitEnum;
  * `{"fr": [...], "en": [...]}`, image = `{"src": "storage/site-content/x.jpg" | "img/x.jpg",
  * "alt": "..."}`. La conversion vers/depuis ce que les champs Filament attendent est faite par
  * `EditSiteContent` (images) et par les champs eux-mêmes (listes).
+ *
+ * Menu : chaque section a SA propre entrée (« Bandeau principal », « Pied de page »,
+ * « Référencement (SEO) »…), rangée dans « Contenu du site · Accueil » (dans l'ordre de la
+ * page d'accueil) ou « Contenu du site · Général » — libellé, icône et groupe viennent de la
+ * clé `nav` du schéma. Le stockage, lui, ne change pas : une ligne `site_contents` par
+ * section, ce qui garde l'invalidation du cache du site public en un seul endroit.
  */
 class SiteContentResource extends Resource
 {
@@ -46,7 +56,13 @@ class SiteContentResource extends Resource
 
     protected static ?string $navigationLabel = 'Textes & images du site';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Contenu du site';
+    protected static string|UnitEnum|null $navigationGroup = self::NAV_GROUPS['general'];
+
+    /** Groupes de menu des sections (déclarés dans cet ordre par AdminPanelProvider). */
+    public const NAV_GROUPS = [
+        'accueil' => 'Contenu du site · Accueil',
+        'general' => 'Contenu du site · Général',
+    ];
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPaintBrush;
 
@@ -69,6 +85,61 @@ class SiteContentResource extends Resource
     public static function sectionFor(?SiteContent $record): ?array
     {
         return $record ? (self::sections()[$record->key] ?? null) : null;
+    }
+
+    /**
+     * Une entrée de menu par section existante (au lieu d'une seule entrée « Textes &
+     * images » vers la liste). Une section du schéma pas encore présente en base n'a pas
+     * d'entrée : son lien mènerait à une 404.
+     *
+     * @return list<NavigationItem>
+     */
+    public static function getNavigationItems(): array
+    {
+        $existing = SiteContent::query()->pluck('key')->all();
+        $editRoute = static::getRouteBaseName().'.edit';
+        $items = [];
+        $sort = 0;
+
+        foreach (self::sections() as $key => $section) {
+            $sort++;
+
+            if (! in_array($key, $existing, true)) {
+                continue;
+            }
+
+            $nav = $section['nav'] ?? [];
+
+            $items[] = NavigationItem::make($nav['label'] ?? $section['label'])
+                ->key('site-content.'.$key)
+                ->group(self::NAV_GROUPS[$nav['group'] ?? 'general'] ?? self::NAV_GROUPS['general'])
+                ->icon($nav['icon'] ?? 'heroicon-o-document-text')
+                ->sort($sort)
+                ->url(static::getUrl('edit', ['record' => $key]))
+                ->activeWhen(function () use ($editRoute, $key): bool {
+                    $request = original_request();
+                    $record = $request->route('record');
+
+                    return $request->routeIs($editRoute)
+                        && ($record instanceof SiteContent ? $record->key : $record) === $key;
+                });
+        }
+
+        return $items;
+    }
+
+    /**
+     * Page publique où voir la section (bouton « Voir sur le site ») : `preview` du schéma,
+     * nom de route avec `#ancre` facultative ; l'accueil par défaut.
+     */
+    public static function previewUrlFor(SiteContent $record): string
+    {
+        $preview = self::sectionFor($record)['nav']['preview'] ?? 'home';
+        [$routeName, $anchor] = array_pad(explode('#', $preview, 2), 2, null);
+
+        $url = Route::has($routeName) ? route($routeName) : route('home');
+
+        return $anchor ? $url.'#'.$anchor : $url;
     }
 
     public static function canCreate(): bool
