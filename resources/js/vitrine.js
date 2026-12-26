@@ -273,3 +273,113 @@
     requestAnimationFrame(function(){requestAnimationFrame(scrollToHash);});
   });
 })();
+
+// Visionneuse du produit (bandeau de /placali, [data-product-viewer]) : le sachet « tourne »
+// d'une photo à l'autre (rotation 3D en CSS, sens donné par --pv-dir). Vignettes, flèches,
+// flèches du clavier, glisser du doigt ; rotation automatique toutes les 4,5 s, en pause au
+// survol/au focus/onglet caché, arrêtée pour de bon dès que le visiteur prend la main (et
+// jamais lancée sous prefers-reduced-motion). La légende n'est annoncée aux lecteurs d'écran
+// (aria-live) qu'après une action du visiteur — jamais à chaque rotation automatique.
+(function(){
+  var motionOK=function(){
+    return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
+  };
+
+  var initViewer=function(root){
+    if(root.dataset.ready)return;
+    root.dataset.ready='1';
+    var stage=root.querySelector('.pv-stage');
+    var views=Array.prototype.slice.call(root.querySelectorAll('.pv-view'));
+    var thumbs=Array.prototype.slice.call(root.querySelectorAll('[data-pv-go]'));
+    var label=root.querySelector('[data-pv-label]');
+    var count=root.querySelector('[data-pv-count]');
+    var caption=root.querySelector('.pv-caption');
+    var n=views.length,i=0,timer=null,paused=false,stopped=false;
+
+    // Léger basculement 3D qui suit la souris (ordinateur seulement).
+    if(stage&&motionOK()&&window.matchMedia('(hover: hover)').matches){
+      stage.addEventListener('pointermove',function(e){
+        if(e.pointerType!=='mouse')return;
+        var r=stage.getBoundingClientRect();
+        var x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+        stage.style.setProperty('--pv-ry',(x*16).toFixed(2)+'deg');
+        stage.style.setProperty('--pv-rx',(-y*12).toFixed(2)+'deg');
+      });
+      stage.addEventListener('pointerleave',function(){
+        stage.style.removeProperty('--pv-ry');
+        stage.style.removeProperty('--pv-rx');
+      });
+    }
+    if(n<2)return;
+
+    var show=function(k,dir){
+      k=(k+n)%n;
+      if(k===i)return;
+      var from=views[i],to=views[k];
+      // La photo qui arrive se place d'abord, sans transition, du bon côté.
+      to.style.transition='none';
+      root.style.setProperty('--pv-dir',dir);
+      void to.offsetWidth;
+      to.style.transition='';
+      from.classList.remove('is-active');
+      from.classList.add('is-leaving');
+      from.setAttribute('aria-hidden','true');
+      to.classList.remove('is-leaving');
+      to.classList.add('is-active');
+      to.removeAttribute('aria-hidden');
+      setTimeout(function(){if(!from.classList.contains('is-active'))from.classList.remove('is-leaving');},850);
+      thumbs.forEach(function(t,j){t.setAttribute('aria-current',j===k?'true':'false');});
+      if(label)label.textContent=to.getAttribute('data-label')||'';
+      if(count)count.textContent=(k+1)+' / '+n;
+      i=k;
+    };
+
+    var takeOver=function(){
+      stopped=true;
+      if(timer)clearInterval(timer);
+      if(caption)caption.setAttribute('aria-live','polite');
+    };
+
+    var prev=root.querySelector('[data-pv-prev]'),next=root.querySelector('[data-pv-next]');
+    if(prev)prev.addEventListener('click',function(){takeOver();show(i-1,-1);});
+    if(next)next.addEventListener('click',function(){takeOver();show(i+1,1);});
+    thumbs.forEach(function(t,j){
+      t.addEventListener('click',function(){takeOver();show(j,j>i?1:-1);});
+    });
+    root.addEventListener('keydown',function(e){
+      if(e.key==='ArrowLeft'){e.preventDefault();takeOver();show(i-1,-1);}
+      else if(e.key==='ArrowRight'){e.preventDefault();takeOver();show(i+1,1);}
+    });
+
+    // Glisser (doigt ou souris) : plus de 40 px à l'horizontale = vue suivante/précédente.
+    var startX=null;
+    stage.addEventListener('pointerdown',function(e){
+      if(e.target.closest('.pv-arrow'))return;
+      startX=e.clientX;
+    });
+    stage.addEventListener('pointerup',function(e){
+      if(startX===null)return;
+      var dx=e.clientX-startX;
+      startX=null;
+      if(Math.abs(dx)>40){takeOver();show(dx<0?i+1:i-1,dx<0?1:-1);}
+    });
+    stage.addEventListener('pointercancel',function(){startX=null;});
+
+    if(motionOK()){
+      timer=setInterval(function(){
+        if(!root.isConnected){clearInterval(timer);return;}
+        if(!paused&&!stopped&&!document.hidden)show(i+1,1);
+      },4500);
+      root.addEventListener('mouseenter',function(){paused=true;});
+      root.addEventListener('mouseleave',function(){paused=false;});
+      root.addEventListener('focusin',function(){paused=true;});
+      root.addEventListener('focusout',function(){paused=false;});
+    }
+  };
+
+  var init=function(){
+    document.querySelectorAll('[data-product-viewer]').forEach(initViewer);
+  };
+  init();
+  document.addEventListener('livewire:navigated',init);
+})();

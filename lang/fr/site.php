@@ -77,6 +77,12 @@ return [
         'seal' => 'Qualité<br>royale',
         'learn_more_button' => 'Découvrir le Placali du Roi',
         'contact_button' => 'Nous contacter pour commander',
+        // Visionneuse du sachet (bandeau de /placali).
+        'viewer' => 'Le Placali du Roi sous tous ses angles',
+        'viewer_prev' => 'Vue précédente',
+        'viewer_next' => 'Vue suivante',
+        'viewer_view' => 'Vue :n',
+        'viewer_hint' => 'Glissez ou touchez une vignette pour faire tourner le sachet',
     ],
     // Bandeaux des pages : textes de secours, affichés seulement si le champ correspondant
     // est vide dans « Contenu du site » (le texte réel se modifie dans le back-office).

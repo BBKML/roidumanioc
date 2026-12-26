@@ -22,8 +22,9 @@
     `heading` (titre en HTML au lieu de `title`), le contenu par défaut (sous le texte :
     barre de recherche, infos clés…), `actions` (boutons), `stats` (chiffres réels), `after`
     (sous les boutons — ex. compte à rebours, vignettes d'une galerie), `background`
-    (remplace la photo de fond — ex. galerie d'une fiche produit) et `aside` (petit élément
-    décoratif à droite, masqué sur mobile — ex. sceau du Placali).
+    (remplace la photo de fond — ex. galerie d'une fiche produit) et `aside` (élément à droite
+    sur ordinateur, sous le texte sur mobile — ex. visionneuse du sachet de Placali ; il peut
+    être interactif, c'est à son contenu de masquer ce qui est décoratif).
 --}}
 @php
     $trail = [[__('site.nav.home'), route('home')], ...$crumbs];
@@ -74,7 +75,7 @@
     </div>
 
     @isset($aside)
-      <div class="page-hero-aside" aria-hidden="true">{{ $aside }}</div>
+      <div class="page-hero-aside">{{ $aside }}</div>
     @endisset
   </div>
 </section>

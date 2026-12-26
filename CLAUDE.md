@@ -2272,6 +2272,23 @@ maquettes montrées (A « Terre royale », B « Agritech moderne », C « Presti
   pagne en haut de la carte.
 - Corrigé au passage : sous `prefers-reduced-motion`, les noms du bandeau « Ils nous
   distinguent » se collaient (`.marquee` sans `gap`).
+- **Visionneuse du sachet de Placali** (demande client : « voir tous les côtés du produit »)
+  — emplacement `aside` du bandeau de `/placali` : les photos du sachet sous plusieurs
+  angles, empilées ; on passe de l'une à l'autre par une rotation 3D (`rotateY`, sens
+  `--pv-dir`) comme si on tournait le sachet dans la main, + léger basculement qui suit la
+  souris. Vignettes, flèches, flèches du clavier, glisser du doigt ; rotation automatique
+  toutes les 4,5 s (pause au survol/focus/onglet caché, arrêtée dès que le visiteur prend la
+  main, jamais sous `prefers-reduced-motion` où ce n'est plus qu'un fondu). La légende n'est
+  annoncée aux lecteurs d'écran (`aria-live`) qu'après une action du visiteur. Code :
+  `[data-product-viewer]` dans `vitrine.js`, `.product-viewer`/`.pv-*` dans `vitrine.css`.
+  Photos = **répéteur CMS `placali.views`** (nom de la vue + photo, ordre = ordre
+  d'affichage), qui remplace l'ancien champ unique `image_product` (encore lu en secours si
+  aucune vue). Migration `2026_12_28_000006_add_placali_product_views` : 3 vues par défaut
+  (Face avant / En main / Au champ — les seules photos du sachet livrées), une photo du
+  sachet déjà téléversée devient la 1re vue ; ne touche pas des vues déjà saisies. Pour le
+  vrai effet « tous les côtés », l'équipe doit ajouter des photos du dos et des côtés. Le
+  composant `<x-page-hero>` ne met plus `aria-hidden` sur `aside` (contenu interactif) et
+  l'affiche sous le texte sur mobile au lieu de le masquer.
 
 ## Gotcha environnement
 
@@ -2283,7 +2300,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 961 verts (fin de la Phase « Simple » : mise en relation en 4 étapes + bandeaux façon accueil). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 968 verts (fin de la Phase « Design » : refonte « Terre & prestige » + visionneuse du sachet de Placali). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

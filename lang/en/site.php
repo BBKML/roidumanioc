@@ -68,6 +68,12 @@ return [
         'seal' => 'Royal<br>quality',
         'learn_more_button' => 'Discover the King\'s Placali',
         'contact_button' => 'Contact us to order',
+        // Pouch viewer (hero of /placali).
+        'viewer' => "The King's Placali from every angle",
+        'viewer_prev' => 'Previous view',
+        'viewer_next' => 'Next view',
+        'viewer_view' => 'View :n',
+        'viewer_hint' => 'Swipe or tap a thumbnail to turn the pouch',
     ],
     // Page heroes: fallback texts, shown only when the matching field is empty in
     // « Contenu du site » (the real text is edited in the back office).

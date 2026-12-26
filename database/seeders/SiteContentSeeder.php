@@ -73,7 +73,12 @@ class SiteContentSeeder extends Seeder
                 'price_detail' => '/ portion · sachet 1 kg',
                 'button' => 'Nous contacter pour commander',
                 'image_bg' => ['src' => 'img/placali-champ.jpg', 'alt' => 'Producteur avec le Placali du Roi au champ'],
-                'image_product' => ['src' => 'img/placali-etal.jpg', 'alt' => 'Sachet de Placali du Roi posé sur un étal'],
+                // Visionneuse du produit : mêmes vues que la migration 2026_12_28_000006.
+                'views' => [
+                    ['label' => 'Face avant', 'image' => ['src' => 'img/placali-etal.jpg', 'alt' => 'Sachet de Placali du Roi, face avant, posé sur un étal']],
+                    ['label' => 'En main', 'image' => ['src' => 'img/placali-sachet.jpg', 'alt' => 'Sachet de Placali du Roi tenu en main']],
+                    ['label' => 'Au champ', 'image' => ['src' => 'img/placali-champ.jpg', 'alt' => 'Producteur tenant le Placali du Roi au milieu de sa récolte de manioc']],
+                ],
             ]],
             'formations_section' => ['label' => 'Section Formations (titres)', 'data' => [
                 'eyebrow' => 'Formations',

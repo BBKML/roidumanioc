@@ -257,7 +257,7 @@ return [
     'placali' => [
         'label' => 'Page Placali du Roi',
         'nav' => ['group' => 'pages', 'label' => 'Page Placali du Roi', 'icon' => 'heroicon-o-gift', 'preview' => 'placali.show'],
-        'hint' => 'bandeau de la page du produit signature (/placali)',
+        'hint' => 'bandeau de la page du produit signature (/placali) — les « Vues » en bas : les photos du sachet que le visiteur fait tourner (face avant, dos, côté…), dans l\'ordre d\'affichage',
         'fields' => [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
             ['title', 'text', 'Bandeau — titre'],
@@ -266,9 +266,14 @@ return [
             ['price', 'text', 'Bandeau — prix'],
             ['price_detail', 'text', 'Bandeau — détail du prix'],
             ['button', 'text', 'Bandeau — texte du bouton (mène à la page Contact)'],
-            ['image_product', 'image', 'Bandeau — photo du sachet (à droite, sur ordinateur)'],
             ['image_bg', 'image', 'Bandeau — photo de fond'],
         ],
+        // Visionneuse du produit (à droite du bandeau) : chaque vue = une photo du sachet
+        // sous un angle différent ; le visiteur passe de l'une à l'autre (le sachet « tourne »).
+        'repeater' => ['path' => 'views', 'label' => 'Vue', 'fields' => [
+            ['label', 'text', 'Nom de la vue (ex. Face avant, Dos, Côté)'],
+            ['image', 'image', 'Photo'],
+        ]],
     ],
     'fondateur' => [
         'label' => 'Page du fondateur',
