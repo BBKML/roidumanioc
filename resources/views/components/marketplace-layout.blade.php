@@ -11,7 +11,6 @@
         ['url' => route('products.index'), 'label' => 'Produits', 'active' => request()->routeIs('products.*')],
         ['url' => route('producers.index'), 'label' => 'Producteurs & Coopératives', 'active' => request()->routeIs('producers.*')],
         ['url' => route('needs.index'), 'label' => 'Demandes des acheteurs', 'active' => request()->routeIs('needs.*')],
-        ['url' => route('home').'#producteurs', 'label' => 'Comment ça marche', 'active' => false],
     ];
 @endphp
 <!doctype html>
@@ -58,6 +57,14 @@
       @foreach ($navLinks as $link)
         <a href="{{ $link['url'] }}" wire:navigate @if ($link['active']) class="on" @endif>{{ $link['label'] }}</a>
       @endforeach
+      {{--
+          Pointait auparavant vers route('home').'#producteurs' — renvoyait donc le
+          visiteur hors du catalogue B2B vers la vitrine (autre header/pied de page) pour
+          une simple explication du principe. Remplacé par une modale in-context (voir
+          #mktHowItWorksModal plus bas) qui réutilise le stepper .mkt-steps/.mkt-step-num,
+          présent dans marketplace.css mais jamais consommé jusqu'ici (cf. audit F18).
+      --}}
+      <button type="button" id="mktHowItWorksToggle" aria-haspopup="dialog" aria-controls="mktHowItWorksModal">Comment ça marche</button>
     </nav>
     <div class="mkt-header-actions">
       @auth
@@ -91,6 +98,7 @@
   @foreach ($navLinks as $link)
     <a href="{{ $link['url'] }}" wire:navigate @if ($link['active']) class="on" @endif>{{ $link['label'] }}</a>
   @endforeach
+  <button type="button" id="mktHowItWorksToggleMobile" aria-haspopup="dialog" aria-controls="mktHowItWorksModal">Comment ça marche</button>
   @auth
     <a href="{{ route('dashboard') }}" wire:navigate>Mon espace</a>
   @else
@@ -150,6 +158,42 @@
     </div>
   </div>
 </footer>
+
+<div class="mkt-modal-back" id="mktHowItWorksModal">
+  <div class="mkt-modal" role="dialog" aria-modal="true" aria-labelledby="mktHowItWorksTitle">
+    <div class="mkt-modal-head">
+      <h2 id="mktHowItWorksTitle">Comment ça marche</h2>
+      <button type="button" class="mkt-modal-close" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="mkt-modal-body">
+      <p class="mkt-modal-lead">Le Roi du Manioc met directement en relation producteurs et acheteurs — aucune commission, aucun intermédiaire sur la transaction.</p>
+      <div class="mkt-steps">
+        <div class="mkt-step">
+          <div class="mkt-step-num">1</div>
+          <h4>Trouvez une offre ou un besoin</h4>
+          <p>Parcourez le catalogue producteurs ou publiez ce que vous recherchez, filtré par produit et par zone.</p>
+        </div>
+        <div class="mkt-step">
+          <div class="mkt-step-num">2</div>
+          <h4>Entrez en contact</h4>
+          <p>Envoyez une demande et échangez directement avec l'autre partie dans la messagerie intégrée.</p>
+        </div>
+        <div class="mkt-step">
+          <div class="mkt-step-num">3</div>
+          <h4>Négociez et confirmez</h4>
+          <p>Recevez une proposition de prix et de quantité, puis confirmez pour valider la collaboration.</p>
+        </div>
+        <div class="mkt-step">
+          <div class="mkt-step-num">4</div>
+          <h4>Échangez en direct</h4>
+          <p>Organisez la livraison et le paiement entre vous — la plateforme ne touche jamais l'argent.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
 </div>
 

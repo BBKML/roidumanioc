@@ -8,18 +8,21 @@
  * affecter le header/footer vitrine qui encadrent ces pages.
  */
 .mkt{
-  --mkt-p900:#0a260c; --mkt-p800:#134017; --mkt-p700:#1b5e20; --mkt-p600:#2e7d32;
-  --mkt-p500:#388e3c; --mkt-p200:#c8e6c9; --mkt-p100:#e8f5e9; --mkt-p50:#f3fcf3;
-  --mkt-bg:#f8faf8; --mkt-card:#ffffff;
-  --mkt-border:#e2e8f0; --mkt-border-strong:#cbd5e1;
-  --mkt-text:#0f172a; --mkt-text-muted:#475569; --mkt-text-subtle:#94a3b8;
+  /* Vert restauré sur demande client — même famille de couleur que soil/leaf/leaf-600 de
+     vitrine.css/admin.css/auth.css (palette d'avant la refonte Stitch), une échelle
+     p900→p50 dérivée de cette même teinte plutôt que du vert institutionnel Material. */
+  --mkt-p900:#16271c; --mkt-p800:#1e3a29; --mkt-p700:#2f7a41; --mkt-p600:#3b9a4f;
+  --mkt-p500:#43b268; --mkt-p200:#cbe6d4; --mkt-p100:#e8f2eb; --mkt-p50:#f5f9f7;
+  --mkt-bg:#f1efe4; --mkt-card:#fffdf7;
+  --mkt-border:#e4dcc6; --mkt-border-strong:#c9bb95;
+  --mkt-text:#1b2a1d; --mkt-text-muted:#5c6a5c; --mkt-text-subtle:#8f9a83;
   --mkt-success:#15803d; --mkt-success-bg:#dcfce7; --mkt-success-bd:#bbf7d0;
   --mkt-warning:#b45309; --mkt-warning-bg:#fef3c7; --mkt-warning-bd:#fde68a;
   --mkt-danger:#b91c1c; --mkt-danger-bg:#fee2e2; --mkt-danger-bd:#fecaca;
   --mkt-info:#0369a1; --mkt-info-bg:#e0f2fe; --mkt-info-bd:#bae6fd;
   --mkt-r-sm:.25rem; --mkt-r:.375rem; --mkt-r-md:.5rem; --mkt-r-lg:.75rem; --mkt-r-xl:1rem; --mkt-r-2xl:1.25rem;
-  --mkt-shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);
-  --mkt-shadow-md:0 4px 12px -4px rgba(15,23,42,.10),0 2px 4px -2px rgba(15,23,42,.06);
+  --mkt-shadow:0 1px 2px rgba(27,42,29,.04),0 1px 3px rgba(27,42,29,.06);
+  --mkt-shadow-md:0 4px 12px -4px rgba(27,42,29,.10),0 2px 4px -2px rgba(27,42,29,.06);
   --mkt-maxw:1280px;
 
   background:var(--mkt-bg);
@@ -41,32 +44,41 @@
    marketplace et le reste du site donne l'impression de changer d'application (signalé
    en usage réel). Chargé uniquement sur ces pages via components.marketplace-layout,
    jamais sur le reste de la vitrine. */
-.mkt-header{position:fixed;inset:0 0 auto;z-index:100;background:rgba(255,255,255,.97);backdrop-filter:blur(14px);box-shadow:0 1px 8px rgba(0,0,0,.05);font-family:"Plus Jakarta Sans",sans-serif;}
-.mkt-header-utility{background:var(--mkt-p50);border-bottom:1px solid var(--mkt-border);}
-.mkt-header-utility-inner{max-width:1280px;margin:0 auto;padding:.45rem clamp(1.1rem,4vw,2.5rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.72rem;color:var(--mkt-text-muted);font-weight:600;flex-wrap:wrap;}
+/* Header passé en vert plein (au lieu du blanc translucide Stitch d'origine) sur demande
+   client, pour que le catalogue B2B se sente visuellement de la même famille que le header
+   vitrine (soil plein, texte clair) plutôt que comme une appli à part. */
+.mkt-header{position:fixed;inset:0 0 auto;z-index:100;background:var(--mkt-p900);box-shadow:0 4px 16px rgba(0,0,0,.18);font-family:"Plus Jakarta Sans",sans-serif;}
+.mkt-header-utility{background:rgba(0,0,0,.15);border-bottom:1px solid rgba(255,255,255,.1);}
+.mkt-header-utility-inner{max-width:1280px;margin:0 auto;padding:.45rem clamp(1.1rem,4vw,2.5rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.72rem;color:rgba(255,255,255,.72);font-weight:600;flex-wrap:wrap;}
 .mkt-header-utility-inner span+span{margin-left:1.1rem;}
+.mkt-header-utility-inner a:hover{color:#fff;}
 @media (max-width:640px){.mkt-hide-sm{display:none;}}
 .mkt-header-main{max-width:1280px;margin:0 auto;padding:.9rem clamp(1.1rem,4vw,2.5rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;}
 .mkt-header-brand{display:flex;align-items:center;gap:.6rem;flex:none;}
 .mkt-header-brand img{width:36px;height:36px;border-radius:8px;object-fit:cover;}
-.mkt-header-brand b{font-weight:800;font-size:1.02rem;color:var(--mkt-text);letter-spacing:-.01em;white-space:nowrap;}
+.mkt-header-brand b{font-weight:800;font-size:1.02rem;color:#fff;letter-spacing:-.01em;white-space:nowrap;}
 .mkt-header-nav{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap;}
-.mkt-header-nav a{padding:.5rem .9rem;border-radius:var(--mkt-r-lg);font-size:.84rem;font-weight:600;color:var(--mkt-text-muted);white-space:nowrap;transition:background .15s ease,color .15s ease;}
-.mkt-header-nav a:hover{background:var(--mkt-p50);color:var(--mkt-text);}
+/* `.mkt a{color:inherit}` (plus bas) a la même spécificité qu'un simple `.mkt-header-nav
+   a` — et vient après dans le fichier, donc gagnait l'égalité et faisait hériter ces liens
+   de la couleur sombre de `.mkt` au lieu du blanc voulu sur ce header désormais foncé
+   (signalé en usage réel : "Producteurs & Coopératives"/"Demandes des acheteurs" invisibles).
+   Un sélecteur `.mkt .mkt-header-nav a` (2 classes) l'emporte sans dépendre de l'ordre. */
+.mkt .mkt-header-nav a,.mkt-header-nav button{padding:.5rem .9rem;border-radius:var(--mkt-r-lg);font-size:.84rem;font-weight:600;color:rgba(255,255,255,.72);white-space:nowrap;transition:background .15s ease,color .15s ease;background:none;border:none;font-family:inherit;cursor:pointer;}
+.mkt .mkt-header-nav a:hover,.mkt-header-nav button:hover{background:rgba(255,255,255,.12);color:#fff;}
 .mkt-header-nav a.on{background:var(--mkt-p700);color:#fff;}
 .mkt-header-actions{display:flex;align-items:center;gap:.5rem;flex:none;}
-.mkt-header-actions a.link{font-size:.84rem;font-weight:600;color:var(--mkt-text-muted);padding:.5rem .6rem;white-space:nowrap;}
-.mkt-header-actions a.link:hover{color:var(--mkt-text);}
+.mkt-header-actions a.link{font-size:.84rem;font-weight:600;color:rgba(255,255,255,.72);padding:.5rem .6rem;white-space:nowrap;}
+.mkt-header-actions a.link:hover{color:#fff;}
 .mkt-header-avatar{width:32px;height:32px;border-radius:50%;background:var(--mkt-p700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.76rem;flex:none;}
 
 /* Bouton hamburger (repli mobile du header, voir marketplace-layout.blade.php) + panneau
    plein écran — mêmes classes/comportement que .nav-toggle/.mobile-menu de vitrine.css,
    sous les noms .mkt-* pour rester dans ce monde CSS. */
-.mkt-nav-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:var(--mkt-r-lg);border:1.5px solid var(--mkt-border);background:#fff;color:var(--mkt-text);cursor:pointer;flex:none;}
+.mkt-nav-toggle{display:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:var(--mkt-r-lg);border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#fff;cursor:pointer;flex:none;}
 .mkt-nav-toggle svg{width:20px;height:20px;}
 .mkt-mobile-menu{position:fixed;inset:0;z-index:150;background:var(--mkt-p900);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:.3rem;padding:2rem clamp(1.1rem,4vw,2.5rem);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;font-family:"Plus Jakarta Sans",sans-serif;}
 .mkt-mobile-menu.open{opacity:1;visibility:visible;}
-.mkt-mobile-menu a{font-size:1.5rem;font-weight:600;color:#fff;padding:.65rem 0;border-bottom:1px solid rgba(255,255,255,.16);}
+.mkt .mkt-mobile-menu a,.mkt-mobile-menu button{font-size:1.5rem;font-weight:600;color:#fff;padding:.65rem 0;border-bottom:1px solid rgba(255,255,255,.16);text-align:left;background:none;border-left:none;border-right:none;border-top:none;font-family:inherit;cursor:pointer;}
 .mkt-mobile-menu a.on{color:var(--mkt-p200);}
 .mkt-mobile-menu a.mkt-btn{margin-top:1.4rem;align-self:flex-start;border-bottom:none;}
 @media (min-width:961px){.mkt-mobile-menu{display:none;}}
@@ -83,8 +95,8 @@
 @media (max-width:800px){.mkt-footer-grid{grid-template-columns:repeat(2,1fr);}}
 .mkt-footer-grid h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mkt-text-muted);margin-bottom:.8rem;}
 .mkt-footer-grid ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem;}
-.mkt-footer-grid a{font-size:.84rem;color:var(--mkt-text-muted);}
-.mkt-footer-grid a:hover{color:var(--mkt-text);}
+.mkt .mkt-footer-grid a{font-size:.84rem;color:var(--mkt-text-muted);}
+.mkt .mkt-footer-grid a:hover{color:var(--mkt-text);}
 .mkt-footer-bottom{padding-top:1.5rem;border-top:1px solid var(--mkt-border);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.8rem;color:var(--mkt-text-muted);}
 .mkt-footer-badges{display:flex;gap:1.2rem;flex-wrap:wrap;}
 .mkt-footer-badges span{display:inline-flex;align-items:center;gap:.35rem;font-weight:600;color:var(--mkt-p700);}
@@ -318,6 +330,21 @@
 .mkt-step-num{width:44px;height:44px;border-radius:50%;background:var(--mkt-p700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;margin:0 auto .8rem;}
 .mkt-step h4{font-size:.92rem;margin-bottom:.35rem;}
 .mkt-step p{font-size:.8rem;color:var(--mkt-text-muted);}
+
+/* ---------- modale "comment ça marche" (déclenchée depuis le header, cf. F-nav) ----------
+   Reste dans ce monde CSS (jamais <x-adm.modal>, propre à admin.css) : mêmes idées
+   (role="dialog"/aria-modal, Échap + piège de focus gérés en JS dans marketplace.js,
+   voir bindHowItWorksModal) mais un balisage/CSS .mkt-* autonomes. */
+.mkt-modal-back{position:fixed;inset:0;z-index:200;background:rgba(22,39,28,.55);display:flex;align-items:center;justify-content:center;padding:1.5rem;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease;}
+.mkt-modal-back.open{opacity:1;visibility:visible;}
+.mkt-modal{background:var(--mkt-card);border-radius:var(--mkt-r-xl);box-shadow:var(--mkt-shadow-md);max-width:640px;width:100%;max-height:min(88vh,720px);overflow-y:auto;}
+.mkt-modal-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 1.4rem;border-bottom:1px solid var(--mkt-border);position:sticky;top:0;background:var(--mkt-card);}
+.mkt-modal-head h2{margin:0;font-size:1.1rem;font-weight:800;}
+.mkt-modal-close{width:34px;height:34px;border-radius:50%;border:none;background:var(--mkt-p50);color:var(--mkt-text);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;}
+.mkt-modal-close svg{width:16px;height:16px;}
+.mkt-modal-close:hover{background:var(--mkt-p100);}
+.mkt-modal-body{padding:1.4rem;}
+.mkt-modal-lead{margin:0 0 1.6rem;color:var(--mkt-text-muted);font-size:.9rem;line-height:1.55;}
 
 /* ---------- onglets ---------- */
 .mkt-tabs{display:flex;gap:.3rem;border-bottom:1px solid var(--mkt-border);flex-wrap:wrap;}

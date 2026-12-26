@@ -41,13 +41,27 @@
      /fondateur) — masqué tant qu'aucune n'est publiée, jamais un bandeau vide. --}}
 @if ($awards->isNotEmpty())
 <section class="awards-strip reveal" aria-label="Distinctions">
-  <div class="wrap awards-strip-list">
-    @foreach ($awards as $award)
-      <div class="awards-strip-item">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/></svg>
-        <span>@if($award->year)<b>{{ $award->year }}</b> — @endif{{ $award->localized('title') }}</span>
+  <div class="wrap">
+    <div class="marquee">
+      <div class="marquee-track">
+        <div class="marquee-set">
+          @foreach ($awards as $award)
+            <div class="awards-strip-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/></svg>
+              <span>@if($award->year)<b>{{ $award->year }}</b> — @endif{{ $award->localized('title') }}</span>
+            </div>
+          @endforeach
+        </div>
+        <div class="marquee-set" aria-hidden="true">
+          @foreach ($awards as $award)
+            <div class="awards-strip-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/></svg>
+              <span>@if($award->year)<b>{{ $award->year }}</b> — @endif{{ $award->localized('title') }}</span>
+            </div>
+          @endforeach
+        </div>
       </div>
-    @endforeach
+    </div>
   </div>
 </section>
 @endif

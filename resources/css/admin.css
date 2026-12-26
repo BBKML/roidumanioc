@@ -1,23 +1,23 @@
 /* Back-office — porté de la maquette tableau-de-bord.html (design validé). */
 :root{
-  /* Palette retintée façon Stitch (voir marketplace.css / vitrine.css) — mêmes noms de
-     variable qu'avant, seules les valeurs changent, pour ne jamais avoir à toucher les
-     ~650 lignes qui les consomment. */
-  --soil:#0a260c;
-  --soil-700:#134017;
-  --leaf:#1b5e20;
-  --leaf-600:#2e7d32;
-  --gold:#388e3c;
-  --gold-soft:#c8e6c9;
-  --cream:#f8faf8;
-  --bg:#f3fcf3;
-  --paper:#ffffff;
-  --ink:#0f172a;
-  --ink-soft:#475569;
-  --sand:#e2e8f0;
-  --sand-2:#eef2f1;
-  --ok:#1b5e20;
-  --ok-bg:#e8f5e9;
+  /* Palette d'origine restaurée sur demande client (voir marketplace.css / vitrine.css) —
+     mêmes noms de variable qu'avant, seules les valeurs reviennent à celles d'avant la
+     refonte Stitch, pour ne jamais avoir à toucher les ~650 lignes qui les consomment. */
+  --soil:#16271c;
+  --soil-700:#22402c;
+  --leaf:#2f7a41;
+  --leaf-600:#3b9a4f;
+  --gold:#c6952f;
+  --gold-soft:#f0e4c4;
+  --cream:#f6f2e6;
+  --bg:#f1efe4;
+  --paper:#fffdf7;
+  --ink:#1b2a1d;
+  --ink-soft:#5c6a5c;
+  --sand:#e4dcc6;
+  --sand-2:#eee7d6;
+  --ok:#2f7a41;
+  --ok-bg:#e4f0e4;
   --warn:#b45309;
   --warn-bg:#fef3c7;
   --danger:#b91c1c;
@@ -25,7 +25,7 @@
   --info:#0369a1;
   --info-bg:#e0f2fe;
   --r:12px;
-  --shadow:0 12px 32px -14px rgba(10,38,12,.28);
+  --shadow:0 12px 32px -14px rgba(22,39,28,.28);
   --sidebar:240px;
 }
 *,*::before,*::after{box-sizing:border-box;}
@@ -64,32 +64,32 @@ img{display:block;max-width:100%;}
 .brand b{font-family:"Plus Jakarta Sans",sans-serif;font-size:.95rem;display:block;line-height:1;}
 .brand span{font-size:.56rem;font-weight:800;letter-spacing:.16em;color:var(--gold);text-transform:uppercase;}
 
-.side-user{background:rgba(248,250,248,.07);border:1px solid rgba(248,250,248,.14);border-radius:10px;padding:.6rem .7rem;margin-bottom:.6rem;display:flex;align-items:center;gap:.55rem;}
+.side-user{background:rgba(246,242,230,.07);border:1px solid rgba(246,242,230,.14);border-radius:10px;padding:.6rem .7rem;margin-bottom:.6rem;display:flex;align-items:center;gap:.55rem;}
 .side-user .avatar{width:34px;height:34px;font-size:.76rem;flex:none;}
 .side-user .su-txt{min-width:0;flex:1;}
 .side-user .su-txt b{display:block;font-size:.78rem;font-weight:700;color:#fff;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.side-user .su-role{display:block;font-size:.62rem;color:rgba(248,250,248,.5);font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-top:.1rem;}
-.side-user button{flex:none;background:none;border:none;color:rgba(248,250,248,.55);padding:.25rem;}
+.side-user .su-role{display:block;font-size:.62rem;color:rgba(246,242,230,.5);font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-top:.1rem;}
+.side-user button{flex:none;background:none;border:none;color:rgba(246,242,230,.55);padding:.25rem;}
 .side-user button:hover{color:var(--gold);}
 
-.nav-label{font-size:.62rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(248,250,248,.4);padding:.9rem .6rem .3rem;}
+.nav-label{font-size:.62rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(246,242,230,.4);padding:.9rem .6rem .3rem;}
 .nav-item{
   display:flex;align-items:center;gap:.7rem;width:100%;border:none;background:none;text-align:left;
-  color:rgba(248,250,248,.82);font-weight:600;font-size:.83rem;padding:.6rem .65rem;border-radius:9px;
+  color:rgba(246,242,230,.82);font-weight:600;font-size:.83rem;padding:.6rem .65rem;border-radius:9px;
 }
-.nav-item:hover{background:rgba(248,250,248,.07);color:#fff;}
+.nav-item:hover{background:rgba(246,242,230,.07);color:#fff;}
 .nav-item.on{background:var(--leaf);color:#fff;}
 .nav-item .ic{width:17px;height:17px;flex:none;}
 .nav-item .tag{margin-left:auto;background:var(--gold);color:var(--soil);font-size:.62rem;font-weight:800;border-radius:20px;padding:.05rem .4rem;}
-.sidebar-foot{margin-top:auto;padding-top:1rem;font-size:.7rem;color:rgba(248,250,248,.45);}
-.sidebar-foot button{color:rgba(248,250,248,.6);background:none;border:1px solid rgba(248,250,248,.16);border-radius:8px;padding:.45rem .7rem;font-weight:700;font-size:.72rem;width:100%;margin-top:.4rem;}
-.foot-site{display:block;color:var(--gold-soft);font-weight:700;font-size:.78rem;padding:.55rem .65rem;border-radius:9px;border:1px solid rgba(46,125,50,.22);}
-.foot-site:hover{background:rgba(46,125,50,.1);}
+.sidebar-foot{margin-top:auto;padding-top:1rem;font-size:.7rem;color:rgba(246,242,230,.45);}
+.sidebar-foot button{color:rgba(246,242,230,.6);background:none;border:1px solid rgba(246,242,230,.16);border-radius:8px;padding:.45rem .7rem;font-weight:700;font-size:.72rem;width:100%;margin-top:.4rem;}
+.foot-site{display:block;color:var(--gold-soft);font-weight:700;font-size:.78rem;padding:.55rem .65rem;border-radius:9px;border:1px solid rgba(59,154,79,.22);}
+.foot-site:hover{background:rgba(59,154,79,.1);}
 a.brand:hover b{color:var(--gold-soft);}
 
 .main{min-width:0;display:flex;flex-direction:column;}
 .topbar{
-  position:sticky;top:0;z-index:20;background:rgba(248,250,248,.85);backdrop-filter:blur(8px);
+  position:sticky;top:0;z-index:20;background:rgba(246,242,230,.85);backdrop-filter:blur(8px);
   border-bottom:1px solid var(--sand);padding:.85rem clamp(1rem,3vw,2rem);
   display:flex;align-items:center;gap:1rem;
 }
@@ -224,6 +224,57 @@ button.adm-page:hover{background:var(--cream);border-color:var(--ink-soft);}
 .btn.danger:hover{background:var(--danger-bg);}
 .btn .ic{width:15px;height:15px;}
 .link-btn{background:none;border:none;color:var(--leaf);font-weight:700;font-size:.78rem;padding:0;}
+/* Signalé en usage réel ("j'aime pas le design de la liste", Messages/RegistrationLeads) :
+   .link-btn colore tout son contenu en vert, correct pour un petit lien ("Fermer",
+   "Réinitialiser la recherche"…) mais pas pour le nom/objet en gros caractères qui sert de
+   titre de carte — ça donnait une liste entièrement verte, criarde. .card-title-btn (posé
+   en plus de .link-btn sur ces deux boutons précis) remet un texte neutre, ne garde le vert
+   que sur l'indice visuel de survol. */
+.card-title-btn{color:var(--ink);}
+.card-title-btn:hover b{color:var(--leaf);text-decoration:underline;}
+
+/* ---------- liste "Prospects" (Admin\RegistrationLeads) — refonte demandée à partir d'une
+   maquette (bannière + lignes à avatar coloré), couleurs adaptées à la palette du site (vert/
+   or/terre) plutôt que le bleu de la maquette d'origine. */
+.lead-banner{
+  position:relative;overflow:hidden;border-radius:var(--mkt-r-xl);
+  background:linear-gradient(135deg,var(--mkt-p700) 0%,var(--mkt-p900) 100%);
+  color:#fff;padding:1.3rem 1.6rem;display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap;
+}
+.lead-banner-icon{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:none;}
+.lead-banner-icon svg{width:22px;height:22px;}
+.lead-banner-text{flex:1;min-width:200px;}
+.lead-banner-text h3{color:#fff;font-size:1.05rem;margin:0 0 .2rem;}
+.lead-banner-text p{color:rgba(255,255,255,.82);margin:0;font-size:.84rem;}
+.lead-banner .pill{background:rgba(255,255,255,.2);color:#fff;font-size:.78rem;flex:none;}
+
+.lead-item{border-bottom:1px solid var(--sand);}
+.lead-item:last-child{border-bottom:none;}
+.lead-row-btn{display:block;width:100%;background:none;border:none;padding:0;cursor:pointer;text-align:left;font:inherit;color:inherit;}
+.lead-row-btn:hover .lead-row{background:var(--sand-2);}
+.lead-row{display:flex;align-items:center;gap:1rem;padding:.85rem 1.3rem;flex-wrap:wrap;transition:background .12s ease;border-radius:8px;}
+.lead-avatar{position:relative;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.84rem;flex:none;}
+.lead-avatar-0{background:var(--leaf);}
+.lead-avatar-1{background:var(--gold);}
+.lead-avatar-2{background:var(--clay);}
+.lead-avatar-3{background:var(--soil-700);}
+.lead-avatar-4{background:var(--leaf-600);}
+.lead-avatar-dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--ok);border:2px solid var(--paper);}
+.lead-identity{min-width:180px;flex:1 1 220px;}
+.lead-identity b{display:block;font-size:.9rem;color:var(--ink);}
+.lead-contact{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.77rem;color:var(--ink-soft);margin-top:.2rem;}
+.lead-contact span{display:inline-flex;align-items:center;gap:.3rem;}
+.lead-contact svg{width:13px;height:13px;flex:none;}
+.lead-campaign{flex:1 1 170px;min-width:150px;}
+.lead-campaign-pill{display:inline-flex;align-items:center;gap:.35rem;background:var(--ok-bg);color:var(--leaf);font-size:.73rem;font-weight:700;padding:.25rem .6rem;border-radius:999px;white-space:nowrap;}
+.lead-campaign-pill svg{width:13px;height:13px;flex:none;}
+.lead-campaign-sub{display:block;font-size:.73rem;color:var(--ink-soft);margin-top:.25rem;}
+.lead-meta{display:flex;align-items:center;gap:.9rem;flex:none;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;}
+.lead-time{display:inline-flex;align-items:center;gap:.3rem;font-size:.77rem;color:var(--ink-soft);white-space:nowrap;}
+.lead-time svg{width:13px;height:13px;flex:none;}
+.lead-chevron{width:17px;height:17px;color:var(--ink-soft);transition:transform .15s ease;flex:none;}
+.lead-chevron.is-open{transform:rotate(90deg);}
+@media(max-width:720px){.lead-meta{width:100%;justify-content:space-between;margin-left:0;}}
 .row-actions{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end;align-items:center;}
 .icon-actions{display:inline-flex;gap:.35rem;justify-content:flex-end;flex-wrap:nowrap;}
 .iact{width:32px;height:32px;border-radius:8px;border:1px solid var(--sand);background:var(--paper);display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft);flex:none;transition:background .15s ease,color .15s ease,border-color .15s ease;}
@@ -254,7 +305,7 @@ button.adm-page:hover{background:var(--cream);border-color:var(--ink-soft);}
    colore jamais une sous-zone, une seule surface plate + bordure/ombre pour l'élévation).
    CSS uniquement — structure HTML, attributs ARIA et JS (Phase 7, bindModalA11y)
    inchangés. #confirmDialog est exclu ci-dessous (règle : ne jamais changer sa forme). */
-.modal{background:var(--paper);border-radius:16px;width:100%;max-width:520px;box-shadow:0 4px 12px -4px rgba(15,23,42,.10),0 2px 4px -2px rgba(15,23,42,.06);border:1px solid var(--sand);}
+.modal{background:var(--paper);border-radius:16px;width:100%;max-width:520px;box-shadow:0 4px 12px -4px rgba(27,42,29,.10),0 2px 4px -2px rgba(27,42,29,.06);border:1px solid var(--sand);}
 .modal.modal-wide{max-width:1180px;}
 .modal-head{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1.3rem;border-bottom:1px solid var(--sand);}
 .modal-head h3{font-size:1.1rem;}
@@ -318,7 +369,7 @@ button.adm-page:hover{background:var(--cream);border-color:var(--ink-soft);}
 
 .rf-item{display:flex;align-items:center;gap:.5rem;background:var(--cream);border:1px solid var(--sand);border-radius:10px;padding:.5rem .6rem;}
 .rf-item-heading{background:var(--gold-soft);border-color:var(--gold);}
-.rf-item-tag{flex:none;font-size:.68rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--gold,#388e3c);}
+.rf-item-tag{flex:none;font-size:.68rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--gold,#c6952f);}
 .rf-item-input{flex:1;min-width:0;border:1px solid var(--sand);border-radius:8px;padding:.4rem .6rem;font:inherit;font-size:.85rem;background:var(--paper);}
 .rf-item-label{flex:0 0 34%;font-weight:700;}
 .rf-item-actions{display:flex;gap:.25rem;flex:none;}
@@ -421,7 +472,7 @@ ul.reset{margin:0;padding:0;list-style:none;}
 .auth-brand .tag{color:var(--gold);font-weight:800;font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;}
 .auth-brand h2{font-family:"Plus Jakarta Sans",sans-serif;font-weight:600;font-size:clamp(1.5rem,2.6vw,2.1rem);line-height:1.18;max-width:16ch;}
 .auth-brand ul{list-style:none;padding:0;margin:auto 0 0;display:flex;flex-direction:column;gap:.7rem;}
-.auth-brand li{display:flex;gap:.55rem;align-items:flex-start;font-size:.88rem;color:rgba(248,250,248,.82);}
+.auth-brand li{display:flex;gap:.55rem;align-items:flex-start;font-size:.88rem;color:rgba(246,242,230,.82);}
 .auth-brand li::before{content:"✦";color:var(--gold);}
 .auth-scroll{display:flex;align-items:center;justify-content:center;padding:2rem 1.5rem;overflow-y:auto;}
 .auth-form{width:100%;max-width:400px;}
@@ -471,8 +522,8 @@ ul.reset{margin:0;padding:0;list-style:none;}
 .lesson-list button.done .tick{background:var(--leaf);border-color:var(--leaf);color:#fff;}
 .lesson-list button .lm{flex:1;min-width:0;}
 .lesson-list button .lm span{display:block;font-size:.68rem;color:var(--ink-soft);font-weight:700;}
-.video{aspect-ratio:16/9;background:linear-gradient(135deg,var(--soil),var(--soil-700));border-radius:var(--r);display:flex;align-items:center;justify-content:center;color:rgba(248,250,248,.8);margin-bottom:1.2rem;}
-.video .play{width:60px;height:60px;border-radius:50%;background:rgba(248,250,248,.15);display:flex;align-items:center;justify-content:center;}
+.video{aspect-ratio:16/9;background:linear-gradient(135deg,var(--soil),var(--soil-700));border-radius:var(--r);display:flex;align-items:center;justify-content:center;color:rgba(246,242,230,.8);margin-bottom:1.2rem;}
+.video .play{width:60px;height:60px;border-radius:50%;background:rgba(246,242,230,.15);display:flex;align-items:center;justify-content:center;}
 .lesson-body h3{font-size:1.3rem;margin-bottom:.3rem;}
 .lesson-body p{margin:.7rem 0;color:var(--ink-soft);}
 .keypoints{background:var(--cream);border:1px solid var(--sand);border-radius:var(--r);padding:1rem 1.2rem;margin:1.2rem 0;}
@@ -550,7 +601,7 @@ ul.reset{margin:0;padding:0;list-style:none;}
 .step:last-child .step-line{display:none;}
 .step.is-done .step-dot{background:var(--leaf);border-color:var(--leaf);color:#fff;}
 .step.is-done .step-line{background:var(--leaf);}
-.step.is-current .step-dot{background:var(--paper);border-color:var(--leaf);color:var(--leaf);box-shadow:0 0 0 4px rgba(27,94,32,.15);}
+.step.is-current .step-dot{background:var(--paper);border-color:var(--leaf);color:var(--leaf);box-shadow:0 0 0 4px rgba(47,122,65,.15);}
 .step.is-terminal .step-dot{background:var(--danger);border-color:var(--danger);color:#fff;}
 .step-body{padding-top:.2rem;}
 .step-body b{display:block;font-size:.92rem;}

@@ -26,7 +26,7 @@
     @forelse ($messages as $m)
       <div class="mkt-card" wire:key="msg-{{ $m->id }}" style="{{ $m->status->value === 'nouveau' ? 'border-color:var(--leaf)' : '' }}">
         <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start">
-          <button class="link-btn" style="text-align:left" wire:click="open({{ $m->id }})">
+          <button class="link-btn card-title-btn" style="text-align:left" wire:click="open({{ $m->id }})">
             <b style="font-size:.95rem">{{ $m->subject ?: '(sans sujet)' }}</b>
             <div class="muted" style="font-weight:500;font-size:.82rem">
               {{ $m->name }} · {{ $m->email }}@if ($m->phone) · {{ $m->phone }}@endif

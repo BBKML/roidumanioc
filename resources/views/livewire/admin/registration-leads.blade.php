@@ -18,6 +18,23 @@
     </div>
   </div>
 
+  {{-- Bannière d'attention (maquette fournie, couleurs adaptées à la palette du site) —
+       masquée s'il n'y a aucun nouveau prospect (jamais un badge/bandeau à 0, même doctrine
+       que l'indicateur communauté de l'accueil). Affiche toujours le compte des NOUVEAUX,
+       peu importe l'onglet actif ci-dessous : c'est le chiffre qui appelle une action. --}}
+  @if ($counts['nouveau'] > 0)
+    <div class="lead-banner">
+      <div class="lead-banner-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.1 2.7 3 6 3s6-1.9 6-3v-5"/></svg>
+      </div>
+      <div class="lead-banner-text">
+        <h3>Nouveaux candidats</h3>
+        <p>{{ $counts['nouveau'] }} personne{{ $counts['nouveau'] > 1 ? 's ont' : ' a' }} récemment manifesté {{ $counts['nouveau'] > 1 ? 'leur' : 'son' }} intérêt</p>
+      </div>
+      <span class="pill"><span class="dot"></span>Nouveau {{ $counts['nouveau'] }}</span>
+    </div>
+  @endif
+
   <div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:center">
     <label class="search" style="background:var(--paper)">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -39,24 +56,44 @@
     <x-adm.loading-note target="search,setFilter,formId" />
   </div>
 
-  <div style="display:flex;flex-direction:column;gap:.7rem">
+  <div class="mkt-card">
     @forelse ($leads as $lead)
-      <div class="mkt-card" wire:key="lead-{{ $lead->id }}" style="{{ $lead->status->value === 'nouveau' ? 'border-color:var(--leaf)' : '' }}">
-        <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start">
-          <button class="link-btn" style="text-align:left" wire:click="open({{ $lead->id }})">
-            <b style="font-size:.95rem">{{ $lead->fullName() }}</b>
-            <div class="muted" style="font-weight:500;font-size:.82rem">
-              {{ $lead->phone_1 }}@if ($lead->email) · {{ $lead->email }}@endif · {{ $lead->registrationForm->title }}
+      <div class="lead-item" wire:key="lead-{{ $lead->id }}">
+        <button class="lead-row-btn" wire:click="open({{ $lead->id }})">
+          <div class="lead-row">
+            <div class="lead-avatar lead-avatar-{{ $loop->index % 5 }}">
+              {{ mb_strtoupper(mb_substr($lead->first_name, 0, 1).mb_substr($lead->last_name, 0, 1)) }}
+              @if ($lead->status->value === 'nouveau')<span class="lead-avatar-dot" aria-hidden="true"></span>@endif
             </div>
-          </button>
-          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-            <span class="muted" style="font-size:.76rem">{{ $lead->created_at->diffForHumans() }}</span>
-            <x-adm.pill :status="$lead->status" />
+            <div class="lead-identity">
+              <b>{{ $lead->fullName() }}</b>
+              <div class="lead-contact">
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>{{ $lead->phone_1 }}</span>
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4V4Z"/><path d="m22 6-10 7L2 6"/></svg>{{ $lead->email ?: '—' }}</span>
+              </div>
+            </div>
+            <div class="lead-campaign">
+              <span class="lead-campaign-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.1 2.7 3 6 3s6-1.9 6-3v-5"/></svg>
+                {{ $lead->registrationForm->title }}
+              </span>
+              @if ($lead->registrationForm->subtitle)
+                <span class="lead-campaign-sub">{{ $lead->registrationForm->subtitle }}</span>
+              @endif
+            </div>
+            <div class="lead-meta">
+              <span class="lead-time">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                {{ $lead->created_at->diffForHumans() }}
+              </span>
+              <x-adm.pill :status="$lead->status" />
+              <svg class="lead-chevron {{ $openId === $lead->id ? 'is-open' : '' }}" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
           </div>
-        </div>
+        </button>
 
         @if ($openId === $lead->id)
-          <div style="margin-top:.9rem;border-top:1px solid var(--sand);padding-top:.9rem">
+          <div style="padding:0 1.3rem 1.1rem">
             <div class="table-wrap" style="border:none">
               <table style="font-size:.85rem">
                 <tbody>
@@ -113,7 +150,7 @@
         @endif
       </div>
     @empty
-      <div class="mkt-card"><div class="empty"><p>Aucun prospect dans cette vue.</p></div></div>
+      <div class="empty" style="padding:1.6rem"><p>Aucun prospect dans cette vue.</p></div>
     @endforelse
   </div>
 

@@ -80,6 +80,96 @@
   // prefers-reduced-motion:reduce → aucun IntersectionObserver instancié, les .count-up
   // gardent simplement leur valeur réelle déjà rendue côté serveur (aucune animation).
 
+  // Titre du hero "tapé" à l'écran, caractère par caractère, en boucle (demande explicite :
+  // "animation par saisir", puis "à chaque 2 secondes" — le titre reste affiché 2s une fois
+  // tapé, puis s'efface et se retape, indéfiniment). title_html vient du CMS mais son HTML
+  // autorisé se limite à <br> et <em> (cf. content-sections.php) — un petit tokenizer maison
+  // suffit, pas besoin de gérer du HTML arbitraire. lead/hero-actions/hero-trust restent
+  // masqués (voir vitrine.css) jusqu'à la classe .typed-done posée ici à la toute première
+  // frappe complète — seule cette première fois compte, les boucles suivantes ne la retirent
+  // jamais (sinon le reste du hero clignoterait à chaque cycle).
+  var typeHero=function(){
+    var content=document.querySelector('.hero-content');
+    var h1=content&&content.querySelector('h1');
+    if(!h1||h1.dataset.typed)return;
+    if(!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: no-preference)').matches))return;
+    h1.dataset.typed='1';
+
+    var tokens=[];
+    (function walk(node,inEm){
+      node.childNodes.forEach(function(child){
+        if(child.nodeType===Node.TEXT_NODE){
+          child.textContent.split('').forEach(function(ch){tokens.push({v:ch,em:inEm});});
+        }else if(child.tagName==='BR'){
+          tokens.push({br:true});
+        }else if(child.tagName==='EM'){
+          walk(child,true);
+        }else{
+          // Balise inattendue (hors <br>/<em> autorisés côté CMS) : on tape son texte tel
+          // quel plutôt que d'échouer.
+          child.textContent.split('').forEach(function(ch){tokens.push({v:ch,em:inEm});});
+        }
+      });
+    })(h1,false);
+
+    h1.innerHTML='';
+    h1.style.opacity='1';
+    var caret=document.createElement('span');
+    caret.className='hero-caret';
+    caret.setAttribute('aria-hidden','true');
+
+    var revealed=0;
+    var render=function(){
+      var html='';
+      var inEm=false;
+      for(var j=0;j<revealed;j++){
+        var tok=tokens[j];
+        if(tok.br){html+='<br>';continue;}
+        if(tok.em&&!inEm){html+='<em>';inEm=true;}
+        if(!tok.em&&inEm){html+='</em>';inEm=false;}
+        html+=tok.v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      }
+      if(inEm)html+='</em>';
+      h1.innerHTML=html;
+      h1.appendChild(caret);
+    };
+
+    // wire:navigate remplace tout le <body> sur une navigation vers/depuis l'accueil (pages
+    // Blade classiques) : le h1 d'origine est alors détaché du document, mais la boucle
+    // (setTimeout imbriqués) continuerait sinon indéfiniment sur ce nœud orphelin — jamais
+    // nettoyée, jamais garbage-collectée (la closure la retient). On s'arrête dès que ce n'est
+    // plus le cas plutôt que d'ajouter un listener de "destruction" qui n'existe pas nativement.
+    var eraseStep=function(){
+      if(!h1.isConnected)return;
+      revealed--;
+      render();
+      if(revealed<=0){
+        setTimeout(typeStep,500);
+        return;
+      }
+      setTimeout(eraseStep,16);
+    };
+
+    var typeStep=function(){
+      if(!h1.isConnected)return;
+      revealed++;
+      render();
+      if(revealed>=tokens.length){
+        setTimeout(function(){
+          if(!h1.isConnected)return;
+          content.classList.add('typed-done');
+          setTimeout(eraseStep,2000);
+        },350);
+        return;
+      }
+      setTimeout(typeStep,tokens[revealed-1].br?260:28+Math.random()*34);
+    };
+
+    setTimeout(typeStep,300);
+  };
+  typeHero();
+  document.addEventListener('livewire:navigated',typeHero);
+
   // Compte à rebours des cartes événement (page /evenements) — même principe que le
   // compteur du formulaire d'inscription (data-deadline en ISO 8601, recalculé côté
   // client), simplifié en jours/heures/minutes pour rester sobre sur plusieurs cartes
