@@ -79,9 +79,15 @@ class SiteContentSeeder extends Seeder
                 'eyebrow' => 'Formations',
                 'title' => 'Apprendre le manioc, sérieusement.',
                 'lead' => "Des parcours courts et concrets, du premier plant jusqu'à la vente. Deux formations d'introduction sont entièrement gratuites.",
+            ]],
+            // Bandeau de la page /formations (les boutons viennent de SiteContent::LANG_DEFAULTS).
+            'formations_page' => ['label' => 'Page Formations', 'data' => [
+                'eyebrow' => 'Formations',
+                'title' => 'Apprendre le manioc, sérieusement.',
+                'lead' => "Des parcours courts et concrets, du premier plant jusqu'à la vente. Deux formations d'introduction sont entièrement gratuites.",
                 'image' => ['src' => 'img/formation-champ.jpg', 'alt' => 'Formation pratique dans un champ de manioc'],
             ]],
-            'marketplace_section' => ['label' => 'Boutique officielle (titres)', 'data' => [
+            'marketplace_section' => ['label' => 'Page Boutique officielle', 'data' => [
                 'eyebrow' => 'Le Marché',
                 'title' => 'Boutique officielle & annonces',
                 'lead' => 'Boutures, intrants, produits du Roi du Manioc et annonces de nos producteurs, à commander directement.',
@@ -103,7 +109,7 @@ class SiteContentSeeder extends Seeder
                     ['title' => 'Échangez en direct', 'text' => "Organisez la livraison et le paiement entre vous — la plateforme ne touche jamais l'argent."],
                 ],
             ]],
-            'evenements_section' => ['label' => 'Section Événements (titres)', 'data' => [
+            'evenements_section' => ['label' => 'Page Événements', 'data' => [
                 'eyebrow' => 'Événements & rencontres',
                 'title' => 'Les prochains<br><em>rendez-vous</em> du royaume.',
                 'lead' => 'Rencontres, formations en présentiel, foires et journées portes ouvertes : suivez ici les activités à venir du Roi du Manioc.',
@@ -116,7 +122,12 @@ class SiteContentSeeder extends Seeder
                 'button_producer' => 'Je suis producteur',
                 'button_buyer' => 'Je suis acheteur',
             ]],
-            'communaute' => ['label' => 'Communauté & témoignages', 'data' => [
+            'communaute' => ['label' => 'Communauté (accueil)', 'data' => [
+                'eyebrow' => 'La communauté',
+                'title' => 'On avance mieux ensemble.',
+            ]],
+            // Page /communaute (boutons et titres des témoignages : SiteContent::LANG_DEFAULTS).
+            'communaute_page' => ['label' => 'Page Communauté', 'data' => [
                 'eyebrow' => 'La communauté',
                 'title' => 'On avance mieux ensemble.',
                 'lead' => 'Producteurs, transformatrices, acheteurs : la communauté partage questions, conseils et réussites au quotidien.',
@@ -127,7 +138,7 @@ class SiteContentSeeder extends Seeder
                 'title' => 'Un travail salué au plus haut niveau.',
                 'image' => ['src' => 'img/ceremonie-attestations.jpg', 'alt' => 'Producteurs recevant leurs attestations lors d\'une cérémonie'],
             ]],
-            'fondateur' => ['label' => 'Le fondateur', 'data' => [
+            'fondateur' => ['label' => 'Page du fondateur', 'data' => [
                 'eyebrow' => 'Le fondateur',
                 'quote' => "La clé du succès en agriculture, c'est la régularité et la bonne information. Le manioc peut nourrir un continent — à nous de lui rendre sa couronne.",
                 'name' => 'Seggo Kobenan Michel',
@@ -157,7 +168,10 @@ class SiteContentSeeder extends Seeder
                 'map_zoom' => '14',
             ]],
             // Texte fourni par Le Roi du Manioc — volontairement vide au seed, jamais rédigé ici (§44).
-            'legal' => ['label' => 'Mentions légales & confidentialité', 'data' => [
+            // Bandeau de la page /contact : entièrement tiré des fichiers de langue (LANG_DEFAULTS).
+            'contact' => ['label' => 'Page Contact', 'data' => []],
+            'erreurs' => ['label' => "Pages d'erreur", 'data' => []],
+            'legal' => ['label' => 'Textes légaux', 'data' => [
                 'mentions_legales' => '',
                 'politique_confidentialite' => '',
                 'charte_utilisation' => '',
@@ -166,9 +180,14 @@ class SiteContentSeeder extends Seeder
 
         $pos = 0;
         foreach ($sections as $key => $section) {
+            $data = SiteContent::wrapMonolingual($section['data'], $key);
+            foreach (SiteContent::LANG_DEFAULTS[$key] ?? [] as $field => $langKey) {
+                $data[$field] = SiteContent::bilingualFromLang($langKey);
+            }
+
             SiteContent::updateOrCreate(
                 ['key' => $key],
-                ['label' => $section['label'], 'data' => SiteContent::wrapMonolingual($section['data'], $key), 'position' => $pos++],
+                ['label' => $section['label'], 'data' => $data, 'position' => $pos++],
             );
         }
 

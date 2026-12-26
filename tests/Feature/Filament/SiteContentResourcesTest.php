@@ -105,6 +105,13 @@ class SiteContentResourcesTest extends TestCase
         $this->assertSame(route('home').'#mission', SiteContentResource::previewUrlFor($this->section('mission')));
         $this->assertSame(route('events.index'), SiteContentResource::previewUrlFor($this->section('evenements_section')));
         $this->assertSame(route('legal.notice'), SiteContentResource::previewUrlFor($this->section('legal')));
+        $this->assertSame(route('formations.index'), SiteContentResource::previewUrlFor($this->section('formations_page')));
+        $this->assertSame(route('communaute.show'), SiteContentResource::previewUrlFor($this->section('communaute_page')));
+        $this->assertSame(route('contact'), SiteContentResource::previewUrlFor($this->section('contact')));
+        // Une page d'erreur n'a pas d'adresse : pas de bouton « Voir sur le site ».
+        $this->assertNull(SiteContentResource::previewUrlFor($this->section('erreurs')));
+        $this->actingAs($this->admin)->get(SiteContentResource::getUrl('edit', ['record' => 'erreurs']))
+            ->assertOk()->assertSee('Page introuvable (404)')->assertDontSee('Voir sur le site');
     }
 
     public function test_learners_cannot_open_the_cms(): void

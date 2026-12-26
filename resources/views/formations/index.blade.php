@@ -2,31 +2,32 @@
     $img = fn ($path, $fallback = 'img/champ-manioc.jpg') => asset($path ?: $fallback);
     $fcfa = fn ($n) => number_format((int) $n, 0, ',', ' ').' FCFA';
     $freeCount = $formations->filter(fn ($f) => $f->isFree())->count();
+    $text = fn (string $field, string $fallbackKey) => filled($page[$field] ?? null) ? $page[$field] : __($fallbackKey);
 @endphp
-<x-public-layout :title="$section['title'] ?? 'Formations'" :description="$section['lead'] ?? null">
+<x-public-layout :title="$text('title', 'site.pages.formations_title')" :description="$page['lead'] ?? null">
 
 <main id="main">
 <span id="top"></span>
 
 <x-page-hero
-    :eyebrow="$section['eyebrow'] ?? 'Formations'"
-    :title="$section['title'] ?? 'Apprendre le manioc, sérieusement.'"
-    :lead="$section['lead'] ?? null"
-    :image="$img(data_get($section, 'image.src'), 'img/formation-champ.jpg')"
-    :image-alt="data_get($section, 'image.alt', '')"
+    :eyebrow="$text('eyebrow', 'site.pages.formations_eyebrow')"
+    :title="$text('title', 'site.pages.formations_title')"
+    :lead="$page['lead'] ?? null"
+    :image="$img(data_get($page, 'image.src'), 'img/formation-champ.jpg')"
+    :image-alt="data_get($page, 'image.alt', '')"
     :crumbs="[[__('site.footer.formations')]]">
   <x-slot:actions>
-    <a href="#catalogue" class="btn">Voir le catalogue</a>
+    <a href="#catalogue" class="btn">{{ $text('button1', 'site.pages.formations_catalogue_button') }}</a>
     <a href="{{ route('events.index') }}" class="btn ghost">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-      Formations en présentiel
+      {{ $text('button2', 'site.pages.formations_events_button') }}
     </a>
   </x-slot:actions>
   @if ($formations->count())
     <x-slot:stats>
-      <div><b class="count-up">{{ $formations->count() }}</b><span>Formation{{ $formations->count() > 1 ? 's' : '' }} au catalogue</span></div>
+      <div><b class="count-up">{{ $formations->count() }}</b><span>{{ trans_choice('site.pages.formations_count', $formations->count()) }}</span></div>
       @if ($freeCount)
-        <div><b class="count-up">{{ $freeCount }}</b><span>Gratuite{{ $freeCount > 1 ? 's' : '' }} pour débuter</span></div>
+        <div><b class="count-up">{{ $freeCount }}</b><span>{{ trans_choice('site.pages.formations_free_count', $freeCount) }}</span></div>
       @endif
     </x-slot:stats>
   @endif

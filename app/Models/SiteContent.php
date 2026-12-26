@@ -10,6 +10,54 @@ class SiteContent extends Model
 {
     protected $fillable = ['key', 'label', 'data', 'position'];
 
+    /**
+     * Champs CMS pré-remplis depuis les fichiers de langue, en français ET en anglais
+     * (`bilingualFromLang()`) : bandeaux et boutons des pages dont le texte vivait jusque-là
+     * dans `lang/` ou en dur dans les vues. Lu par le seeder et par la migration qui a créé
+     * ces champs ; la vue garde la même clé de langue en secours si le champ est vidé.
+     */
+    public const LANG_DEFAULTS = [
+        'formations_page' => [
+            'button1' => 'site.pages.formations_catalogue_button',
+            'button2' => 'site.pages.formations_events_button',
+        ],
+        'communaute_page' => [
+            'button1' => 'site.pages.community_join_button',
+            'button2' => 'site.pages.community_testimonials_button',
+            'partners_title' => 'site.pages.community_partners_title',
+            'testimonials_eyebrow' => 'site.pages.community_testimonials_eyebrow',
+            'testimonials_title' => 'site.pages.community_testimonials_title',
+            'testimonials_lead' => 'site.pages.community_testimonials_lead',
+        ],
+        'evenements_section' => [
+            'button1' => 'site.pages.events_list_button',
+            'button2' => 'site.pages.events_contact_button',
+        ],
+        'fondateur' => [
+            'button' => 'site.founder.formations_button',
+        ],
+        'contact' => [
+            'eyebrow' => 'site.contact.eyebrow',
+            'title' => 'site.contact.heading',
+            'lead' => 'site.contact.lead',
+        ],
+        'legal' => [
+            'notice_title' => 'site.legal.notice_title',
+            'privacy_title' => 'site.legal.privacy_title',
+            'charter_title' => 'site.legal.charter_title',
+        ],
+        'erreurs' => [
+            'not_found_title' => 'site.errors.not_found_title',
+            'not_found_lead' => 'site.errors.not_found_lead',
+            'forbidden_title' => 'site.errors.forbidden_title',
+            'forbidden_lead' => 'site.errors.forbidden_lead',
+            'expired_title' => 'site.errors.expired_title',
+            'expired_lead' => 'site.errors.expired_lead',
+            'too_many_title' => 'site.errors.too_many_title',
+            'too_many_lead' => 'site.errors.too_many_lead',
+        ],
+    ];
+
     /** Types de champ localisables (texte bilingue fr/en) — le champ "image" ne l'est pas. */
     private const LOCALIZABLE_TYPES = ['text', 'textarea', 'html', 'list'];
 
@@ -120,6 +168,19 @@ class SiteContent extends Model
 
             return filled($resolved) ? $resolved : ($value['fr'] ?? ($type === 'list' ? [] : ''));
         });
+    }
+
+    /**
+     * Texte par défaut tiré des fichiers de langue, sous forme bilingue `{fr, en}` — pour
+     * pré-remplir un champ CMS avec ce que le site affichait déjà dans les deux langues (seeder,
+     * migrations de contenu). Les entités (`&nbsp;`) sont décodées : un champ CMS est affiché
+     * échappé, jamais comme du HTML.
+     */
+    public static function bilingualFromLang(string $langKey): array
+    {
+        $text = fn (string $locale) => html_entity_decode(trans($langKey, [], $locale), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return ['fr' => $text('fr'), 'en' => $text('en')];
     }
 
     /** Valeur "à plat" (une seule langue, ex. les données de départ du seeder) -> forme bilingue. */

@@ -7,14 +7,17 @@
         ->take(2)
         ->implode('');
 @endphp
-<x-public-layout :title="$content['title'] ?? 'La communauté'" :description="$content['lead'] ?? null">
+@php
+    $text = fn (string $field, string $fallbackKey) => filled($content[$field] ?? null) ? $content[$field] : __($fallbackKey);
+@endphp
+<x-public-layout :title="$text('title', 'site.pages.community_title')" :description="$content['lead'] ?? null">
 
 <main id="main">
 <span id="top"></span>
 
 <x-page-hero
-    :eyebrow="$content['eyebrow'] ?? 'La communauté'"
-    :title="$content['title'] ?? 'On avance mieux ensemble.'"
+    :eyebrow="$text('eyebrow', 'site.pages.community_eyebrow')"
+    :title="$text('title', 'site.pages.community_title')"
     :lead="$content['lead'] ?? null"
     :image="$img(data_get($content, 'image.src'), 'img/communaute-champ.jpg')"
     :image-alt="data_get($content, 'image.alt', '')"
@@ -23,9 +26,9 @@
     @auth
       <a href="{{ route('dashboard') }}" class="btn gold">{{ __('site.nav.my_space') }}</a>
     @else
-      <a href="{{ route('register') }}" class="btn gold">Rejoindre le royaume</a>
+      <a href="{{ route('register') }}" class="btn gold">{{ $text('button1', 'site.pages.community_join_button') }}</a>
     @endauth
-    <a href="#temoignages" class="btn ghost">Lire les témoignages</a>
+    <a href="#temoignages" class="btn ghost">{{ $text('button2', 'site.pages.community_testimonials_button') }}</a>
   </x-slot:actions>
 </x-page-hero>
 
@@ -35,7 +38,7 @@
      coupée et le second jeu masqué (cf. vitrine.css), affichant une simple rangée fixe. --}}
 @if ($partners->isNotEmpty())
 <section class="partners-strip" aria-label="Nos partenaires">
-  <div class="wrap"><p class="eyebrow center">Ils nous accompagnent</p></div>
+  <div class="wrap"><p class="eyebrow center">{{ $text('partners_title', 'site.pages.community_partners_title') }}</p></div>
   <div class="partners-marquee">
     <div class="partners-track">
       {{-- Pas de loading="lazy" ici : un ancêtre en boucle avec transform (le défilement)
@@ -59,12 +62,12 @@
 
 <section class="section" id="temoignages">
   <div class="section-head reveal">
-    <p class="eyebrow">Témoignages</p>
-    <h2>Ce qu'en dit la communauté.</h2>
+    <p class="eyebrow">{{ $text('testimonials_eyebrow', 'site.pages.community_testimonials_eyebrow') }}</p>
+    <h2>{{ $text('testimonials_title', 'site.pages.community_testimonials_title') }}</h2>
     {{-- Clarifie la différence entre cette page (publique, lecture seule) et le forum
          réservé aux membres (/mon-espace/communaute) — sans quoi le mot "communauté"
          désigne deux choses différentes sans qu'on le sache. --}}
-    <p class="lead">Témoignages publics, visibles par tous. Une fois votre compte créé, retrouvez aussi le forum de la communauté dans votre espace membre pour poser vos questions et échanger.</p>
+    <p class="lead">{{ $text('testimonials_lead', 'site.pages.community_testimonials_lead') }}</p>
   </div>
   <div class="wrap">
     <div class="community-grid reveal">
@@ -79,8 +82,8 @@
       @empty
         <div class="empty-state">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <p>Aucun témoignage pour le moment.</p>
-          <span>Les premiers retours de la communauté arrivent bientôt.</span>
+          <p>{{ __('site.pages.community_empty') }}</p>
+          <span>{{ __('site.pages.community_empty_hint') }}</span>
         </div>
       @endforelse
     </div>

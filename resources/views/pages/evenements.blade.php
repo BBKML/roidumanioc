@@ -1,10 +1,12 @@
 @php
     $section = \App\Models\SiteContent::section('evenements_section', []);
     $img = fn ($path, $fallback = 'img/ceremonie-attestations.jpg') => asset($path ?: $fallback);
+    $text = fn (string $field, string $fallbackKey) => filled($section[$field] ?? null) ? $section[$field] : __($fallbackKey);
+    $heading = $text('title', 'site.pages.events_title');
     // Le titre du hero peut contenir <br>/<em> (champ CMS "html") : jamais utilisé tel
     // quel dans <title>/meta, qui doivent rester du texte brut (le HTML est nettoyé à
     // l'enregistrement : `<br>` y devient `<br />`, les apostrophes des entités).
-    $titlePlain = trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', ' ', $section['title'] ?? 'Les prochains rendez-vous du royaume.')), ENT_QUOTES | ENT_HTML5));
+    $titlePlain = trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', ' ', $heading)), ENT_QUOTES | ENT_HTML5));
 
     // Pas de dépendance à l'extension intl (souvent absente/incomplète sous Windows) :
     // les noms de jours/mois sont mappés à la main plutôt que via Carbon::translatedFormat().
@@ -33,15 +35,15 @@
 {{-- Bandeau commun (<x-page-hero>) ; le prochain événement réel reste mis en avant par un
      petit compte à rebours sous les boutons. Le titre CMS peut contenir <br>/<em>. --}}
 <x-page-hero
-    :eyebrow="$section['eyebrow'] ?? 'Événements & rencontres'"
+    :eyebrow="$text('eyebrow', 'site.pages.events_eyebrow')"
     :lead="$section['lead'] ?? null"
     :image="$img(data_get($section, 'image.src'))"
     :image-alt="data_get($section, 'image.alt', '')"
     :crumbs="[[__('site.nav.events')]]">
-  <x-slot:heading>{!! $section['title'] ?? 'Les prochains<br><em>rendez-vous</em> du royaume.' !!}</x-slot:heading>
+  <x-slot:heading>{!! $heading !!}</x-slot:heading>
   <x-slot:actions>
-    <a href="#evenements" class="btn">Voir les événements</a>
-    <a href="{{ route('contact') }}" class="btn ghost">Nous contacter</a>
+    <a href="#evenements" class="btn">{{ $text('button1', 'site.pages.events_list_button') }}</a>
+    <a href="{{ route('contact') }}" class="btn ghost">{{ $text('button2', 'site.pages.events_contact_button') }}</a>
   </x-slot:actions>
   <x-slot:after>
   @if ($spotlight && $spotlight->starts_at && $spotlight->starts_at->isFuture())

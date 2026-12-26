@@ -48,7 +48,8 @@ class EditSiteContent extends EditRecord
     {
         return [
             Action::make('site')->label('Voir sur le site')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
-                ->url(fn (): string => SiteContentResource::previewUrlFor($this->getRecord()), shouldOpenInNewTab: true),
+                ->url(fn (): ?string => SiteContentResource::previewUrlFor($this->getRecord()), shouldOpenInNewTab: true)
+                ->visible(fn (): bool => SiteContentResource::previewUrlFor($this->getRecord()) !== null),
         ];
     }
 

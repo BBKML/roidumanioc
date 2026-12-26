@@ -29,7 +29,7 @@
     <p class="page-hero-price"><b>{{ $content['price'] }}</b> <span>{{ $content['price_detail'] ?? '' }}</span></p>
   @endif
   <x-slot:actions>
-    <a href="{{ route('contact') }}" class="btn gold">{{ $content['button'] ?? __('site.placali.contact_button') }}</a>
+    <a href="{{ route('contact') }}" class="btn gold">{{ filled($content['button'] ?? null) ? $content['button'] : __('site.placali.contact_button') }}</a>
     <a href="{{ route('marketplace.index') }}" class="btn ghost">{{ __('site.market.shop') }}</a>
   </x-slot:actions>
 </x-page-hero>

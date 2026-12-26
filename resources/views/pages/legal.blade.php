@@ -3,7 +3,7 @@
 <main id="main">
 <span id="top"></span>
 
-<x-page-hero variant="compact" :title="$title" :crumbs="[[$title]]" />
+<x-page-hero variant="compact" :title="$title" :lead="$lead" :crumbs="[[$title]]" />
 
 <section class="section after-hero">
   <div class="wrap">

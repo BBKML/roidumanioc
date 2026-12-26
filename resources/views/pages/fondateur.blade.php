@@ -19,7 +19,7 @@
     <blockquote class="page-hero-quote">« {{ $content['quote'] }} »</blockquote>
   @endif
   <x-slot:actions>
-    <a href="{{ route('formations.index') }}" class="btn">{{ __('site.founder.formations_button') }}</a>
+    <a href="{{ route('formations.index') }}" class="btn">{{ filled($content['button'] ?? null) ? $content['button'] : __('site.founder.formations_button') }}</a>
     @if ($awards->isNotEmpty())
       <a href="#distinctions" class="btn ghost">{{ $distinctions['eyebrow'] ?? 'Reconnaissance' }}</a>
     @endif

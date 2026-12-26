@@ -8,6 +8,12 @@
     $zoom = (int) ($pied['map_zoom'] ?? 14) ?: 14;
     $hasMap = $lat !== null && $lng !== null;
 
+    // Bandeau : « Page Contact » (Contenu du site · Pages) ; champ vide = texte par défaut.
+    $page = $content['contact'] ?? [];
+    $heroText = fn (string $field, string $fallbackKey) => filled($page[$field] ?? null)
+        ? $page[$field]
+        : html_entity_decode(__($fallbackKey), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
     $waRaw = trim($pied['whatsapp'] ?? '');
     $waLink = $waRaw === ''
         ? null
@@ -19,12 +25,11 @@
 
 <x-page-hero
   variant="compact"
-  :eyebrow="__('site.contact.eyebrow')"
-  :title="__('site.contact.heading')"
+  :eyebrow="$heroText('eyebrow', 'site.contact.eyebrow')"
+  :title="$heroText('title', 'site.contact.heading')"
+  :lead="$heroText('lead', 'site.contact.lead')"
   :crumbs="[[__('site.contact.eyebrow')]]"
->
-  <p class="lead">{!! __('site.contact.lead') !!}</p>
-</x-page-hero>
+/>
 
 <section class="section after-hero">
   <div class="wrap">

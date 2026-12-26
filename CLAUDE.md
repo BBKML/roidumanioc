@@ -1747,8 +1747,9 @@ fonctionnement de **systeme.io** (sa préférence). Branche `feature/filament`.
   site · Accueil** (une entrée par section de la page d'accueil, dans l'ordre de la page :
   bandeau principal, « Ils nous distinguent », les 4 portes, raison d'être, chiffres clés,
   section Formations, section Le Marché, communauté & témoignages, appel à l'action),
-  **Contenu du site · Pages** (Pages du Marché, Boutique officielle, Placali, fondateur,
-  distinctions, page Événements, textes légaux), **Contenu du site · Général** (SEO, en-tête
+  **Contenu du site · Pages** (une entrée par page, dans l'ordre du menu du site : Formations,
+  Marché, Boutique officielle, Communauté, Événements, Placali, fondateur, distinctions,
+  Contact, textes légaux, pages d'erreur — voir Phase « Bandeaux »), **Contenu du site · Général** (SEO, en-tête
   & menu, pied de page & contact), **Contenu du site · Listes** (Témoignages, Distinctions,
   Partenaires, Événements, Communauté),
   Campagnes (Formulaires d'inscription, Prospects), Gestion (Membres, Infolettre, Journal
@@ -2105,6 +2106,50 @@ l'accueil, bouton Placali → Contact), `tests/Feature/HomePageTest.php`
 ≤ 3 formations/témoignages, étapes du Marché), `tests/Feature/Public/ProductShowTest.php`
 (en-tête/pied de page communs), `tests/Feature/RestructureSiteContentMigrationTest.php`.
 
+## Un bandeau modifiable par page (Phase « Bandeaux »)
+
+Demande client : « chaque page du site doit avoir un hero, modifiable dans le back-office ».
+Toutes les pages publiques avaient déjà `<x-page-hero>` (Phase Site unifié), mais une partie
+de leurs textes (boutons, sur-titres de secours, Contact, textes légaux, erreurs) restait
+dans les vues ou dans `lang/`.
+
+- **Une entrée par page dans Contenu du site · Pages**, dans l'ordre du menu du site :
+  Page Formations (`formations_page`, nouvelle), Pages du Marché (`marche`), Page Boutique
+  officielle (`marketplace_section`), Page Communauté (`communaute_page`, nouvelle), Page
+  Événements (`evenements_section`), Page Placali du Roi, Page du fondateur, Distinctions
+  (titres), Page Contact (`contact`, nouvelle), Textes légaux (`legal`), Pages d'erreur
+  (`erreurs`, nouvelle). Les champs du bandeau sont libellés « Bandeau — … ». La destination
+  d'un bouton reste fixe dans la vue, seul son texte change. Les fiches (formation, produit,
+  producteur) prennent leur bandeau dans l'élément lui-même ; la page de campagne
+  `/inscription/{slug}` se règle dans « Formulaires d'inscription ».
+- **Accueil et page dédiée séparés** : `formations_section` (sans photo) et `communaute`
+  (sur-titre + titre seulement) ne servent plus qu'aux blocs de l'accueil ; avant, ils
+  pilotaient aussi les bandeaux de /formations et /communaute, si bien qu'une modification
+  touchait deux endroits.
+- **Secours** : dans chaque vue, un champ vide affiche le texte par défaut des fichiers de
+  langue (`site.pages.*`, `site.contact.*`, `site.legal.*_title`, `site.errors.*`,
+  `site.founder.formations_button`, `site.placali.contact_button`) — motif
+  `filled($x[$f] ?? null) ? $x[$f] : __('…')`, jamais `??` (une chaîne vide ne déclencherait
+  pas le secours).
+- **`SiteContent::LANG_DEFAULTS`** (champ → clé de langue) + `SiteContent::bilingualFromLang()` :
+  ces champs sont pré-remplis en français ET en anglais (entités décodées) par
+  `SiteContentSeeder` et par la migration `2026_12_28_000002_add_page_hero_content`. Celle-ci
+  crée les sections manquantes en RECOPIANT les textes et la photo déjà saisis dans les
+  sections de l'accueil (traduction comprise), retire de l'accueil ce qui n'y est plus
+  affiché, ne remplit un champ que s'il est vide, et écrit par instance (`save()`).
+- **Pages d'erreur** : composant `<x-error-page code kind>` (bandeau compact, boutons dans
+  l'emplacement par défaut, `rescue()` autour de la lecture CMS) pour 403, 404 et les
+  nouvelles 419 (page expirée) et 429 (trop de tentatives). 500/503 restent celles de Laravel :
+  elles doivent s'afficher même base de données en panne. `erreurs` n'a pas d'adresse :
+  `nav.preview => null`, et `SiteContentResource::previewUrlFor()` renvoie alors `null`, ce
+  qui masque le bouton « Voir sur le site ».
+
+Tests : `tests/Feature/PageHeroContentTest.php` (chaque texte de bandeau modifié par
+l'instance apparaît dans le bandeau de sa page, 33 cas ; secours si champ vide ; anglais
+pré-rempli ; 419/429 dans le layout du site), `tests/Feature/PageHeroContentMigrationTest.php`,
+`SiteContentResourcesTest` (aperçu par page, pas de bouton « Voir sur le site » sur les pages
+d'erreur).
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.
@@ -2115,7 +2160,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 908 verts (fin de la Phase Site unifié). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 950 verts (fin de la Phase Bandeaux). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

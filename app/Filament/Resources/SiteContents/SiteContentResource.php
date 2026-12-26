@@ -132,11 +132,17 @@ class SiteContentResource extends Resource
 
     /**
      * Page publique où voir la section (bouton « Voir sur le site ») : `preview` du schéma,
-     * nom de route avec `#ancre` facultative ; l'accueil par défaut.
+     * nom de route avec `#ancre` facultative ; l'accueil par défaut. `preview => null` =
+     * aucune page à ouvrir (pages d'erreur) : le bouton est alors masqué.
      */
-    public static function previewUrlFor(SiteContent $record): string
+    public static function previewUrlFor(SiteContent $record): ?string
     {
-        $preview = self::sectionFor($record)['nav']['preview'] ?? 'home';
+        $nav = self::sectionFor($record)['nav'] ?? [];
+        if (array_key_exists('preview', $nav) && $nav['preview'] === null) {
+            return null;
+        }
+
+        $preview = $nav['preview'] ?? 'home';
         [$routeName, $anchor] = array_pad(explode('#', $preview, 2), 2, null);
 
         $url = Route::has($routeName) ? route($routeName) : route('home');
