@@ -125,6 +125,11 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         return $this->hasMany(LessonProgress::class);
     }
 
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(Certificate::class);
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);

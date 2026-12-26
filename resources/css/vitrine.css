@@ -937,3 +937,49 @@ p{margin:0;}
 .error-page h1{font-size:clamp(1.7rem,3.6vw,2.3rem);margin:.5rem 0 1rem;}
 .error-page p{color:var(--ink-soft);margin-bottom:2rem;}
 .error-page .final-actions{justify-content:center;}
+
+/* ==========================================================================
+   Page de vente d'une formation (/formations/{slug}) — façon systeme.io
+   Objectifs, programme (modules repliables), formateur, FAQ, appel final.
+   ========================================================================== */
+.fs-subtitle{font-size:clamp(1.05rem,1.8vw,1.25rem);font-weight:700;color:var(--leaf);margin:.5rem 0 0;}
+.fs-section{padding-top:0;}
+.fs-narrow{max-width:860px;}
+.fs-h2{font-size:clamp(1.35rem,2.6vw,1.8rem);margin:0 0 .6rem;letter-spacing:-.01em;}
+.fs-muted{color:var(--ink-soft);margin:0 0 1rem;}
+.fs-card{background:var(--paper);border:1px solid var(--sand);border-radius:20px;padding:clamp(1.3rem,3vw,2rem);}
+.fs-outcomes{list-style:none;margin:.6rem 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.7rem 1.4rem;}
+.fs-outcomes li{display:flex;gap:.6rem;align-items:flex-start;line-height:1.45;}
+.fs-outcomes svg{width:20px;height:20px;flex:none;color:#fff;background:var(--leaf);border-radius:50%;padding:4px;margin-top:1px;}
+.fs-curriculum{display:flex;flex-direction:column;gap:.7rem;}
+.fs-module{background:var(--paper);border:1px solid var(--sand);border-radius:16px;overflow:hidden;}
+.fs-module summary{display:flex;align-items:center;gap:1rem;padding:1rem 1.2rem;cursor:pointer;list-style:none;font-weight:700;}
+.fs-module summary::-webkit-details-marker{display:none;}
+.fs-module summary>span:first-child{flex:1;min-width:0;}
+.fs-module summary small{display:block;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--leaf);font-weight:800;}
+.fs-module summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:rotate(45deg);transition:transform .2s ease;margin-right:.2rem;}
+.fs-module[open] summary::after{transform:rotate(-135deg);}
+.fs-module summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;}
+.fs-count{font-size:.75rem;color:var(--ink-soft);background:var(--cream);border-radius:999px;padding:.15rem .6rem;}
+.fs-module-desc{margin:0;padding:0 1.2rem .6rem;color:var(--ink-soft);font-size:.92rem;}
+.fs-module ol{list-style:none;margin:0;padding:0 .6rem .7rem;}
+.fs-module li{display:flex;align-items:center;gap:.7rem;padding:.6rem .6rem;border-top:1px solid var(--sand);font-size:.94rem;}
+.fs-lesson-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--cream);color:var(--leaf);flex:none;}
+.fs-lesson-ic svg{width:13px;height:13px;}
+.fs-lesson-title{flex:1;min-width:0;}
+.fs-lesson-meta{font-size:.78rem;color:var(--ink-soft);white-space:nowrap;}
+.fs-instructor{display:flex;gap:1.5rem;align-items:flex-start;background:var(--paper);border:1px solid var(--sand);border-radius:20px;padding:clamp(1.3rem,3vw,2rem);}
+.fs-instructor img{width:110px;height:110px;border-radius:50%;object-fit:cover;flex:none;border:3px solid var(--gold-soft, #f0e4c4);}
+.fs-faq{display:flex;flex-direction:column;gap:.6rem;}
+.fs-faq details{background:var(--paper);border:1px solid var(--sand);border-radius:14px;padding:0 1.2rem;}
+.fs-faq summary{cursor:pointer;font-weight:700;padding:1rem 0;list-style:none;}
+.fs-faq summary::-webkit-details-marker{display:none;}
+.fs-faq summary::before{content:"+";display:inline-block;width:1.2rem;color:var(--leaf);font-weight:800;}
+.fs-faq details[open] summary::before{content:"–";}
+.fs-faq p{margin:0 0 1rem 1.2rem;color:var(--ink-soft);white-space:pre-line;}
+.fs-final{text-align:center;background:linear-gradient(135deg,var(--cream),var(--paper));border:1px solid var(--sand);border-radius:24px;padding:clamp(1.6rem,4vw,2.6rem);}
+@media (max-width:640px){
+  .fs-instructor{flex-direction:column;align-items:center;text-align:center;}
+  .fs-lesson-meta{display:none;}
+}
+@media (prefers-reduced-motion:reduce){.fs-module summary::after{transition:none;}}

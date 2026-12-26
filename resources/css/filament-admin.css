@@ -38,3 +38,50 @@
 .dark .rdm-msg.is-producer{background:color-mix(in srgb,var(--primary-600) 22%,var(--gray-900));border-color:color-mix(in srgb,var(--primary-600) 40%,var(--gray-900));}
 .dark .rdm-msg-meta strong,.dark .rdm-msg-body{color:var(--gray-100);}
 .dark .rdm-msg-terms{color:var(--gray-300);}
+
+/* ---------- Constructeur de programme (Formations › Programme) ---------- */
+.rdm-ic{width:1.1rem;height:1.1rem;flex-shrink:0;transition:transform .15s ease;}
+.rdm-ic.is-collapsed{transform:rotate(-90deg);}
+.rdm-muted{display:block;color:var(--gray-500);font-size:.8rem;font-weight:400;}
+.rdm-overline{display:block;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--primary-600);}
+.rdm-curr{display:flex;flex-direction:column;gap:1rem;}
+.rdm-curr-stats{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;}
+.rdm-curr-stat{display:flex;align-items:baseline;gap:.35rem;padding:.5rem .85rem;border-radius:.75rem;background:#fff;border:1px solid var(--gray-200);font-size:.8rem;color:var(--gray-600);}
+.rdm-curr-stat span{font-size:1.1rem;font-weight:800;color:var(--gray-950);}
+.rdm-curr-flags{display:flex;flex-wrap:wrap;gap:.4rem;margin-left:auto;}
+.rdm-curr-hint{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--gray-500);margin:0;}
+.rdm-modules{display:flex;flex-direction:column;gap:.85rem;}
+.rdm-module{background:#fff;border:1px solid var(--gray-200);border-radius:1rem;box-shadow:0 1px 2px rgb(0 0 0 / .04);overflow:hidden;}
+.rdm-module.is-inactive{background:var(--gray-50);}
+.rdm-module.is-inactive .rdm-module-title strong{color:var(--gray-500);}
+.rdm-module-head{display:flex;align-items:center;gap:.5rem;padding:.75rem .9rem;background:var(--gray-50);border-bottom:1px solid var(--gray-200);}
+.rdm-module-title{flex:1;min-width:0;}
+.rdm-module-title strong{display:block;font-size:.98rem;color:var(--gray-950);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rdm-module-meta,.rdm-module-actions,.rdm-lesson-badges{display:flex;align-items:center;gap:.35rem;flex-shrink:0;}
+.rdm-handle,.rdm-chevron{display:inline-grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:.5rem;color:var(--gray-400);background:transparent;border:0;cursor:grab;}
+.rdm-chevron{cursor:pointer;}
+.rdm-handle:hover,.rdm-chevron:hover{background:var(--gray-100);color:var(--gray-700);}
+.rdm-handle:active{cursor:grabbing;}
+.rdm-lessons{list-style:none;margin:0;padding:.4rem;min-height:3rem;display:flex;flex-direction:column;gap:.25rem;}
+.rdm-lesson{display:flex;align-items:center;gap:.55rem;padding:.45rem .5rem;border-radius:.7rem;border:1px solid transparent;}
+.rdm-lesson:hover{background:var(--gray-50);border-color:var(--gray-200);}
+.rdm-lesson.is-inactive{opacity:.6;}
+.rdm-lesson-type{display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:.55rem;background:var(--primary-50);color:var(--primary-600);flex-shrink:0;}
+.rdm-lesson-type.is-quiz{background:var(--warning-50);color:var(--warning-600);}
+.rdm-lesson-type.is-document{background:var(--info-50);color:var(--info-600);}
+.rdm-lesson-title{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;cursor:pointer;}
+.rdm-lesson-title strong{display:block;font-size:.9rem;font-weight:600;color:var(--gray-900);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rdm-lesson-title:hover strong{color:var(--primary-600);}
+.rdm-lesson-empty{padding:.9rem;text-align:center;font-size:.82rem;color:var(--gray-400);border:1px dashed var(--gray-300);border-radius:.7rem;}
+.rdm-curr-foot{display:flex;justify-content:center;padding-top:.25rem;}
+.fi-sortable-ghost{opacity:.35;}
+@media (max-width:640px){
+  .rdm-module-meta,.rdm-lesson-badges{display:none;}
+}
+.dark .rdm-curr-stat,.dark .rdm-module{background:var(--gray-900);border-color:var(--gray-700);}
+.dark .rdm-curr-stat span,.dark .rdm-module-title strong,.dark .rdm-lesson-title strong{color:var(--gray-100);}
+.dark .rdm-module-head{background:var(--gray-800);border-color:var(--gray-700);}
+.dark .rdm-module.is-inactive{background:var(--gray-950);}
+.dark .rdm-lesson:hover{background:var(--gray-800);border-color:var(--gray-700);}
+.dark .rdm-handle:hover,.dark .rdm-chevron:hover{background:var(--gray-800);color:var(--gray-200);}
+.dark .rdm-lesson-type{background:color-mix(in srgb,var(--primary-600) 20%,transparent);color:var(--primary-400);}

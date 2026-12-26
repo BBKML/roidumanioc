@@ -26,8 +26,18 @@ class FormationsController extends Controller
     {
         abort_unless($formation->status === FormationStatus::Publiee, 404);
 
-        $formation->loadCount('lessons');
+        // Programme public : modules actifs et leçons visibles (titres seulement, jamais le contenu).
+        $modules = $formation->modules()
+            ->where('is_active', true)
+            ->with(['lessons' => fn ($q) => $q->where('is_active', true)])
+            ->get()
+            ->filter(fn ($module) => $module->lessons->isNotEmpty())
+            ->values();
 
-        return view('formations.show', ['formation' => $formation]);
+        return view('formations.show', [
+            'formation' => $formation,
+            'modules' => $modules,
+            'lessonsCount' => $modules->sum(fn ($module) => $module->lessons->count()),
+        ]);
     }
 }

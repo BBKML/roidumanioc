@@ -17,8 +17,10 @@ class Formation extends Model
     use HasResolvableImagePath, SoftDeletes;
 
     protected $fillable = [
-        'title', 'slug', 'category', 'description',
+        'title', 'subtitle', 'slug', 'category', 'description',
         'price', 'access', 'status', 'image_path', 'duration_label', 'position',
+        'learning_outcomes', 'faq', 'instructor_name', 'instructor_title', 'instructor_bio',
+        'instructor_avatar_path', 'show_module_titles', 'sequential_access', 'certificate_enabled',
     ];
 
     protected function casts(): array
@@ -28,6 +30,11 @@ class Formation extends Model
             'position' => 'integer',
             'access' => FormationAccess::class,
             'status' => FormationStatus::class,
+            'learning_outcomes' => 'array',
+            'faq' => 'array',
+            'show_module_titles' => 'boolean',
+            'sequential_access' => 'boolean',
+            'certificate_enabled' => 'boolean',
         ];
     }
 
@@ -43,9 +50,25 @@ class Formation extends Model
 
     /* ---------------- Relations ---------------- */
 
+    public function modules(): HasMany
+    {
+        return $this->hasMany(FormationModule::class)->orderBy('position');
+    }
+
+    /**
+     * Toutes les leçons, dans l'ordre du programme : ordre des modules PUIS ordre de la leçon
+     * dans son module (`lessons.position` est une position relative au module).
+     */
     public function lessons(): HasMany
     {
-        return $this->hasMany(Lesson::class)->orderBy('position');
+        return $this->hasMany(Lesson::class)
+            ->orderBy(FormationModule::select('position')->whereColumn('formation_modules.id', 'lessons.formation_module_id'))
+            ->orderBy('lessons.position');
+    }
+
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(Certificate::class);
     }
 
     public function enrollments(): HasMany
@@ -62,6 +85,16 @@ class Formation extends Model
 
     /* ---------------- Helpers ---------------- */
 
+    public function isPublished(): bool
+    {
+        return $this->status === FormationStatus::Publiee;
+    }
+
+    public function instructorAvatarUrl(): ?string
+    {
+        return static::resolveImageUrl($this->instructor_avatar_path);
+    }
+
     public function isFree(): bool
     {
         return $this->price === 0;
@@ -77,7 +110,8 @@ class Formation extends Model
      */
     public function progressFor(User $user): array
     {
-        $lessonIds = $this->lessons()->pluck('id');
+        // Seules les leçons visibles comptent : une leçon désactivée ne bloque jamais le 100 %.
+        $lessonIds = $this->lessons()->visible()->pluck('lessons.id');
         $total = $lessonIds->count();
         $done = $total
             ? LessonProgress::where('user_id', $user->id)->whereIn('lesson_id', $lessonIds)->count()

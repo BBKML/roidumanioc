@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\NewsletterExportController;
 use App\Http\Controllers\Admin\RegistrationLeadExportController;
 use App\Http\Controllers\Admin\RegistrationLeadTemplateController;
 use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FavoriteController;
@@ -48,8 +49,8 @@ use App\Livewire\Admin\ShopProducts;
 use App\Livewire\Buyer\CropOrderForm as BuyerCropOrderForm;
 use App\Livewire\Buyer\Favorites as BuyerFavorites;
 use App\Livewire\Buyer\NeedForm as BuyerNeedForm;
-use App\Livewire\Buyer\Needs as BuyerNeeds;
 use App\Livewire\Buyer\NeedQuotes as BuyerNeedQuotes;
+use App\Livewire\Buyer\Needs as BuyerNeeds;
 use App\Livewire\Buyer\Requests as BuyerRequests;
 use App\Livewire\Collaboration\Show as CollaborationShow;
 use App\Livewire\Connect\RequestNeed as ConnectRequestNeed;
@@ -73,9 +74,9 @@ use App\Livewire\Producer\Offers as ProducerOffers;
 use App\Livewire\Producer\Requests as ProducerRequests;
 use App\Livewire\Public\Catalogue as PublicCatalogue;
 use App\Livewire\Public\Needs as PublicNeeds;
-use App\Livewire\Public\ProductShow as PublicProductShow;
 use App\Livewire\Public\Producers as PublicProducers;
 use App\Livewire\Public\ProducerShow as PublicProducerShow;
+use App\Livewire\Public\ProductShow as PublicProductShow;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Route;
 
@@ -142,6 +143,10 @@ Route::post('/newsletter', [NewsletterController::class, 'store'])
     ->name('newsletter.store');
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+
+// Certificat de réussite : version imprimable + page de vérification publique (code non devinable).
+Route::get('/certificats/{certificate:code}', [CertificateController::class, 'show'])
+    ->middleware('throttle:30,1')->name('certificates.show');
 
 // Pages d'inscription publiques (campagnes réseaux sociaux) — lien partagé, contenu géré
 // depuis l'admin (Admin\RegistrationForms).
