@@ -2,18 +2,11 @@
 
 namespace App\Livewire\Admin;
 
+use App\Actions\Admin\ManageMember;
 use App\Enums\EnrollmentStatus;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
-use App\Mail\MemberPasswordResetMail;
-use App\Mail\MemberWelcomeMail;
 use App\Models\User;
-use App\Support\PhoneNumber;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -94,178 +87,62 @@ class Members extends Component
 
     public function createMember(): void
     {
-        $this->email = blank($this->email) ? null : $this->email;
-        $this->phone = PhoneNumber::normalize($this->phone);
-
-        $data = $this->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['nullable', 'required_without:phone', 'email', 'max:180', Rule::unique('users', 'email')],
-            'role' => ['required', Rule::enum(UserRole::class)],
-            'city' => ['nullable', 'string', 'max:120'],
-            'phone' => ['nullable', 'required_without:email', 'string', 'max:20', Rule::unique('users', 'phone')],
+        // Règles, normalisation du téléphone, forceFill role/status, e-mail d'accueil :
+        // App\Actions\Admin\ManageMember (partagé avec le back-office Filament).
+        $result = ManageMember::create([
+            'name' => $this->name,
+            'email' => $this->email,
+            'role' => $this->role,
+            'city' => $this->city,
+            'phone' => $this->phone,
         ]);
 
-        $password = Str::password(14);
-
-        $user = new User;
-        $user->forceFill([
-            ...$data,
-            'password' => Hash::make($password),
-            'password_changed_at' => null,        // le membre devra le changer
-            'status' => UserStatus::Actif->value,
-            'email_verified_at' => now(),         // v1 : pas de vérification e-mail
-            'joined_at' => now(),
-        ])->save();
-
         $this->showForm = false;
-        $this->tempPassword = $password;
-        $this->tempPasswordFor = $user->name;
+        $this->tempPassword = $result['password'];
+        $this->tempPasswordFor = $result['user']->name;
 
-        $notified = false;
-        if ($user->email) {
-            try {
-                Mail::to($user->email)->send(new MemberWelcomeMail($user, $password));
-                $notified = true;
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
-
-        $this->dispatch('notify', message: $notified ? 'Compte créé — identifiants envoyés par e-mail.' : 'Compte créé.');
+        $this->dispatch('notify', message: $result['notified'] ? 'Compte créé — identifiants envoyés par e-mail.' : 'Compte créé.');
     }
 
-    /* ---------------- Rôle ---------------- */
+    /* ---------------- Rôle / suspension / mot de passe / suppression ---------------- */
+    // Gardes anti-verrouillage : App\Actions\Admin\ManageMember. L'abort 403 sur soi-même est
+    // conservé ici (contrat historique de cet écran) ; la règle vit aussi dans l'action.
 
     public function changeRole(int $userId): void
     {
         abort_if($userId === auth()->id(), 403, 'Vous ne pouvez pas modifier votre propre rôle.');
-
-        // Transaction + lockForUpdate : sans ça, deux admins qui se rétrogradent l'un
-        // l'autre au même instant peuvent chacun lire "il reste un autre admin" avant que
-        // l'autre transaction n'écrive, et laisser le royaume sans administrateur actif.
-        $result = DB::transaction(function () use ($userId) {
-            $user = User::query()->lockForUpdate()->findOrFail($userId);
-            $next = $user->isAdmin() ? UserRole::Apprenant : UserRole::Admin;
-
-            if ($next === UserRole::Apprenant && $user->isLastActiveAdmin(lockForUpdate: true)) {
-                return null;
-            }
-
-            // forceFill (pas update()) : 'role' n'est plus dans User::$fillable.
-            $user->forceFill(['role' => $next])->save();
-
-            return [$user->name, $next];
-        });
-
-        if ($result === null) {
-            $this->dispatch('notify', message: 'Impossible : ce serait le dernier administrateur.');
-
-            return;
-        }
-
-        [$name, $next] = $result;
-        $this->dispatch('notify', message: "{$name} est maintenant ".$next->label().'.');
+        $this->dispatch('notify', message: ManageMember::toggleRole($userId, auth()->user())['message']);
     }
-
-    /* ---------------- Suspension ---------------- */
 
     public function toggleSuspend(int $userId): void
     {
         abort_if($userId === auth()->id(), 403, 'Vous ne pouvez pas suspendre votre propre compte.');
-
-        $result = DB::transaction(function () use ($userId) {
-            $user = User::query()->lockForUpdate()->findOrFail($userId);
-
-            if ($user->isActive() && $user->isLastActiveAdmin(lockForUpdate: true)) {
-                return null;
-            }
-
-            $wasActive = $user->isActive();
-            // forceFill (pas update()) : 'status' n'est plus dans User::$fillable.
-            $user->forceFill([
-                'status' => $wasActive ? UserStatus::Suspendu : UserStatus::Actif,
-            ])->save();
-
-            return $wasActive;
-        });
-
-        if ($result === null) {
-            $this->dispatch('notify', message: 'Impossible : ce serait le dernier administrateur actif.');
-
-            return;
-        }
-
-        $this->dispatch('notify', message: $result ? 'Compte suspendu.' : 'Compte réactivé.');
+        $this->dispatch('notify', message: ManageMember::toggleSuspend($userId, auth()->user())['message']);
     }
-
-    /* ---------------- Réinitialisation du mot de passe ---------------- */
 
     public function resetPassword(int $userId): void
     {
+        abort_if($userId === auth()->id(), 403, 'Utilisez « Mon compte » pour votre propre mot de passe.');
+
         $user = User::findOrFail($userId);
+        $result = ManageMember::resetPassword($userId, auth()->user());
 
-        abort_if($user->id === auth()->id(), 403, 'Utilisez « Mon compte » pour votre propre mot de passe.');
-
-        $password = Str::password(14);
-        $user->forceFill([
-            'password' => Hash::make($password),
-            'password_changed_at' => null,
-        ])->save();
-
-        activity('user')->performedOn($user)->causedBy(auth()->user())->log('password_reset_by_admin');
-
-        $this->tempPassword = $password;
+        $this->tempPassword = $result['password'];
         $this->tempPasswordFor = $user->name;
-
-        $notified = false;
-        if ($user->email) {
-            try {
-                Mail::to($user->email)->send(new MemberPasswordResetMail($user, $password));
-                $notified = true;
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
-
-        $this->dispatch('notify', message: $notified ? 'Mot de passe réinitialisé — envoyé par e-mail.' : 'Mot de passe réinitialisé.');
+        $this->dispatch('notify', message: $result['message']);
     }
-
-    /* ---------------- Suppression ---------------- */
 
     public function clearDeliveryStrikes(int $userId): void
     {
-        $user = User::findOrFail($userId);
-        $user->update(['delivery_strikes' => 0]);
-        activity('user')->performedOn($user)->causedBy(auth()->user())->log('delivery_strikes_cleared');
-        $this->dispatch('notify', message: 'Paiement à la livraison réactivé pour '.$user->name.'.');
+        $this->dispatch('notify', message: ManageMember::clearDeliveryStrikes($userId, auth()->user())['message']);
     }
 
     public function deleteMember(int $userId): void
     {
         abort_if($userId === auth()->id(), 403, 'Vous ne pouvez pas supprimer votre propre compte ici.');
-
-        $outcome = DB::transaction(function () use ($userId) {
-            $user = User::query()->lockForUpdate()->findOrFail($userId);
-
-            if ($user->isLastActiveAdmin(lockForUpdate: true)) {
-                return 'last_admin';
-            }
-
-            if ($user->payments()->exists() || $user->orders()->exists()) {
-                return 'has_history';
-            }
-
-            $user->delete();
-
-            return 'deleted';
-        });
-
-        $this->dispatch('notify', message: match ($outcome) {
-            'last_admin' => 'Impossible de supprimer le dernier administrateur.',
-            'has_history' => 'Ce compte a un historique de paiements — suspendez-le plutôt que de le supprimer.',
-            'deleted' => 'Compte supprimé.',
-        });
+        $this->dispatch('notify', message: ManageMember::delete($userId, auth()->user())['message']);
     }
+
 
     /* ---------------- Rendu ---------------- */
 
