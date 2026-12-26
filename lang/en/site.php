@@ -74,6 +74,11 @@ return [
         'viewer_next' => 'Next view',
         'viewer_view' => 'View :n',
         'viewer_hint' => 'Swipe or tap a thumbnail to turn the pouch',
+        // Product sheet under the hero: block headings (the content comes from the CMS).
+        'ingredients' => 'Ingredients',
+        'conservation' => 'Storage',
+        'origin' => 'Origin',
+        'water' => 'Water',
     ],
     // Page heroes: fallback texts, shown only when the matching field is empty in
     // « Contenu du site » (the real text is edited in the back office).

@@ -257,7 +257,7 @@ return [
     'placali' => [
         'label' => 'Page Placali du Roi',
         'nav' => ['group' => 'pages', 'label' => 'Page Placali du Roi', 'icon' => 'heroicon-o-gift', 'preview' => 'placali.show'],
-        'hint' => 'bandeau de la page du produit signature (/placali) — les « Vues » en bas : les photos du sachet que le visiteur fait tourner (face avant, dos, côté…), dans l\'ordre d\'affichage',
+        'hint' => 'page du produit signature (/placali) : le bandeau, la fiche produit en dessous (reprise de l\'étiquette du sachet) et, tout en bas, les « Vues » — les photos du sachet que le visiteur fait tourner (face avant, dos, côté…), dans l\'ordre d\'affichage',
         'fields' => [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
             ['title', 'text', 'Bandeau — titre'],
@@ -267,6 +267,17 @@ return [
             ['price_detail', 'text', 'Bandeau — détail du prix'],
             ['button', 'text', 'Bandeau — texte du bouton (mène à la page Contact)'],
             ['image_bg', 'image', 'Bandeau — photo de fond'],
+            // Fiche produit sous le bandeau (textes de l'étiquette du sachet, lisibles sur
+            // téléphone). Masquée tant que la description et la préparation sont vides.
+            ['info_eyebrow', 'text', 'Fiche produit — sur-titre'],
+            ['info_title', 'text', 'Fiche produit — titre'],
+            ['description', 'textarea', 'Fiche produit — description'],
+            ['ingredients', 'list', 'Fiche produit — ingrédients (un par ligne)'],
+            ['conservation', 'textarea', 'Fiche produit — conservation'],
+            ['origin', 'text', 'Fiche produit — origine'],
+            ['prep_title', 'text', 'Fiche produit — titre du mode de préparation'],
+            ['prep_steps', 'list', 'Fiche produit — étapes de préparation (une par ligne)'],
+            ['water', 'text', "Fiche produit — quantité d'eau (ex. 2,5 à 3 L)"],
         ],
         // Visionneuse du produit (à droite du bandeau) : chaque vue = une photo du sachet
         // sous un angle différent ; le visiteur passe de l'une à l'autre (le sachet « tourne »).

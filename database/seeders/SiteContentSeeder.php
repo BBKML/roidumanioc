@@ -73,9 +73,26 @@ class SiteContentSeeder extends Seeder
                 'price_detail' => '/ portion · sachet 1 kg',
                 'button' => 'Nous contacter pour commander',
                 'image_bg' => ['src' => 'img/placali-champ.jpg', 'alt' => 'Producteur avec le Placali du Roi au champ'],
-                // Visionneuse du produit : mêmes vues que la migration 2026_12_28_000006.
+                // Fiche produit (textes de l'étiquette du sachet) — migration 2026_12_28_000007.
+                'info_eyebrow' => 'Fiche produit',
+                'info_title' => 'Tout savoir sur le Placali du Roi',
+                'description' => "Fabriqué à partir de manioc soigneusement sélectionné, le Placali du Roi vous permet de retrouver le vrai goût du placali tout en bénéficiant d'un produit pratique, facile à conserver et rapide à préparer.",
+                'ingredients' => ['100 % manioc naturel', 'Sans conservateur', 'Sans additif'],
+                'conservation' => "Conserver dans un endroit sec et à l'abri de l'humidité. Bien refermer après ouverture.",
+                'origin' => "Produit et transformé en Côte d'Ivoire",
+                'prep_title' => 'Mode de préparation',
+                'prep_steps' => [
+                    "Mélangez la farine de placali dans 2,5 à 3 litres d'eau.",
+                    'Versez le mélange dans une casserole.',
+                    'Faites cuire à feu moyen en remuant régulièrement.',
+                    "Continuez à remuer jusqu'à obtenir un placali lisse.",
+                    'Servez chaud avec la sauce de votre choix.',
+                ],
+                'water' => '2,5 à 3 L',
+                // Visionneuse du produit : mêmes vues que les migrations 2026_12_28_000006/7.
                 'views' => [
                     ['label' => 'Face avant', 'image' => ['src' => 'img/placali-etal.jpg', 'alt' => 'Sachet de Placali du Roi, face avant, posé sur un étal']],
+                    ['label' => 'Dos', 'image' => ['src' => 'img/placali-dos.jpg', 'alt' => 'Dos du sachet de Placali du Roi : description, ingrédients, conservation et mode de préparation']],
                     ['label' => 'En main', 'image' => ['src' => 'img/placali-sachet.jpg', 'alt' => 'Sachet de Placali du Roi tenu en main']],
                     ['label' => 'Au champ', 'image' => ['src' => 'img/placali-champ.jpg', 'alt' => 'Producteur tenant le Placali du Roi au milieu de sa récolte de manioc']],
                 ],

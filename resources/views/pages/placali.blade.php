@@ -80,6 +80,71 @@
   </x-slot:actions>
 </x-page-hero>
 
+@php
+    // Fiche produit : les textes de l'étiquette du sachet (CMS), lisibles sur téléphone.
+    $ingredients = array_values(array_filter((array) ($content['ingredients'] ?? []), 'filled'));
+    $prepSteps = array_values(array_filter((array) ($content['prep_steps'] ?? []), 'filled'));
+@endphp
+@if (filled($content['description'] ?? null) || $prepSteps)
+  <section class="section after-hero placali-info" id="fiche">
+    <div class="wrap">
+      <div class="placali-info-grid">
+        <div class="placali-about reveal">
+          @if (filled($content['info_eyebrow'] ?? null))
+            <p class="eyebrow">{{ $content['info_eyebrow'] }}</p>
+          @endif
+          @if (filled($content['info_title'] ?? null))
+            <h2>{{ $content['info_title'] }}</h2>
+          @endif
+          @if (filled($content['description'] ?? null))
+            <p class="lead">{{ $content['description'] }}</p>
+          @endif
+          <div class="placali-facts">
+            @if ($ingredients)
+              <div class="placali-fact">
+                <h3>{{ __('site.placali.ingredients') }}</h3>
+                <ul class="placali-checks">
+                  @foreach ($ingredients as $ingredient)
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>{{ $ingredient }}</li>
+                  @endforeach
+                </ul>
+              </div>
+            @endif
+            @if (filled($content['conservation'] ?? null))
+              <div class="placali-fact">
+                <h3>{{ __('site.placali.conservation') }}</h3>
+                <p>{{ $content['conservation'] }}</p>
+              </div>
+            @endif
+            @if (filled($content['origin'] ?? null))
+              <div class="placali-fact">
+                <h3>{{ __('site.placali.origin') }}</h3>
+                <p><span class="flag-ci" aria-hidden="true"></span>{{ $content['origin'] }}</p>
+              </div>
+            @endif
+          </div>
+        </div>
+
+        @if ($prepSteps)
+          <div class="placali-prep reveal">
+            @if (filled($content['prep_title'] ?? null))
+              <h3>{{ $content['prep_title'] }}</h3>
+            @endif
+            <ol class="placali-steps">
+              @foreach ($prepSteps as $step)
+                <li><span class="n" aria-hidden="true">{{ $loop->iteration }}</span><p>{{ $step }}</p></li>
+              @endforeach
+            </ol>
+            @if (filled($content['water'] ?? null))
+              <p class="placali-water"><span>{{ __('site.placali.water') }}</span><b>{{ $content['water'] }}</b></p>
+            @endif
+          </div>
+        @endif
+      </div>
+    </div>
+  </section>
+@endif
+
 </main>
 
 </x-public-layout>

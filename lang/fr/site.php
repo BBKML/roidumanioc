@@ -83,6 +83,11 @@ return [
         'viewer_next' => 'Vue suivante',
         'viewer_view' => 'Vue :n',
         'viewer_hint' => 'Glissez ou touchez une vignette pour faire tourner le sachet',
+        // Fiche produit sous le bandeau : intitulés des blocs (le contenu vient du CMS).
+        'ingredients' => 'Ingrédients',
+        'conservation' => 'Conservation',
+        'origin' => 'Origine',
+        'water' => "Quantité d'eau",
     ],
     // Bandeaux des pages : textes de secours, affichés seulement si le champ correspondant
     // est vide dans « Contenu du site » (le texte réel se modifie dans le back-office).

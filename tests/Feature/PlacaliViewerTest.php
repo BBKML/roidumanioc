@@ -47,12 +47,11 @@ class PlacaliViewerTest extends TestCase
         $this->get('/placali')
             ->assertOk()
             ->assertSee('data-product-viewer', false)
-            ->assertSee('data-label="Face avant"', false)
-            ->assertSee('data-label="En main"', false)
-            ->assertSee('data-label="Au champ"', false)
-            ->assertSee('data-pv-go="2"', false)
+            ->assertSeeInOrder(['data-label="Face avant"', 'data-label="Dos"', 'data-label="En main"', 'data-label="Au champ"'], false)
+            ->assertSee(asset('img/placali-dos.jpg'), false)
+            ->assertSee('data-pv-go="3"', false)
             ->assertSee('data-pv-next', false)
-            ->assertSee('1 / 3')
+            ->assertSee('1 / 4')
             ->assertSee('Le Placali du Roi sous tous ses angles');
     }
 
@@ -121,11 +120,11 @@ class PlacaliViewerTest extends TestCase
         $after = SiteContent::where('key', 'placali')->firstOrFail()->data['views'];
         // Les photos livrées avec le site (img/…) sont recopiées sur le disque à
         // l'enregistrement (ManagesPublicFiles) : mêmes photos, dans le même ordre.
-        $this->assertCount(3, $after);
+        $this->assertCount(4, $after);
         foreach ($before as $i => $view) {
             $this->assertStringEndsWith(basename($view['image']['src']), $after[$i]['image']['src']);
         }
-        $this->assertSame('En main', $after[1]['label']['fr']);
+        $this->assertSame('Dos', $after[1]['label']['fr']);
     }
 
     public function test_the_migration_moves_the_old_pouch_photo_into_the_first_view(): void

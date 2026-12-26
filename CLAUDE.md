@@ -2289,6 +2289,21 @@ maquettes montrées (A « Terre royale », B « Agritech moderne », C « Presti
   vrai effet « tous les côtés », l'équipe doit ajouter des photos du dos et des côtés. Le
   composant `<x-page-hero>` ne met plus `aria-hidden` sur `aside` (contenu interactif) et
   l'affiche sous le texte sur mobile au lieu de le masquer.
+- **Dos du sachet + fiche produit** (à partir de la photo de l'étiquette du dos fournie par
+  le client) : vue **« Dos »** (`img/placali-dos.jpg`) insérée après « Face avant » — c'est
+  un **montage** (photo de face retournée, étiquette du dos posée en perspective à la place
+  de celle de devant), à remplacer par une vraie photo du dos quand l'équipe en a une. Le
+  texte de l'étiquette, illisible sur une petite photo, est repris en **fiche produit** sous
+  le bandeau (`#fiche`, `.placali-info*` dans `vitrine.css`) : champs CMS `placali.
+  info_eyebrow`/`info_title`/`description`/`ingredients` (liste)/`conservation`/`origin`/
+  `prep_title`/`prep_steps` (liste)/`water`, intitulés « Fiche produit — … » ; chaque bloc
+  vide est masqué, toute la fiche l'est si description ET étapes sont vides. Intitulés fixes
+  (Ingrédients, Conservation, Origine, Quantité d'eau) dans `site.placali.*`. Le téléphone et
+  les logos partenaires de l'étiquette ne sont volontairement pas repris. Migration
+  `2026_12_28_000007_add_placali_back_and_product_sheet` : remplit la fiche en FR + EN
+  champ par champ si vide, et n'insère « Dos » que si les vues 2 et 3 sont encore celles
+  d'origine (comparées par **nom de fichier** : un enregistrement dans le back-office recopie
+  `img/…` en `storage/site-content/seed-…-<nom>`).
 
 ## Gotcha environnement
 
@@ -2300,7 +2315,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 968 verts (fin de la Phase « Design » : refonte « Terre & prestige » + visionneuse du sachet de Placali). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 976 verts (fin de la Phase « Design » : refonte « Terre & prestige », visionneuse du sachet de Placali, dos du sachet + fiche produit — `PlacaliViewerTest`, `PlacaliProductSheetTest`). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas
