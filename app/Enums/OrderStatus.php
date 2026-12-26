@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum OrderStatus: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum OrderStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Paiement = 'paiement';   // en attente du paiement en ligne
     case Validee = 'validee';     // confirmée — à préparer
     case Expediee = 'expediee';   // en cours de livraison

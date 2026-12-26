@@ -2,9 +2,15 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
 /** Un simple statut de suivi, pas un module logistique. */
-enum CollaborationDeliveryStatus: string
+enum CollaborationDeliveryStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Prevue = 'prevue';
     case EnCours = 'en_cours';
     case Effectuee = 'effectuee';

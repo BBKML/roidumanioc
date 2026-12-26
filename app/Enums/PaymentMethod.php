@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum PaymentMethod: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum PaymentMethod: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Wave = 'wave';
     case OrangeMoney = 'orange_money';
     case MtnMomo = 'mtn_momo';

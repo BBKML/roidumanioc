@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum CropUnit: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum CropUnit: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Kg = 'kg';
     case Sac = 'sac';
     case Tonne = 'tonne';

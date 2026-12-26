@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum ListingStatus: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum ListingStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case EnAttente = 'en_attente';
     case Validee = 'validee';
     case Refuse = 'refuse';

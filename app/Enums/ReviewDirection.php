@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum ReviewDirection: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum ReviewDirection: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case AcheteurVersProducteur = 'acheteur_vers_producteur';
     case ProducteurVersAcheteur = 'producteur_vers_acheteur';
 

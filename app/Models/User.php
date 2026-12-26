@@ -7,6 +7,9 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Support\PhoneNumber;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,7 +24,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 // Vérification e-mail non requise en v1 (cf. maquette). Pour l'activer :
 // implements \Illuminate\Contracts\Auth\MustVerifyEmail + remettre 'verified' sur les routes.
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser, HasAvatar
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, LogsActivity, Notifiable;
@@ -73,6 +76,20 @@ class User extends Authenticatable
     /* ----------------------------------------------------------------
      |  Rôles
      |---------------------------------------------------------------- */
+
+    /**
+     * Accès au back-office Filament (`/admin`) : administrateur ET compte actif — même
+     * règle que l’ancien middleware `admin` (EnsureUserIsAdmin).
+     */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->isAdmin() && $this->isActive();
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        return $this->avatarUrl();
+    }
 
     public function isAdmin(): bool
     {

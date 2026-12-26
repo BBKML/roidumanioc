@@ -2,6 +2,10 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
 /**
  * Vocabulaire des types d'activité producteur — reprend à l'origine les catégories déjà
  * utilisées par MarketplaceListing.type (Récolte / Bouture / Transformé / Intrant), stocké
@@ -12,8 +16,10 @@ namespace App\Enums;
  * libre sans liste de produits autorisés (un producteur peut déjà taper « Poulet »,
  * « Mouton », « Bœuf »…), seule cette catégorisation de profil ne couvrait pas l'élevage.
  */
-enum ActivityType: string
+enum ActivityType: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Recolte = 'recolte';
     case Bouture = 'bouture';
     case Transforme = 'transforme';

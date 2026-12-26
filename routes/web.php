@@ -261,10 +261,17 @@ Route::middleware(['auth', 'active'])->get('/mon-compte', AccountSettings::class
 
 /*
 |--------------------------------------------------------------------------
-| Administration
+| Administration — ANCIEN back-office Livewire (en sursis)
 |--------------------------------------------------------------------------
+|
+| Le back-office officiel est désormais le panneau Filament servi sur /admin
+| (App\Providers\Filament\AdminPanelProvider, écrans dans app/Filament). L'ancien
+| back-office reste joignable sur /admin-ancien pendant la période de validation par le
+| client — mêmes noms de routes admin.* (ses liens internes et ses tests continuent de
+| fonctionner), puis il sera supprimé (routes, app/Livewire/Admin, vues, tests liés).
+| Aucun lien hors de ce back-office ne doit plus pointer vers ces routes.
 */
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'admin'])->prefix('admin-ancien')->name('admin.')->group(function () {
     Route::get('/', AdminDashboard::class)->name('dashboard');
 
     // Phase 5 — vérification des paiements & commandes

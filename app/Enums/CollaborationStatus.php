@@ -2,6 +2,10 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
 /**
  * Cycle de vie d'une collaboration, ouverte automatiquement dès qu'une
  * ConnectionRequest atteint collaboration_confirmee (App\Livewire\Connect\Show).
@@ -18,8 +22,10 @@ namespace App\Enums;
  * redéclare, voir Collaboration::contestPayment()) et `annulee` (par l'une des parties,
  * `en_cours` uniquement) gèlent les transitions normales.
  */
-enum CollaborationStatus: string
+enum CollaborationStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case EnCours = 'en_cours';
     case PaiementDeclare = 'paiement_declare';
     case PaiementConfirme = 'paiement_confirme';

@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum EnrollmentStatus: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum EnrollmentStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Paiement = 'paiement';   // en attente de vérification du paiement
     case Validee = 'validee';     // accès accordé
     case Refuse = 'refuse';

@@ -2,6 +2,10 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
 /**
  * Machine à états du parcours de commande producteur↔acheteur (voir App\Models\CropOrder).
  *
@@ -33,8 +37,10 @@ namespace App\Enums;
  * avant cette simplification) : seul un bouton « J'ai reçu ma commande » (acheteur
  * uniquement, CropOrder::markDelivered()) fait passer à `livree`.
  */
-enum CropOrderStatus: string
+enum CropOrderStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case EnAttenteProducteur = 'en_attente_producteur';
     case Acceptee = 'acceptee';
     case PropositionEnvoyee = 'proposition_envoyee';

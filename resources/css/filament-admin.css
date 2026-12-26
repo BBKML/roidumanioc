@@ -1,0 +1,16 @@
+/*
+ * Compléments visuels du back-office Filament (/admin).
+ *
+ * CSS simple (pas de Tailwind) chargé via un render hook du panneau : on s'appuie sur les
+ * variables de couleur exposées par Filament (--primary-600, --gray-200…) pour rester
+ * cohérent avec le thème (clair ET sombre) sans thème Tailwind compilé.
+ */
+
+/* ---------- Marque ---------- */
+.rdm-brand{display:inline-flex;align-items:center;gap:.6rem;}
+.rdm-brand-logo{height:2.4rem;width:auto;border-radius:.6rem;}
+.rdm-brand-text{display:flex;flex-direction:column;line-height:1.1;}
+.rdm-brand-name{font-weight:800;font-size:.98rem;color:var(--gray-950);letter-spacing:-.01em;}
+.rdm-brand-tag{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--primary-600);}
+.dark .rdm-brand-name{color:#fff;}
+.dark .rdm-brand-tag{color:var(--primary-400);}

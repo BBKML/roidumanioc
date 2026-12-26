@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum OrderPaymentMode: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum OrderPaymentMode: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Online = 'online';          // payé en ligne, vérifié avant préparation
     case OnDelivery = 'on_delivery';  // payé à la réception (boutique officielle)
     case Direct = 'direct';           // réglé directement avec le producteur (annonce marketplace)

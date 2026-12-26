@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum RegistrationLeadStatus: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum RegistrationLeadStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Nouveau = 'nouveau';
     case Contacte = 'contacte';
     case Inscrit = 'inscrit';

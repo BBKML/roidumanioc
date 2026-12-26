@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum EventStatus: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum EventStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Planifie = 'planifie';
     case Termine = 'termine';
 

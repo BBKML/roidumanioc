@@ -13,6 +13,7 @@ export default defineConfig({
                 'resources/js/auth.js',
                 'resources/css/marketplace.css', // catalogue produits / fiche produit / profil producteur (public)
                 'resources/js/marketplace.js',
+                'resources/css/filament-admin.css', // compléments du back-office Filament (/admin)
             ],
             refresh: true,
         }),

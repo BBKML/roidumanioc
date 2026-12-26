@@ -2,6 +2,10 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
 /**
  * Machine à états de la mise en relation (cahier des charges §14). Chemin nominal :
  * EnAttente -> Acceptee -> Negociation -> Proposition -> CollaborationConfirmee.
@@ -9,8 +13,10 @@ namespace App\Enums;
  * uniquement depuis EnAttente) sont deux issues terminales négatives, atteignables
  * depuis plusieurs étapes du chemin nominal — voir App\Models\ConnectionRequest.
  */
-enum ConnectionRequestStatus: string
+enum ConnectionRequestStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case EnAttente = 'en_attente';
     case Acceptee = 'acceptee';
     case Refusee = 'refusee';
