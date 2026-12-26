@@ -43,6 +43,28 @@
 .mkt-site .mkt-btn,.mkt-site .mkt-btn.sm{border-radius:999px;font-weight:700;}
 .mkt-site .mkt-btn:hover{transform:translateY(-1px);}
 .mkt-site .mkt-btn:active{transform:scale(.98);}
+/* Refonte « Terre & prestige » (vitrine.css) : sur le site public, les cartes du Marché
+   suivent le reste du site — blanches, bien arrondies, ombre douce, elles se soulèvent au
+   survol et leur photo zoome ; titres de section et prix en Fraunces. Rien ne change dans
+   les tableaux de bord (`.mkt-embedded` sans `.mkt-site`). */
+.mkt-site{--mkt-border:#e7dec9;--mkt-p50:#f4eee1;}
+.mkt-site .mkt-h2{font-family:"Fraunces",Georgia,serif;font-weight:600;letter-spacing:-.02em;}
+.mkt-site .mkt-product-card,.mkt-site .mkt-supplier-card,.mkt-site .mkt-card,.mkt-site .mkt-filters{
+  border-radius:20px;box-shadow:0 1px 2px rgba(22,39,28,.05),0 10px 24px -18px rgba(22,39,28,.3);}
+.mkt-site .mkt-product-card,.mkt-site .mkt-supplier-card{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s ease;}
+.mkt-site .mkt-product-card:hover,.mkt-site .mkt-supplier-card:hover{transform:translateY(-6px);box-shadow:0 30px 60px -28px rgba(22,39,28,.42);}
+.mkt-site .mkt-product-photo img{transition:transform .7s cubic-bezier(.2,.7,.2,1);}
+.mkt-site .mkt-product-card:hover .mkt-product-photo img{transform:scale(1.07);}
+.mkt-site .mkt-product-body{padding:1.2rem 1.25rem;}
+.mkt-site .mkt-product-actions{padding:0 1.25rem 1.25rem;}
+.mkt-site .mkt-product-title{font-size:1.04rem;}
+.mkt-site .mkt-product-meta{font-size:.82rem;}
+.mkt-site .mkt-product-price b{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:1.3rem;font-variant-numeric:lining-nums;}
+@media (prefers-reduced-motion:reduce){
+  .mkt-site .mkt-product-card,.mkt-site .mkt-supplier-card,.mkt-site .mkt-product-photo img{transition:none;}
+  .mkt-site .mkt-product-card:hover,.mkt-site .mkt-supplier-card:hover{transform:none;}
+  .mkt-site .mkt-product-card:hover .mkt-product-photo img{transform:none;}
+}
 
 .mkt *,.mkt *::before,.mkt *::after{box-sizing:border-box;}
 .mkt h1,.mkt h2,.mkt h3,.mkt h4{

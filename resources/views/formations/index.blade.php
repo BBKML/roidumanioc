@@ -64,7 +64,7 @@
 
 <section class="section after-hero" id="catalogue">
   <div class="wrap">
-    <div class="courses reveal">
+    <div class="courses reveal stagger">
       @forelse ($formations as $formation)
         <a href="{{ route('formations.show', $formation) }}" class="course" style="text-decoration:none;color:inherit">
           <div class="ph">

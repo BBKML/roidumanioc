@@ -70,7 +70,7 @@
     <p class="lead">{{ $text('testimonials_lead', 'site.pages.community_testimonials_lead') }}</p>
   </div>
   <div class="wrap">
-    <div class="community-grid reveal">
+    <div class="community-grid reveal stagger">
       @forelse ($testimonials as $t)
         <figure class="quote">
           <p>« {{ $t->localized('quote') }} »</p>

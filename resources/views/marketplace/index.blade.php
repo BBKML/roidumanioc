@@ -50,7 +50,7 @@
           <span>Producteurs et boutique officielle publient régulièrement de nouvelles offres.</span>
         </div>
       @else
-        <div class="offers reveal">
+        <div class="offers reveal stagger">
           @foreach ($offers as $offer)
             <article class="offer">
               <div class="ph"><img loading="lazy" decoding="async" src="{{ $offer['image'] }}" alt="{{ $offer['title'] }}"></div>

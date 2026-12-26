@@ -80,9 +80,10 @@
   // prefers-reduced-motion:reduce → aucun IntersectionObserver instancié, les .count-up
   // gardent simplement leur valeur réelle déjà rendue côté serveur (aucune animation).
 
-  // Titre du hero "tapé" à l'écran, caractère par caractère, en boucle (demande explicite :
-  // "animation par saisir", puis "à chaque 2 secondes" — le titre reste affiché 2s une fois
-  // tapé, puis s'efface et se retape, indéfiniment). title_html vient du CMS mais son HTML
+  // Titre du hero "tapé" à l'écran, caractère par caractère (demande explicite : "animation
+  // par saisir"). Refonte « Terre & prestige » : tapé UNE seule fois puis laissé affiché — la
+  // boucle effacer/retaper (toutes les 2 s) rendait le titre principal illisible la moitié du
+  // temps et faisait relire le titre en boucle aux lecteurs d'écran. title_html vient du CMS mais son HTML
   // autorisé se limite à <br> et <em> (cf. content-sections.php) — un petit tokenizer maison
   // suffit, pas besoin de gérer du HTML arbitraire. lead/hero-actions/hero-trust restent
   // masqués (voir vitrine.css) jusqu'à la classe .typed-done posée ici à la toute première
@@ -112,6 +113,8 @@
       });
     })(h1,false);
 
+    // Le titre complet reste lisible par les lecteurs d'écran pendant la frappe.
+    h1.setAttribute('aria-label',h1.textContent.replace(/\s+/g,' ').trim());
     h1.innerHTML='';
     h1.style.opacity='1';
     var caret=document.createElement('span');
@@ -134,22 +137,8 @@
       h1.appendChild(caret);
     };
 
-    // wire:navigate remplace tout le <body> sur une navigation vers/depuis l'accueil (pages
-    // Blade classiques) : le h1 d'origine est alors détaché du document, mais la boucle
-    // (setTimeout imbriqués) continuerait sinon indéfiniment sur ce nœud orphelin — jamais
-    // nettoyée, jamais garbage-collectée (la closure la retient). On s'arrête dès que ce n'est
-    // plus le cas plutôt que d'ajouter un listener de "destruction" qui n'existe pas nativement.
-    var eraseStep=function(){
-      if(!h1.isConnected)return;
-      revealed--;
-      render();
-      if(revealed<=0){
-        setTimeout(typeStep,500);
-        return;
-      }
-      setTimeout(eraseStep,16);
-    };
-
+    // wire:navigate remplace tout le <body> sur une navigation vers/depuis l'accueil : le h1
+    // d'origine est alors détaché du document — on s'arrête dès que c'est le cas.
     var typeStep=function(){
       if(!h1.isConnected)return;
       revealed++;
@@ -158,14 +147,15 @@
         setTimeout(function(){
           if(!h1.isConnected)return;
           content.classList.add('typed-done');
-          setTimeout(eraseStep,2000);
-        },350);
+          // Le curseur disparaît une fois le titre complet : il ne reste que le texte.
+          setTimeout(function(){caret.remove();},1400);
+        },250);
         return;
       }
-      setTimeout(typeStep,tokens[revealed-1].br?260:28+Math.random()*34);
+      setTimeout(typeStep,tokens[revealed-1].br?200:22+Math.random()*26);
     };
 
-    setTimeout(typeStep,300);
+    setTimeout(typeStep,350);
   };
   typeHero();
   document.addEventListener('livewire:navigated',typeHero);

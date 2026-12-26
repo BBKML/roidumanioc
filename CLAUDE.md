@@ -1642,7 +1642,7 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
   `vitrine.css` maintenant que la refonte Stitch a changé sa police (Plus Jakarta Sans a
   une largeur de caractère différente de l'ancienne Fraunces/Manrope, ce qui peut avoir
   déplacé le seuil réel).
-- **Typographie : Plus Jakarta Sans partout**, y compris le corps de `vitrine.css` — corrige
+- **Typographie : Plus Jakarta Sans partout** (obsolète depuis la Phase « Design » : Fraunces est revenue pour les grands titres), y compris le corps de `vitrine.css` — corrige
   la mention « Fraunces/Manrope inchangés » de la section Vitrine ci-dessus, exacte à
   l'époque de la Phase « Mise à niveau design », obsolète depuis cette refonte.
 - **Pagination** : `vendor.pagination.marketplace` (nouveau — `<a href>` **et**
@@ -2229,6 +2229,49 @@ prix total pré-rempli, paliers), `tests/Feature/Connect/CollaborationTest.php` 
 réception, WhatsApp, admin jamais à la place d'une partie), `tests/Unit/PhoneNumberTest.php`
 (format WhatsApp), `tests/Feature/MarketStepsMigrationTest.php`,
 `tests/Feature/PageHeroImagesTest.php`.
+
+## Refonte visuelle « Terre & prestige » (Phase « Design »)
+
+Retour client : « moi j'aime pas trop ce que je vois » (polices, couleurs, animations). Trois
+maquettes montrées (A « Terre royale », B « Agritech moderne », C « Prestige ») ; consigne :
+« prenez les bonnes choses ». Mélange appliqué — aucune donnée, route ni règle métier touchée.
+
+- **Typographie** : retour de **Fraunces** pour les grands titres (`h1`/`h2`, titres des
+  piliers, chiffres, citations, prix, nom de marque), **Plus Jakarta Sans** pour tout le reste
+  (texte, boutons, menus, titres de cartes). Variables `--serif`/`--sans` dans `vitrine.css`.
+  Le lien Google Fonts de `public-layout` ne charge plus que ces deux familles (Manrope retiré).
+  L'italique `<em>` saisi dans le CMS ressort en doré dans les bandeaux.
+- **Couleurs** (`vitrine.css` `:root`) : fond de page plus clair (`--cream:#faf6ec`), cartes
+  blanches (`--paper:#fff`), sections alternées `.section.tint` (`--tint`). **`--gold-ink`
+  (#8a5f14)** pour tout TEXTE doré sur fond clair (sur-titres, libellés) — le doré d'origine
+  `--gold` ne fait que 2,5:1 sur fond clair ; il reste pour boutons/filets/texte sur fond
+  sombre. Sur fond sombre les chiffres et `<em>` utilisent `#e9c46a`.
+- **Signature « pagne »** (`--pagne`, bandes terre/or/vert) : sous le bandeau de l'accueil et
+  de chaque `<x-page-hero>` (`::after`), en haut du pied de page (`::before`, retiré quand la
+  page n'est faite que du bandeau) et en miniature devant chaque sur-titre (`.eyebrow::before`).
+  Ne pas l'utiliser ailleurs : elle doit rester un repère.
+- **Cartes** (`.pillar`, `.course`, `.offer`, `.quote`, `.event-row`, et `.mkt-site
+  .mkt-product-card`/`.mkt-supplier-card` dans `marketplace.css`) : blanches, rayon ~20-22px,
+  ombre douce `--shadow-sm`, se soulèvent au survol et leur photo zoome. Toute la carte
+  pilier est cliquable (lien étendu). Rien de tout ça sous `prefers-reduced-motion`.
+- **En-tête** : transparent (léger dégradé sombre) au-dessus d'un bandeau photo
+  (`body:has(.hero,.page-hero)`), plein dès qu'on fait défiler — reste plein sans `:has()`.
+  Toute nouvelle page publique doit donc commencer par un bandeau sombre.
+- **Animations** : la frappe du titre de l'accueil (`typeHero`, demande explicite d'origine)
+  ne tape plus qu'**une fois** (plus de boucle effacer/retaper toutes les 2 s, qui rendait le
+  titre illisible) ; `aria-label` garde le titre complet pour les lecteurs d'écran. Photo des
+  bandeaux qui recule doucement à l'arrivée, texte des bandeaux en cascade, cartes des grilles
+  qui arrivent l'une après l'autre (`.reveal.stagger`, animation en remplissage `backwards`
+  pour ne pas bloquer le survol). Tout est coupé sous `prefers-reduced-motion`.
+- **Espacements** : `--section` réduit (clamp 3,75 → 6,5rem), textes des cartes agrandis.
+- **Panneaux Filament** (admin + Mon espace) : `App\Filament\Support\BrandColors::primary()`
+  remplace `Color::hex('#2f7a41')` — Filament recalculait la gamme et le vert des boutons
+  sortait plus clair et plus « fluo » que celui du site ; la nuance 600 est maintenant
+  exactement `--leaf`. `filament-admin.css` (chargé par les deux panneaux) : titres de page et
+  nom de marque en Fraunces, pages de connexion/inscription sur fond crème avec la bande
+  pagne en haut de la carte.
+- Corrigé au passage : sous `prefers-reduced-motion`, les noms du bandeau « Ils nous
+  distinguent » se collaient (`.marquee` sans `gap`).
 
 ## Gotcha environnement
 

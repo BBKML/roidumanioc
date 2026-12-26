@@ -64,7 +64,7 @@
 
 <section class="section after-hero" id="evenements">
   <div class="wrap">
-    <div class="events-list reveal">
+    <div class="events-list reveal stagger">
       @forelse ($events as $event)
         <article class="event-row">
           <div class="event-row-media">

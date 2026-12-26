@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Espace\Pages\Account;
 use App\Filament\Resources\SiteContents\SiteContentResource;
+use App\Filament\Support\BrandColors;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
@@ -57,7 +58,7 @@ class AdminPanelProvider extends PanelProvider
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->colors([
-                'primary' => Color::hex('#2f7a41'),
+                'primary' => BrandColors::primary(),
                 'gray' => Color::Stone,
                 'info' => Color::Sky,
                 'success' => Color::Emerald,

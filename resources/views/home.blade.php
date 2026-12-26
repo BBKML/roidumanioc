@@ -83,7 +83,7 @@
     <p class="lead">{{ $piliers['lead'] ?? '' }}</p>
   </div>
   <div class="wrap">
-    <div class="pillars reveal">
+    <div class="pillars reveal stagger">
       @foreach (($piliers['cards'] ?? []) as $i => $card)
         <article class="pillar">
           <div class="ph"><img loading="lazy" decoding="async" src="{{ $img(data_get($card, 'image.src')) }}" alt="{{ data_get($card, 'image.alt', '') }}"></div>
@@ -99,7 +99,7 @@
   </div>
 </section>
 
-<section class="section" id="mission">
+<section class="section tint" id="mission">
   <div class="wrap">
     <div class="mission">
       <div>
@@ -139,7 +139,7 @@
     @endif
   </div>
   <div class="wrap">
-    <div class="courses reveal">
+    <div class="courses reveal stagger">
       @foreach ($formations as $formation)
         <a href="{{ route('formations.show', $formation) }}" class="course" style="text-decoration:none;color:inherit">
           <div class="ph">
@@ -213,7 +213,7 @@
   </div>
 </section>
 
-<section class="section" id="communaute">
+<section class="section tint" id="communaute">
   {{-- Trois témoignages (le reste, les partenaires et la photo vivent sur /communaute).
        L'indicateur chiffré (producteurs vérifiés / collaborations terminées) est dans la
        section « Le Marché » ci-dessus — sa vraie place. --}}
@@ -222,7 +222,7 @@
     <h2>{{ $communaute['title'] ?? '' }}</h2>
   </div>
   <div class="wrap">
-    <div class="community-grid reveal">
+    <div class="community-grid reveal stagger">
       @foreach ($testimonials as $t)
         <figure class="quote">
           <p>« {{ $t->localized('quote') }} »</p>

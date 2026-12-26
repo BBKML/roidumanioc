@@ -8,6 +8,7 @@ use App\Filament\Espace\Auth\RequestPasswordReset;
 use App\Filament\Espace\Auth\ResetPassword;
 use App\Filament\Espace\Auth\Responses\LoginResponse;
 use App\Filament\Espace\Auth\Responses\LogoutResponse;
+use App\Filament\Support\BrandColors;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
@@ -90,7 +91,7 @@ class EspacePanelProvider extends PanelProvider
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->viteTheme('resources/css/filament/espace/theme.css')
             ->colors([
-                'primary' => Color::hex('#2f7a41'),
+                'primary' => BrandColors::primary(),
                 'gray' => Color::Stone,
                 'info' => Color::Sky,
                 'success' => Color::Emerald,

@@ -1,3 +1,8 @@
+/* Fraunces : la police des grands titres du site public (refonte « Terre & prestige »),
+   reprise pour les titres de page des deux panneaux — le reste (menus, tableaux,
+   formulaires) garde Plus Jakarta Sans, plus lisible en petite taille. */
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap');
+
 /*
  * Compléments visuels du back-office Filament (/admin).
  *
@@ -6,11 +11,14 @@
  * cohérent avec le thème (clair ET sombre) sans thème Tailwind compilé.
  */
 
+/* ---------- Titres (même famille que le site public) ---------- */
+.fi-header-heading,.fi-simple-header-heading{font-family:"Fraunces",Georgia,serif;font-weight:600;letter-spacing:-.02em;}
+
 /* ---------- Marque ---------- */
 .rdm-brand{display:inline-flex;align-items:center;gap:.6rem;}
 .rdm-brand-logo{height:2.4rem;width:auto;border-radius:.6rem;}
 .rdm-brand-text{display:flex;flex-direction:column;line-height:1.1;}
-.rdm-brand-name{font-weight:800;font-size:.98rem;color:var(--gray-950);letter-spacing:-.01em;}
+.rdm-brand-name{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:1.06rem;color:var(--gray-950);letter-spacing:-.01em;}
 .rdm-brand-tag{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--primary-600);}
 .dark .rdm-brand-name{color:#fff;}
 .dark .rdm-brand-tag{color:var(--primary-400);}
@@ -85,3 +93,12 @@
 .dark .rdm-lesson:hover{background:var(--gray-800);border-color:var(--gray-700);}
 .dark .rdm-handle:hover,.dark .rdm-chevron:hover{background:var(--gray-800);color:var(--gray-200);}
 .dark .rdm-lesson-type{background:color-mix(in srgb,var(--primary-600) 20%,transparent);color:var(--primary-400);}
+
+/* ---------- Connexion / inscription : même ambiance que le site public ----------
+   Fond crème chaud (mode clair seulement) et bande « pagne » — la signature de la marque —
+   en haut de la carte du formulaire. */
+:root:not(.dark) body:has(.fi-simple-layout){background:radial-gradient(70% 55% at 50% 0%,rgba(198,149,47,.13),transparent 70%) #faf6ec no-repeat;min-height:100dvh;}
+:root:not(.dark) .fi-simple-layout{background:transparent;}
+.fi-simple-main{position:relative;overflow:hidden;}
+.fi-simple-main::before{content:"";position:absolute;inset:0 0 auto;height:6px;
+  background:repeating-linear-gradient(90deg,#a9502c 0 18px,#c6952f 18px 24px,#16271c 24px 42px,#c6952f 42px 48px,#2f7a41 48px 66px,#c6952f 66px 72px);}
