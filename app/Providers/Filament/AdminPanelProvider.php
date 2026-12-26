@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Espace\Pages\Account;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
@@ -53,6 +54,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2.5rem')
             ->favicon(asset('img/logo.png'))
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->colors([
                 'primary' => Color::hex('#2f7a41'),
                 'gray' => Color::Stone,
@@ -85,11 +87,15 @@ class AdminPanelProvider extends PanelProvider
                 Action::make('account')
                     ->label('Mon compte')
                     ->icon('heroicon-o-user-circle')
-                    ->url(fn (): string => route('account.edit')),
+                    ->url(fn (): string => Account::getUrl(panel: 'admin')),
             ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => Blade::render("@vite('resources/css/filament-admin.css')"))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            // « Mon compte » : la même page que dans « Mon espace » (une seule implémentation
+            // des règles e-mail/téléphone/mot de passe), servie aussi ici sur /admin/compte
+            // pour qu'un admin n'en sorte pas. Hors du menu latéral : menu utilisateur.
+            ->pages([Account::class])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->middleware([
                 DisableBladeIconComponents::class,
@@ -97,15 +103,20 @@ class AdminPanelProvider extends PanelProvider
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 ShareErrorsFromSession::class,
+                // Ici, avant Authenticate (que Laravel remonte de toute façon en tête via la
+                // priorité des middlewares) : un compte suspendu est déconnecté et renvoyé vers
+                // la connexion avec un message, au lieu d'un 403 sec — Authenticate refuse
+                // l'accès dès que canAccessPanel() est faux. Rejoué à chaque requête Livewire.
+                EnsureUserIsActive::class,
                 PreventRequestForgery::class,
                 AuthenticateSession::class,
                 SubstituteBindings::class,
                 DispatchServingFilamentEvent::class,
                 SecurityHeaders::class,
             ])
+            ->persistentMiddleware([EnsureUserIsActive::class])
             ->authMiddleware([
                 Authenticate::class,
-                EnsureUserIsActive::class,
             ], isPersistent: true);
     }
 }

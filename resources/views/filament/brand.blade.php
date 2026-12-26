@@ -3,6 +3,6 @@
     <img src="{{ asset('img/logo.png') }}" alt="" class="rdm-brand-logo">
     <span class="rdm-brand-text">
         <span class="rdm-brand-name">Le Roi du Manioc</span>
-        <span class="rdm-brand-tag">Administration</span>
+        <span class="rdm-brand-tag">{{ $tag ?? 'Administration' }}</span>
     </span>
 </span>

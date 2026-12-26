@@ -19,7 +19,7 @@
       <p style="margin:0;font-size:.84rem">
         <b>Vue administrateur — lecture seule.</b> Vous consultez cette collaboration en tant qu'administrateur, sans être producteur ni acheteur ici. Vous pouvez uniquement signaler un litige.
       </p>
-      <a class="mkt-btn sm secondary" href="{{ \App\Filament\Resources\Collaborations\CollaborationResource::getUrl() }}">← Retour aux collaborations</a>
+      <a class="mkt-btn sm secondary" href="{{ \App\Filament\Resources\Collaborations\CollaborationResource::getUrl(panel: 'admin') }}">← Retour aux collaborations</a>
     </div>
   @endif
 

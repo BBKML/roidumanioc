@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\CoursePlayer;
 use App\Models\LessonComment;
 use Illuminate\Notifications\Notification;
 
@@ -25,7 +26,7 @@ class LessonCommentRepliedNotification extends Notification
             'type' => 'lesson_comment_replied',
             'title' => 'Réponse à votre question',
             'message' => sprintf('L\'équipe a répondu à votre commentaire sur la leçon « %s ».', $lesson->title),
-            'url' => route('learner.course', ['formation' => $lesson->formation, 'lecon' => $lesson->id]),
+            'url' => CoursePlayer::getUrl(['formation' => $lesson->formation, 'lecon' => $lesson->id]),
         ];
     }
 }

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
     plugins: [
@@ -14,8 +15,11 @@ export default defineConfig({
                 'resources/css/marketplace.css', // catalogue produits / fiche produit / profil producteur (public)
                 'resources/js/marketplace.js',
                 'resources/css/filament-admin.css', // compléments du back-office Filament (/admin)
+                'resources/css/filament/admin/theme.css', // thème Filament du back-office (/admin, Tailwind v4)
+                'resources/css/filament/espace/theme.css', // thème Filament de « Mon espace » (Tailwind v4)
             ],
             refresh: true,
         }),
+        tailwindcss(),
     ],
 });

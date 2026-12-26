@@ -60,7 +60,11 @@ class PaymentResourceTest extends TestCase
     {
         $this->get(PaymentResource::getUrl())->assertRedirect(route('login'));
         $this->actingAs($this->learner)->get(PaymentResource::getUrl())->assertForbidden();
-        $this->actingAs(User::factory()->admin()->suspended()->create())->get(PaymentResource::getUrl())->assertForbidden();
+        // Un admin suspendu est déconnecté et renvoyé vers la connexion (même règle que le reste du site).
+        $this->actingAs(User::factory()->admin()->suspended()->create())->get(PaymentResource::getUrl())
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
         $this->actingAs($this->admin)->get(PaymentResource::getUrl())->assertOk()->assertSee('Paiements à vérifier');
     }
 

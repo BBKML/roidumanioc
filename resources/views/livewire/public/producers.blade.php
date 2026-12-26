@@ -135,7 +135,7 @@
                   @if ($singleOffer)
                     <b style="color:var(--mkt-p700)">{{ $singleOffer->price_indicative ? number_format($singleOffer->price_indicative, 0, ',', ' ').' FCFA' : 'Prix à négocier' }}</b>
                     @auth
-                      <a href="{{ route('learner.buyer.crop-orders.create', $singleOffer) }}" wire:navigate class="mkt-btn sm">Passer ma commande</a>
+                      <a href="{{ \App\Filament\Espace\Pages\OrderOffer::getUrl(['offer' => $singleOffer]) }}" class="mkt-btn sm">Passer ma commande</a>
                     @else
                       <a href="{{ route('login') }}" wire:navigate class="mkt-btn sm">Passer ma commande</a>
                     @endauth

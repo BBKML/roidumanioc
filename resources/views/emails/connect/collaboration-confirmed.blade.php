@@ -11,7 +11,7 @@ Toute la suite — déclaration de paiement, confirmation, suivi de livraison �
 plateforme. Vos coordonnées ne sont jamais partagées automatiquement.
 </x-mail::panel>
 
-<x-mail::button :url="route('learner.requests.show', $connectionRequest)">
+<x-mail::button :url="\App\Filament\Espace\Pages\ConnectionRequestDetail::getUrl(['connectionRequest' => $connectionRequest])">
 Suivre la collaboration
 </x-mail::button>
 

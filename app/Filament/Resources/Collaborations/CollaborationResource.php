@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Collaborations;
 
 use App\Enums\CollaborationStatus;
+use App\Filament\Espace\Pages\CollaborationDetail;
+use App\Filament\Espace\Pages\ConnectionRequestDetail;
 use App\Filament\Resources\Collaborations\Pages\ListCollaborations;
 use App\Filament\Support\DisputeActions;
 use App\Models\Collaboration;
@@ -83,9 +85,9 @@ class CollaborationResource extends Resource
                 DisputeActions::resolve('Litige résolu — la collaboration repasse en cours.'),
                 ActionGroup::make([
                     Action::make('open')->label('Ouvrir la collaboration')->icon('heroicon-m-arrow-top-right-on-square')
-                        ->url(fn (Collaboration $record): string => route('learner.collaborations.show', $record)),
+                        ->url(fn (Collaboration $record): string => CollaborationDetail::getUrl(['collaboration' => $record])),
                     Action::make('request')->label('Voir la demande d\'origine')->icon('heroicon-m-arrows-right-left')
-                        ->url(fn (Collaboration $record): ?string => $record->connection_request_id ? route('learner.requests.show', $record->connection_request_id) : null),
+                        ->url(fn (Collaboration $record): ?string => $record->connection_request_id ? ConnectionRequestDetail::getUrl(['connectionRequest' => $record->connection_request_id]) : null),
                 ]),
             ])
             ->emptyStateHeading('Aucune collaboration')

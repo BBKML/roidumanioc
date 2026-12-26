@@ -17,7 +17,7 @@
 **Ville et pays :** {{ $lead->city_country }}
 **Moyen de paiement souhaité :** {{ $lead->payment_method }}
 
-<x-mail::button :url="\App\Filament\Resources\RegistrationLeads\RegistrationLeadResource::getUrl('view', ['record' => $lead])">
+<x-mail::button :url="\App\Filament\Resources\RegistrationLeads\RegistrationLeadResource::getUrl('view', ['record' => $lead], panel: 'admin')">
 Ouvrir le back-office
 </x-mail::button>
 

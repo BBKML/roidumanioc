@@ -51,7 +51,7 @@ Votre commande **{{ $order->reference }}** a été annulée. Contactez-nous pour
 @break
 @endswitch
 
-<x-mail::button :url="route('learner.orders')">
+<x-mail::button :url="\App\Filament\Espace\Pages\Orders::getUrl()">
 Voir mes commandes
 </x-mail::button>
 

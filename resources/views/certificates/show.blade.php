@@ -51,7 +51,7 @@
     </span>
     <span>
       @if ($isOwner)
-        <a class="btn ghost" href="{{ route('learner.course', $certificate->formation) }}">← Revenir à la formation</a>
+        <a class="btn ghost" href="{{ \App\Filament\Espace\Pages\CoursePlayer::getUrl(['formation' => $certificate->formation]) }}">← Revenir à la formation</a>
       @endif
       <button type="button" class="btn" onclick="window.print()">Imprimer / Enregistrer en PDF</button>
     </span>

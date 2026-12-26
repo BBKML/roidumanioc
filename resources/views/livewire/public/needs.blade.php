@@ -81,7 +81,7 @@
                 @endif
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--mkt-border)">
                   <b style="color:var(--mkt-p700)">{{ $need->budget_indicative ? number_format($need->budget_indicative, 0, ',', ' ').' FCFA' : 'Budget à convenir' }}</b>
-                  <a href="{{ route('learner.producer.needs.respond', $need) }}" wire:navigate class="mkt-btn sm">Répondre</a>
+                  <a href="{{ \App\Filament\Espace\Pages\RespondToNeed::getUrl(['need' => $need]) }}" class="mkt-btn sm">Répondre</a>
                 </div>
               </article>
             @endforeach

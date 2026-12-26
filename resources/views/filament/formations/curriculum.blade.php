@@ -163,7 +163,7 @@
                                                     Déplacer vers un module…
                                                 </x-filament::dropdown.list.item>
                                             @endif
-                                            <x-filament::dropdown.list.item icon="heroicon-m-play-circle" :href="route('learner.course', ['formation' => $formation, 'lecon' => $lesson->id])" tag="a" target="_blank">
+                                            <x-filament::dropdown.list.item icon="heroicon-m-play-circle" :href="\App\Filament\Espace\Pages\CoursePlayer::getUrl(['formation' => $formation, 'lecon' => $lesson->id])" tag="a" target="_blank">
                                                 Aperçu
                                             </x-filament::dropdown.list.item>
                                         </x-filament::dropdown.list>

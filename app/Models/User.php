@@ -49,6 +49,20 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         'password', 'remember_token', 'provider_id',
     ];
 
+    /**
+     * Mêmes valeurs par défaut que la base (apprenant / actif). Sans elles, un compte tout
+     * juste créé par `User::create()` avait `role`/`status` à null EN MÉMOIRE (hors de
+     * `$fillable`, remplis par la base sans que le modèle le sache) : l'e-mail « nouveau
+     * membre » (`$user->role->label()`) plantait alors en silence (try/catch) et l'admin
+     * n'était jamais prévenu. Une valeur par défaut n'est pas une valeur reçue du client :
+     * la règle « role/status jamais depuis une requête » tient toujours.
+     */
+    protected $attributes = [
+        'role' => 'apprenant',
+        'status' => 'actif',
+        'delivery_strikes' => 0,
+    ];
+
     protected function casts(): array
     {
         return [
@@ -78,12 +92,19 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
      |---------------------------------------------------------------- */
 
     /**
-     * Accès au back-office Filament (`/admin`) : administrateur ET compte actif — même
-     * règle que l’ancien middleware `admin` (EnsureUserIsAdmin).
+     * Accès aux panneaux Filament : back-office (`/admin`) = administrateur ET compte actif
+     * (même règle que l’ancien middleware `admin`, EnsureUserIsAdmin) ; « Mon espace »
+     * (`/mon-espace`) = tout compte actif.
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isAdmin() && $this->isActive();
+        return match ($panel->getId()) {
+            'admin' => $this->isAdmin() && $this->isActive(),
+            // « Mon espace » : tout compte actif (apprenant, producteur, acheteur — et
+            // l'administrateur, qui peut y consulter les écrans partagés en lecture seule).
+            'espace' => $this->isActive(),
+            default => false,
+        };
     }
 
     public function getFilamentAvatarUrl(): ?string

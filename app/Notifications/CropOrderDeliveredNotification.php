@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\CropOrderDetail;
 use App\Models\CropOrder;
 use Illuminate\Notifications\Notification;
 
@@ -25,7 +26,7 @@ class CropOrderDeliveredNotification extends Notification
                 "L'acheteur a confirmé avoir reçu « %s ». Commande terminée.",
                 $this->cropOrder->product_name,
             ),
-            'url' => route('learner.crop-orders.show', $this->cropOrder),
+            'url' => CropOrderDetail::getUrl(['cropOrder' => $this->cropOrder]),
         ];
     }
 }

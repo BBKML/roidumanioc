@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountRedirectController;
 use App\Http\Controllers\Admin\NewsletterExportController;
 use App\Http\Controllers\Admin\RegistrationLeadExportController;
 use App\Http\Controllers\Admin\RegistrationLeadTemplateController;
@@ -165,10 +166,15 @@ Route::get('/dashboard', DashboardController::class)->middleware('auth')->name('
 
 /*
 |--------------------------------------------------------------------------
-| Espace apprenant
+| Espace apprenant — ANCIENNE version Livewire (en sursis)
 |--------------------------------------------------------------------------
+|
+| « Mon espace » est désormais le panneau Filament servi sur /mon-espace
+| (App\Providers\Filament\EspacePanelProvider, écrans dans app/Filament/Espace). L'ancienne
+| version reste joignable sur /mon-espace-ancien pendant la transition — mêmes noms de routes
+| learner.* — puis sera supprimée, comme /admin-ancien.
 */
-Route::middleware(['auth', 'active'])->prefix('mon-espace')->name('learner.')->group(function () {
+Route::middleware(['auth', 'active'])->prefix('mon-espace-ancien')->name('learner.')->group(function () {
     Route::get('/', LearnerDashboard::class)->name('dashboard');
     Route::get('/catalogue', Catalog::class)->name('catalog');
     Route::get('/formations/{formation}', CourseViewer::class)->name('course');
@@ -261,8 +267,15 @@ Route::middleware('guest')->group(function () {
 |--------------------------------------------------------------------------
 | Mon compte (apprenant & admin)
 |--------------------------------------------------------------------------
+| La page « Mon compte » vit désormais dans Filament (/mon-espace/compte, et /admin/compte
+| pour un admin). /mon-compte reste une adresse stable qui y renvoie ; l'ancien écran
+| Livewire reste joignable sur /mon-compte-ancien (nom `account.edit`, utilisé par les
+| anciens layouts) le temps de la validation client.
 */
-Route::middleware(['auth', 'active'])->get('/mon-compte', AccountSettings::class)->name('account.edit');
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/mon-compte', AccountRedirectController::class)->name('account');
+    Route::get('/mon-compte-ancien', AccountSettings::class)->name('account.edit');
+});
 
 /*
 | Téléchargements CSV du back-office (infolettre, prospects) : routes Laravel classiques

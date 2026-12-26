@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\ReviewDirection;
+use App\Filament\Espace\Pages\CollaborationDetail;
+use App\Filament\Espace\Pages\CropOrderDetail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
@@ -86,8 +88,8 @@ class Review extends Model
     public function subjectUrl(): string
     {
         return $this->collaboration_id
-            ? route('learner.collaborations.show', $this->collaboration_id)
-            : route('learner.crop-orders.show', $this->crop_order_id);
+            ? CollaborationDetail::getUrl(['collaboration' => $this->collaboration_id])
+            : CropOrderDetail::getUrl(['cropOrder' => $this->crop_order_id]);
     }
 
     public function rater(): BelongsTo

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Formations\Pages;
 
 use App\Enums\LessonType;
+use App\Filament\Espace\Pages\CoursePlayer;
 use App\Filament\Resources\Formations\FormationResource;
 use App\Filament\Resources\Formations\Schemas\LessonForm;
 use App\Models\Formation;
@@ -114,7 +115,7 @@ class ManageCurriculum extends Page
     {
         return [
             Action::make('preview')->label('Aperçu apprenant')->icon('heroicon-m-play-circle')->color('gray')
-                ->url(fn (): string => route('learner.course', $this->formation()), shouldOpenInNewTab: true),
+                ->url(fn (): string => CoursePlayer::getUrl(['formation' => $this->formation()]), shouldOpenInNewTab: true),
             Action::make('salesPage')->label('Page de vente')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
                 ->url(fn (): string => route('formations.show', $this->formation()), shouldOpenInNewTab: true),
             $this->addModuleAction(),

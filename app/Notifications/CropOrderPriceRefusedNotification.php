@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\CropOrderDetail;
 use App\Models\CropOrder;
 use Illuminate\Notifications\Notification;
 
@@ -26,7 +27,7 @@ class CropOrderPriceRefusedNotification extends Notification
                 "L'acheteur a refusé le prix proposé pour « %s ». Vous pouvez soumettre un nouveau prix.",
                 $this->cropOrder->product_name,
             ),
-            'url' => route('learner.crop-orders.show', $this->cropOrder),
+            'url' => CropOrderDetail::getUrl(['cropOrder' => $this->cropOrder]),
         ];
     }
 }

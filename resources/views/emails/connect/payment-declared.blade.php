@@ -11,7 +11,7 @@ Un paiement vient d'être déclaré pour **{{ $collaboration->agreed_product }}*
 En cas de désaccord, vous pouvez le contester depuis la plateforme.
 </x-mail::panel>
 
-<x-mail::button :url="route('learner.collaborations.show', $collaboration)">
+<x-mail::button :url="\App\Filament\Espace\Pages\CollaborationDetail::getUrl(['collaboration' => $collaboration])">
 Vérifier et répondre
 </x-mail::button>
 

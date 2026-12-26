@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\CropOrderDetail;
 use App\Models\CropOrder;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Number;
@@ -27,7 +28,7 @@ class CropOrderConfirmedNotification extends Notification
                 $this->cropOrder->product_name,
                 Number::format((float) $this->cropOrder->total_amount, 0).' FCFA',
             ),
-            'url' => route('learner.crop-orders.show', $this->cropOrder),
+            'url' => CropOrderDetail::getUrl(['cropOrder' => $this->cropOrder]),
         ];
     }
 }

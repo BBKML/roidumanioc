@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Enums\CollaborationDeliveryStatus;
+use App\Filament\Espace\Pages\CollaborationDetail;
 use App\Models\Collaboration;
 use App\Models\User;
 use Illuminate\Notifications\Notification;
@@ -31,7 +32,7 @@ class CollaborationDeliveryStepMarkedNotification extends Notification
                 $this->collaboration->agreed_product,
                 $step->label(),
             ),
-            'url' => route('learner.collaborations.show', $this->collaboration),
+            'url' => CollaborationDetail::getUrl(['collaboration' => $this->collaboration]),
         ];
     }
 }

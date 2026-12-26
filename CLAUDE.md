@@ -6,7 +6,10 @@ Voir `README.md` pour l'installation et le mapping des tables.
 
 **Back-office = Filament 5 sur `/admin`** (thème Filament, voir la section « Back-office
 Filament ») ; l'ancien back-office Livewire reste sur `/admin-ancien` le temps de la
-validation client.
+validation client. **Espace membre = un 2ᵉ panneau Filament « Mon espace » sur
+`/mon-espace`** (apprenants, producteurs, acheteurs — connexion/inscription comprises, voir
+la section « Panneau Filament Mon espace ») ; l'ancien espace Livewire reste sur
+`/mon-espace-ancien` (mêmes noms de routes `learner.*`) le temps de la validation.
 
 **4 « mondes » CSS/JS séparés (entrées Vite)** — pas de Tailwind côté app :
 `vitrine.{css,js}` (site public), `admin.{css,js}` (back-office **et** espace apprenant),
@@ -1841,6 +1844,104 @@ Tests : `tests/Feature/Filament/` (`FormationResourceTest`, `ConnectResourcesTes
 différé : les tester directement (`Livewire::test(RM::class, ['ownerRecord' => …,
 'pageClass' => …])`), pas via le HTML de la page.
 
+## Panneau Filament « Mon espace » (`/mon-espace`, Phase Espace)
+
+Demande du client après le back-office : « je veux tous les tableaux de bord en Filament,
+pour tout le monde ». Deuxième panneau `App\Providers\Filament\EspacePanelProvider` (id
+`espace`), écrans dans `app/Filament/Espace/` (Pages, Resources, Livewire, Concerns, Auth,
+Support), vues dans `resources/views/filament/espace/`.
+
+- **Connexion / inscription / mot de passe oublié = pages Filament du panneau**
+  (`/mon-espace/connexion`, `/inscription`, `/mot-de-passe/oublie`) : `Espace\Auth\Login`
+  (un seul champ `login`, e-mail OU téléphone normalisé — mêmes règles que `LoginRequest`,
+  compte suspendu refusé avec message) et `Espace\Auth\Register` (e-mail/téléphone
+  `required_without`, unicité sur la valeur normalisée, `account_type`). Bouton Google,
+  retour au site et bascule FR/EN ajoutés par render hook (`filament/espace/auth/
+  before-form.blade.php`). **Ces écrans restent bilingues** comme les anciens : les routes
+  du panneau ne passent pas par le groupe `web` (donc pas par `SetLocale`) — le trait
+  `Espace\Auth\Concerns\UsesVisitorLocale` (`bootUsesVisitorLocale()` →
+  `SetLocale::applyFrom()`) applique le cookie `locale` à chaque requête de Login/Register/
+  RequestPasswordReset/ResetPassword, textes dans `lang/{fr,en}/guest.php`. Le reste du
+  panneau reste en français (comme l'ancien espace) — ne pas mettre `SetLocale` dans les
+  middlewares du panneau, les libellés Filament passeraient en anglais autour de nos
+  libellés français. Les anciennes URL `GET /login`, `/register`, `/forgot-password`
+  redirigent vers ces pages (`routes/auth.php`, avec `session()->reflash()` pour garder un
+  message d'erreur flashé — compte suspendu, échec Google) ; les `POST` d'origine
+  (`login`, `register`, `password.email`…) restent en place. Après connexion :
+  `Espace\Auth\Responses\LoginResponse` (page demandée, sinon admin → `/admin`, membre →
+  `/mon-espace`) ; `route('dashboard')` (`DashboardController`) fait le même aiguillage.
+- **Accès** : `User::canAccessPanel()` — `espace` = compte actif (admins compris : ils y
+  voient un lien « Administration » dans le menu utilisateur). Pages producteur/acheteur
+  gardées par les traits `RequiresProducerProfile`/`RequiresBuyerProfile` (renvoient vers
+  l'onboarding, équivalent des middlewares `producer`/`buyer` de l'ancien espace).
+- **⚠️ Ordre des middlewares (les deux panneaux)** : Laravel remonte `Authenticate` en tête
+  (priorité des middlewares) — un compte suspendu, pour qui `canAccessPanel()` est faux,
+  prenait donc un 403 sec au lieu d'être déconnecté avec un message. `EnsureUserIsActive`
+  est placé dans `->middleware([...])` juste après `ShareErrorsFromSession` **et** déclaré
+  `->persistentMiddleware()` (rejoué à chaque requête Livewire) ; `authMiddleware` =
+  `[Authenticate::class]` seul. Ne pas le redescendre après `Authenticate`.
+- **`EspacePage`/`EspaceResource`** (`app/Filament/Espace/Support/`) : `getUrl()` vise
+  TOUJOURS le panneau `espace` par défaut (appelée depuis un e-mail, une notification, une
+  page publique ou le back-office, Filament prendrait sinon le panneau courant/par défaut
+  `admin`) ; `getRelativeRouteName()` retire les `{param}` du nom de route
+  (`filament.espace.pages.acheteur.offres.commander`, pas `…offres.{offer}.commander`).
+  Toute nouvelle page du panneau doit étendre `EspacePage`. Inversement, une URL du
+  back-office appelée hors de `/admin` passe `panel: 'admin'` (`XResource::getUrl(...,
+  panel: 'admin')`).
+- **⚠️ Une action rendue seule (`{{ $this->xxxAction }}`) ne vérifie PAS sa visibilité** —
+  bug réel (un producteur voyait « Déclarer un paiement »). Dans les vues du panneau,
+  toujours `<x-espace::action :action="$this->xxxAction" />`. Les actions d'en-tête
+  (`getHeaderActions()`) sont filtrées par Filament, elles.
+- **Règles métier jamais dupliquées** : les écrans appellent les mêmes points d'entrée que
+  l'ancien espace — `DeclarePayment`, `CreateConnectionRequest`, `SendConversationMessage`,
+  `SendConnectionProposal`, `SubmitReview`, `CreateCropOrder`, `Curriculum`, transitions de
+  modèle (`ConnectionRequest`/`Collaboration`/`CropOrder::…`) derrière `authorize()`. Trois
+  actions extraites des anciens composants à cette phase, utilisées par les deux espaces :
+  `App\Actions\PlaceShopOrder` (commande boutique, modes `online`/`on_delivery`, plafond
+  de 3 commandes à la livraison ouvertes, anti-abus `delivery_strikes`, stock vérifié, une
+  déclaration de paiement refusée annule la commande — transaction), `PlaceListingOrder`
+  (demande sur une annonce, une seule ouverte par acheteur et par annonce) et
+  `AcceptConnectionRequest` (accepter → négociation → proposition initiale éventuelle →
+  confirmation).
+- **Écrans** : tableau de bord (`App\Support\MemberDashboard`, mêmes chiffres que
+  `Learner\Dashboard`), formations (`Catalog`, `CoursePlayer` — `?lecon=`, quiz,
+  commentaires, certificat —, `Progress`, `FormationCheckout`), boutique/marketplace
+  (`Marketplace`, `ShopCheckout`, `ListingCheckout`, `Orders`), communauté, profils
+  producteur/acheteur, offres/besoins (`CropOfferResource`, `BuyerNeedResource` + devis
+  comparés), demandes (`ProducerRequests`/`BuyerRequests`, `ConnectionRequestDetail` avec
+  le chat `Espace\Livewire\Conversation` — `wire:poll.5s`, carte de proposition),
+  `CollaborationDetail`, `CropOrderDetail`, `ContactOffer`/`RespondToNeed`/`OrderOffer`,
+  favoris, cloche (`Espace\Livewire\NotificationBell`, render hook `TOPBAR_END`). Petits
+  composants Blade anonymes `<x-espace::…>` (status, stat, stepper, order-summary,
+  history, admin-banner, callout, pay-instructions, action…).
+- **« Mon compte » = une seule page servie dans les DEUX panneaux** : `Espace\Pages\Account`
+  (`/mon-espace/compte`), aussi enregistrée dans le back-office (`->pages([Account::class])`,
+  `/admin/compte`, menu utilisateur — `shouldRegisterNavigation()` la garde hors de la
+  barre latérale admin). `/mon-compte` (`AccountRedirectController`, route `account`)
+  renvoie chacun vers la sienne ; l'ancien écran Livewire est sur `/mon-compte-ancien`
+  (nom `account.edit` conservé pour les anciens layouts).
+- **Liens** : tout lien hors des anciens espaces (e-mails, notifications, pages publiques,
+  back-office Filament) pointe vers les pages du panneau (`Page::getUrl([...])`), jamais
+  vers `route('learner.*')`. **Pas de `wire:navigate`** sur un lien d'une page publique
+  vers le panneau (changement de mise en page complet).
+- **Thèmes Vite (Tailwind v4, `@tailwindcss/vite`)** : `resources/css/filament/espace/
+  theme.css` et `resources/css/filament/admin/theme.css` (les deux importent le thème de
+  Filament et ajoutent leurs `@source`) — les classes Tailwind des vues sur mesure ne sont
+  générées que si leur fichier est couvert par un `@source`. Tailwind ne sert qu'à ces
+  deux thèmes ; les 4 mondes CSS du site n'en utilisent toujours pas.
+
+- **Corrigé au passage** : `User::$attributes` porte maintenant les valeurs par défaut de
+  la base (`role` apprenant, `status` actif, `delivery_strikes` 0). Depuis le retrait de
+  `role`/`status` du `$fillable` (Phase 20), un compte créé par `User::create()` les avait
+  à `null` EN MÉMOIRE — l'e-mail « nouveau membre » (`$user->role->label()`) plantait en
+  silence (try/catch) et l'admin n'était jamais prévenu d'une inscription. Invisible avec
+  `Mail::fake()` seul (le message n'est pas rendu) : les tests rendent désormais l'e-mail
+  (`$mail->render()`).
+
+Tests : `tests/Feature/Espace/` (`EspaceTestCase` — fixtures apprenant/producteur/acheteur/
+admin/tiers —, `PagesRenderTest`, `AuthTest`, `ActionsTest`, `AccountRoutingTest`). Dans un
+test Livewire d'une page du panneau : `Filament::setCurrentPanel(Filament::getPanel('espace'))`.
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.
@@ -1851,7 +1952,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 826 verts (fin de la Phase Filament). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 873 verts (fin de la Phase Espace). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

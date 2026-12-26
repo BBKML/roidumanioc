@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\CollaborationDetail;
 use App\Models\Collaboration;
 use Illuminate\Notifications\Notification;
 
@@ -31,7 +32,7 @@ class CollaborationPaymentDeclaredNotification extends Notification
                 "L'acheteur a déclaré un paiement pour « %s ». Vérifiez et confirmez la réception.",
                 $this->collaboration->agreed_product,
             ),
-            'url' => route('learner.collaborations.show', $this->collaboration),
+            'url' => CollaborationDetail::getUrl(['collaboration' => $this->collaboration]),
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ConnectionRequests;
 
+use App\Filament\Espace\Pages\ConnectionRequestDetail;
 use App\Filament\Resources\ConnectionRequests\Pages\ListConnectionRequests;
 use App\Models\ConnectionRequest;
 use BackedEnum;
@@ -45,7 +46,7 @@ class ConnectionRequestResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['producerProfile', 'buyerProfile', 'cropOffer', 'buyerNeed']))
             ->defaultSort('created_at', 'desc')
-            ->recordUrl(fn (ConnectionRequest $record): string => route('learner.requests.show', $record))
+            ->recordUrl(fn (ConnectionRequest $record): string => ConnectionRequestDetail::getUrl(['connectionRequest' => $record]))
             ->columns([
                 TextColumn::make('product')->label('Produit')->weight('bold')
                     ->state(fn (ConnectionRequest $record): string => $record->productLabel())
@@ -59,7 +60,7 @@ class ConnectionRequestResource extends Resource
             ])
             ->recordActions([
                 Action::make('open')->label('Ouvrir')->icon('heroicon-m-arrow-top-right-on-square')
-                    ->url(fn (ConnectionRequest $record): string => route('learner.requests.show', $record)),
+                    ->url(fn (ConnectionRequest $record): string => ConnectionRequestDetail::getUrl(['connectionRequest' => $record])),
             ])
             ->emptyStateHeading('Aucune demande')
             ->emptyStateIcon('heroicon-o-arrows-right-left');

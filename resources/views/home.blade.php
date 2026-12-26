@@ -222,7 +222,7 @@
               <span class="p">{{ $offer['price'] }}</span>
               {{-- Vers la vraie fiche de commande (pas /login) : redirect()->intended()
                    y ramène l'invité une fois connecté/inscrit. --}}
-              <a href="{{ route($offer['kind'] === 'listing' ? 'learner.listing-checkout' : 'learner.shop-checkout', $offer['id']) }}" class="btn sm">{{ __('site.marketplace.order_button') }}</a>
+              <a href="{{ $offer['kind'] === 'listing' ? \App\Filament\Espace\Pages\ListingCheckout::getUrl(['listing' => $offer['id']]) : \App\Filament\Espace\Pages\ShopCheckout::getUrl(['product' => $offer['id']]) }}" class="btn sm">{{ __('site.marketplace.order_button') }}</a>
             </div>
           </div>
         </article>
@@ -264,8 +264,8 @@
         @endif
         <p class="lead">{{ $pSection['relation_text'] ?? '' }}</p>
         <div class="hero-actions">
-          <a href="{{ route('learner.producer') }}" class="btn gold">{{ $pSection['button_producer'] ?? 'Devenir producteur' }}</a>
-          <a href="{{ route('learner.buyer') }}" class="btn on-dark ghost">{{ $pSection['button_buyer'] ?? 'Devenir acheteur' }}</a>
+          <a href="{{ \App\Filament\Espace\Pages\ProducerProfileSettings::getUrl() }}" class="btn gold">{{ $pSection['button_producer'] ?? 'Devenir producteur' }}</a>
+          <a href="{{ \App\Filament\Espace\Pages\BuyerProfileSettings::getUrl() }}" class="btn on-dark ghost">{{ $pSection['button_buyer'] ?? 'Devenir acheteur' }}</a>
         </div>
         <div class="connect-links">
           <a href="{{ route('producers.index') }}">{{ __('site.producteurs.see_producers_button') }} →</a>
@@ -317,7 +317,7 @@
               </div>
               <div class="mkt-product-actions">
                 <a href="{{ route('products.show', $offer) }}" class="mkt-btn secondary sm">Voir le produit</a>
-                <a href="{{ route('learner.buyer.offers.contact', $offer) }}" class="mkt-btn sm">Demander un devis</a>
+                <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn sm">Demander un devis</a>
               </div>
             </article>
           @endforeach

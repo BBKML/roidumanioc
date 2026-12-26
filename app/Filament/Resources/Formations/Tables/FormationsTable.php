@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Formations\Tables;
 
 use App\Enums\FormationStatus;
+use App\Filament\Espace\Pages\CoursePlayer;
 use App\Filament\Resources\Formations\FormationResource;
 use App\Models\Formation;
 use App\Support\Money;
@@ -64,7 +65,7 @@ class FormationsTable
                     Action::make('salesPage')->label('Voir la page de vente')->icon('heroicon-m-arrow-top-right-on-square')
                         ->url(fn (Formation $record): string => route('formations.show', $record), shouldOpenInNewTab: true),
                     Action::make('preview')->label('Aperçu apprenant')->icon('heroicon-m-play-circle')
-                        ->url(fn (Formation $record): string => route('learner.course', $record), shouldOpenInNewTab: true),
+                        ->url(fn (Formation $record): string => CoursePlayer::getUrl(['formation' => $record]), shouldOpenInNewTab: true),
                     DeleteAction::make()->label('Mettre à la corbeille')
                         ->modalDescription('La formation disparaît du site. Les inscriptions et la progression sont conservées (restauration possible).'),
                     RestoreAction::make()->label('Restaurer'),

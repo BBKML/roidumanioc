@@ -1,0 +1,10 @@
+/*
+ * Thème du panneau « Mon espace » (apprenants, producteurs, acheteurs) — Filament 5 +
+ * Tailwind v4. Les écrans sur mesure du panneau (lecteur de cours, négociation, collaboration…)
+ * peuvent utiliser librement les classes Tailwind : elles sont générées à partir des
+ * fichiers listés par @source ci-dessous.
+ */
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/Espace/**/*';
+@source '../../../../resources/views/filament/espace/**/*';

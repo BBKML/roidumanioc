@@ -11,7 +11,7 @@ Un paiement vient d'être déclaré pour la commande **{{ $cropOrder->product_na
 En cas de désaccord, vous pouvez le contester depuis la plateforme.
 </x-mail::panel>
 
-<x-mail::button :url="route('learner.crop-orders.show', $cropOrder)">
+<x-mail::button :url="\App\Filament\Espace\Pages\CropOrderDetail::getUrl(['cropOrder' => $cropOrder])">
 Vérifier et répondre
 </x-mail::button>
 

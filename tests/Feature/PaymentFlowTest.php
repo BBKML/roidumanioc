@@ -104,6 +104,6 @@ class PaymentFlowTest extends TestCase
         $this->post('/logout');
 
         $this->post('/login', ['login' => $learner->email, 'password' => 'secret1234']);
-        $this->get('/dashboard')->assertRedirect(route('learner.dashboard'));
+        $this->get('/dashboard')->assertRedirect(route('filament.espace.pages.dashboard'));
     }
 }

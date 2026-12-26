@@ -14,7 +14,7 @@ Date souhaitée : {{ $cropOrder->desired_date->translatedFormat('d F Y') }}<br>
 Moyen de paiement souhaité : {{ $cropOrder->payment_method }}
 </x-mail::panel>
 
-<x-mail::button :url="route('learner.crop-orders.show', $cropOrder)">
+<x-mail::button :url="\App\Filament\Espace\Pages\CropOrderDetail::getUrl(['cropOrder' => $cropOrder])">
 Voir la commande
 </x-mail::button>
 

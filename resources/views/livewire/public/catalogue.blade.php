@@ -95,7 +95,7 @@
                 </div>
                 <div class="mkt-product-actions">
                   <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-btn secondary sm">Voir le produit</a>
-                  <a href="{{ route('learner.buyer.offers.contact', $offer) }}" wire:navigate class="mkt-btn sm">Demander un devis</a>
+                  <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn sm">Demander un devis</a>
                 </div>
               </article>
             @endforeach

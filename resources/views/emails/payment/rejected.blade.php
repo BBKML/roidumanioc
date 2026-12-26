@@ -15,7 +15,7 @@ Si vous avez bien effectué le paiement, répondez à cet e-mail avec la capture
 et le numéro de transaction, ou contactez-nous sur WhatsApp. Vous pouvez aussi
 refaire une déclaration depuis votre espace.
 
-<x-mail::button :url="route('learner.orders')">
+<x-mail::button :url="\App\Filament\Espace\Pages\Orders::getUrl()">
 Voir mes paiements
 </x-mail::button>
 

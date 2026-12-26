@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\CropOrderDetail;
 use App\Models\CropOrder;
 use Illuminate\Notifications\Notification;
 
@@ -31,7 +32,7 @@ class CropOrderPaymentDeclaredNotification extends Notification
                 "L'acheteur a déclaré un paiement pour la commande « %s ». Vérifiez et confirmez la réception.",
                 $this->cropOrder->product_name,
             ),
-            'url' => route('learner.crop-orders.show', $this->cropOrder),
+            'url' => CropOrderDetail::getUrl(['cropOrder' => $this->cropOrder]),
         ];
     }
 }

@@ -12,9 +12,10 @@ class DashboardController extends Controller
 {
     public function __invoke(): RedirectResponse
     {
-        // Admin → tableau de bord du back-office Filament (/admin).
+        // Admin → back-office Filament (/admin) ; tout autre membre → son espace
+        // Filament « Mon espace » (/mon-espace).
         return redirect()->route(
-            auth()->user()->isAdmin() ? 'filament.admin.pages.dashboard' : 'learner.dashboard'
+            auth()->user()->isAdmin() ? 'filament.admin.pages.dashboard' : 'filament.espace.pages.dashboard'
         );
     }
 }

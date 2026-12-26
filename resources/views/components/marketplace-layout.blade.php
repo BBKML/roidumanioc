@@ -123,14 +123,14 @@
       <div>
         <h4>Acheteurs</h4>
         <ul>
-          <li><a href="{{ route('learner.buyer') }}" wire:navigate>Devenir acheteur</a></li>
+          <li><a href="{{ \App\Filament\Espace\Pages\BuyerProfileSettings::getUrl() }}">Devenir acheteur</a></li>
           <li><a href="{{ route('login') }}" wire:navigate>Suivre mes commandes</a></li>
         </ul>
       </div>
       <div>
         <h4>Producteurs</h4>
         <ul>
-          <li><a href="{{ route('learner.producer') }}" wire:navigate>Vendre sur la marketplace</a></li>
+          <li><a href="{{ \App\Filament\Espace\Pages\ProducerProfileSettings::getUrl() }}">Vendre sur la marketplace</a></li>
           <li><a href="{{ route('login') }}" wire:navigate>Gérer mes offres</a></li>
         </ul>
       </div>

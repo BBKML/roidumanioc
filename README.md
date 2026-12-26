@@ -7,6 +7,8 @@ Voir la **feuille de route** (9 phases) pour le plan complet.
 - **Front** : Blade + Livewire 4 (Vite, CSS maison)
 - **Back-office** : Filament 5 sur `/admin` (l'ancien back-office Livewire reste sur `/admin-ancien`
   le temps de la validation client)
+- **Espace membre** : Filament 5 sur `/mon-espace` — apprenants, producteurs, acheteurs, écrans de
+  connexion/inscription compris (l'ancien espace Livewire reste sur `/mon-espace-ancien`)
 - **Auth** : Laravel Breeze (Blade) + 2 rôles : `admin`, `apprenant`
 
 État : **back-office Filament + formations façon systeme.io** (branche `feature/filament`) —
@@ -15,6 +17,9 @@ relation, boutique, marketplace, contenu du site bilingue, campagnes, journal…
 fonctionnent comme sur systeme.io : modules > leçons en glisser-déposer, ouverture programmée
 (drip) ou séquentielle, quiz, commentaires sous les leçons, certificat vérifiable, page de vente
 complète (objectifs, programme, formateur, FAQ). Voir `CLAUDE.md` § « Back-office Filament ».
+L'espace membre (tableau de bord, formations, boutique, mise en relation, collaborations,
+commandes producteur, compte) est lui aussi un panneau Filament — `CLAUDE.md` § « Panneau
+Filament Mon espace ».
 
 Avant cela — **Phase 7** — durcissement (en-têtes + CSP, politique de mot de passe, journal
 d'audit admin, `route:cache`, N+1), **sauvegardes** autonomes planifiées (`backup:run`), et
@@ -144,17 +149,19 @@ compte existant se fait uniquement sur une adresse Google **vérifiée**.
 | `/contact`     | — (`throttle` sur POST) | formulaire de contact → e-mail + table `contact_messages` |
 | `/newsletter`  | `throttle` (POST)       | inscription infolettre → table `newsletter_subscribers` |
 | `/sitemap.xml` | —                       | `SitemapController` (XML dynamique) |
-| `/dashboard`   | `auth`                  | redirige vers l'espace selon le rôle |
+| `/login`, `/register`, `/forgot-password` | `guest` | redirigent vers les écrans Filament `/mon-espace/connexion`, `/inscription`, `/mot-de-passe/oublie` |
+| `/dashboard`   | `auth`                  | redirige vers l'espace selon le rôle (`/admin` ou `/mon-espace`) |
 | `/auth/google/{redirect,callback}` | `guest` | connexion Google (si `GOOGLE_CLIENT_ID` défini) |
-| `/mon-compte`  | `auth`, `active`        | Mon compte (apprenant & admin) — `Livewire\Account\Settings` |
-| `/mon-espace/…` (catalogue, formations/{f}, formations/{f}/paiement, boutique/{p}/paiement, progression, marketplace, commandes, communaute) | `auth`, `active` | espace apprenant Livewire (`app/Livewire/Learner/`) |
+| `/mon-compte`  | `auth`, `active`        | redirige vers « Mon compte » Filament (`/mon-espace/compte`, ou `/admin/compte` pour un admin) |
+| `/mon-espace/…` | panneau Filament (compte **actif**) | espace membre officiel (`app/Filament/Espace/`) |
+| `/mon-espace-ancien/…`, `/mon-compte-ancien` | `auth`, `active` | ancien espace Livewire (`app/Livewire/Learner/`…), en sursis — à supprimer après validation |
 | `/paiements/{payment}/preuve` | `auth` | capture de paiement — admin ou propriétaire uniquement |
 | `/admin/…` | panneau Filament (admin **actif** uniquement) | back-office officiel (`app/Filament/`) |
 | `/admin/exports/…` (infolettre, prospects, modèle d'import) | `auth`, `admin` | téléchargements CSV |
 | `/admin-ancien/…` | `auth`, `admin` | ancien back-office Livewire (`app/Livewire/Admin/`), en sursis — à supprimer après validation |
 | `/certificats/{code}` | `throttle` | certificat de fin de formation imprimable (vérification d'authenticité) |
 
-Espace apprenant (et ancien back-office) : composants Livewire *classe*, layouts
+Ancien espace apprenant (et ancien back-office) : composants Livewire *classe*, layouts
 `components.layouts.{learner,admin}`, assets partagés `resources/{css/admin.css,js/admin.js}`.
 Le CMS (Filament → Contenu du site → Textes & images) édite `site_contents.data` puis vide le cache
 `site_content` → la vitrine se met à jour immédiatement. Formation gratuite → inscription

@@ -53,7 +53,7 @@
                 <p class="loc">{{ $offer['location'] }}</p>
                 <div class="ofoot">
                   <span class="p">{{ $offer['price'] }}</span>
-                  <a href="{{ route($offer['kind'] === 'listing' ? 'learner.listing-checkout' : 'learner.shop-checkout', $offer['id']) }}" class="btn sm">{{ __('site.marketplace.order_button') }}</a>
+                  <a href="{{ $offer['kind'] === 'listing' ? \App\Filament\Espace\Pages\ListingCheckout::getUrl(['listing' => $offer['id']]) : \App\Filament\Espace\Pages\ShopCheckout::getUrl(['product' => $offer['id']]) }}" class="btn sm">{{ __('site.marketplace.order_button') }}</a>
                 </div>
               </div>
             </article>

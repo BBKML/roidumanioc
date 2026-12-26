@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\CoursePlayer;
 use App\Models\Formation;
 use App\Models\Lesson;
 use Illuminate\Notifications\Notification;
@@ -35,7 +36,7 @@ class LessonsUnlockedNotification extends Notification
             'message' => $count > 1
                 ? sprintf('« %s » et %d autre(s) leçon(s) de « %s » sont maintenant ouvertes.', $first->title, $count - 1, $this->formation->title)
                 : sprintf('La leçon « %s » de « %s » est maintenant ouverte.', $first->title, $this->formation->title),
-            'url' => route('learner.course', ['formation' => $this->formation, 'lecon' => $first->id]),
+            'url' => CoursePlayer::getUrl(['formation' => $this->formation, 'lecon' => $first->id]),
             'formation_id' => $this->formation->id,
             'lesson_ids' => $this->lessons->pluck('id')->all(),
             'unlocked_on' => $this->unlockedOn,

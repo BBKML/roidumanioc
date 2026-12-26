@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\ConnectionRequestDetail;
 use App\Models\ConnectionRequest;
 use Illuminate\Notifications\Notification;
 
@@ -26,7 +27,7 @@ class ConnectionRequestAcceptedNotification extends Notification
                 'Votre demande pour « %s » a été acceptée.',
                 $this->connectionRequest->productLabel(),
             ),
-            'url' => route('learner.requests.show', $this->connectionRequest),
+            'url' => ConnectionRequestDetail::getUrl(['connectionRequest' => $this->connectionRequest]),
         ];
     }
 }

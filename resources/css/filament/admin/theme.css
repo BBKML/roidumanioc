@@ -1,0 +1,10 @@
+/*
+ * Thème du back-office Filament (/admin) — même base que le thème par défaut de Filament,
+ * compilé ici (Tailwind v4) pour que les écrans sur mesure du back-office ET les pages
+ * partagées avec « Mon espace » (Mon compte, composants <x-espace::…>) aient leurs classes
+ * Tailwind générées. Les compléments `.rdm-*` restent dans resources/css/filament-admin.css.
+ */
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';

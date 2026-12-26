@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\LessonComments;
 
+use App\Filament\Espace\Pages\CoursePlayer;
 use App\Filament\Resources\LessonComments\Pages\ListLessonComments;
 use App\Models\LessonComment;
 use App\Notifications\LessonCommentRepliedNotification;
@@ -114,7 +115,7 @@ class LessonCommentResource extends Resource
                 ActionGroup::make([
                     Action::make('open')->label('Voir la leçon')->icon('heroicon-m-arrow-top-right-on-square')
                         ->url(fn (LessonComment $record): ?string => $record->lesson
-                            ? route('learner.course', ['formation' => $record->lesson->formation, 'lecon' => $record->lesson_id])
+                            ? CoursePlayer::getUrl(['formation' => $record->lesson->formation, 'lecon' => $record->lesson_id])
                             : null, shouldOpenInNewTab: true),
                     Action::make('hide')->label('Masquer')->icon('heroicon-m-eye-slash')->color('danger')
                         ->visible(fn (LessonComment $record): bool => ! $record->isHidden())

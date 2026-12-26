@@ -15,7 +15,7 @@ Frais de livraison : {{ number_format((float) $cropOrder->delivery_fee_agreed, 0
 Vous pouvez accepter ce prix (la commande sera confirmée) ou le refuser (le producteur pourra
 soumettre un nouveau prix).
 
-<x-mail::button :url="route('learner.crop-orders.show', $cropOrder)">
+<x-mail::button :url="\App\Filament\Espace\Pages\CropOrderDetail::getUrl(['cropOrder' => $cropOrder])">
 Voir la proposition
 </x-mail::button>
 

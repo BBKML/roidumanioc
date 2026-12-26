@@ -12,9 +12,10 @@ class AuthenticationTest extends TestCase
 
     public function test_login_screen_can_be_rendered(): void
     {
-        $response = $this->get('/login');
+        // /login reste l'adresse nommée du site, mais l'écran est la page Filament de « Mon espace ».
+        $this->get('/login')->assertRedirect(filament()->getPanel('espace')->getLoginUrl());
 
-        $response->assertStatus(200);
+        $this->followingRedirects()->get('/login')->assertOk()->assertSee('E-mail ou téléphone');
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void

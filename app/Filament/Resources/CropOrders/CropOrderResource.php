@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CropOrders;
 
 use App\Enums\CropOrderStatus;
+use App\Filament\Espace\Pages\CropOrderDetail;
 use App\Filament\Resources\CropOrders\Pages\ListCropOrders;
 use App\Filament\Support\DisputeActions;
 use App\Models\CropOrder;
@@ -79,7 +80,7 @@ class CropOrderResource extends Resource
             ->recordActions([
                 DisputeActions::resolve('Litige résolu — la commande reprend son cours.'),
                 Action::make('open')->label('Ouvrir')->icon('heroicon-m-arrow-top-right-on-square')
-                    ->url(fn (CropOrder $record): string => route('learner.crop-orders.show', $record)),
+                    ->url(fn (CropOrder $record): string => CropOrderDetail::getUrl(['cropOrder' => $record])),
             ])
             ->emptyStateHeading('Aucune commande produit')
             ->emptyStateIcon('heroicon-o-truck');

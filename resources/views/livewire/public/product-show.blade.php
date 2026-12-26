@@ -130,8 +130,8 @@
             <dt><b>Total indicatif</b></dt><dd><b x-text="total().toLocaleString('fr-FR') + ' FCFA'"></b></dd>
           </div>
           <div style="display:flex;gap:.7rem;margin-top:1.2rem;flex-wrap:wrap">
-            <a href="{{ route('learner.buyer.crop-orders.create', $offer) }}" wire:navigate class="mkt-btn lg">Commander ce lot</a>
-            <a href="{{ route('learner.buyer.offers.contact', $offer) }}" wire:navigate class="mkt-btn secondary lg">Demander un devis</a>
+            <a href="{{ \App\Filament\Espace\Pages\OrderOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn lg">Commander ce lot</a>
+            <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn secondary lg">Demander un devis</a>
           </div>
           <p class="mkt-subtle" style="margin-top:.8rem">Estimation indicative — la quantité et le prix final sont confirmés avec le producteur avant validation.</p>
         </div>

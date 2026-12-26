@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Espace\Pages\BuyerProfileSettings;
+use App\Filament\Espace\Pages\OrderOffer;
+use App\Models\BuyerProfile;
 use App\Models\CropOffer;
 use App\Models\ProducerProfile;
 use App\Models\User;
@@ -147,7 +150,7 @@ class PublicProducerShowTest extends TestCase
         $this->get(route('producers.show', $profile))
             ->assertOk()
             ->assertSee('Négocier')
-            ->assertDontSee(route('learner.buyer.crop-orders.create', $offer), false)
+            ->assertDontSee(OrderOffer::getUrl(['offer' => $offer]), false)
             ->assertSee(route('login'), false);
     }
 
@@ -156,13 +159,13 @@ class PublicProducerShowTest extends TestCase
         $profile = $this->producer();
         $offer = $this->offer($profile);
         $buyerUser = User::factory()->create();
-        \App\Models\BuyerProfile::create(['user_id' => $buyerUser->id, 'buyer_type' => 'transformateur', 'zone' => 'Abidjan']);
+        BuyerProfile::create(['user_id' => $buyerUser->id, 'buyer_type' => 'transformateur', 'zone' => 'Abidjan']);
 
         $this->actingAs($buyerUser)->get(route('producers.show', $profile))
             ->assertOk()
             ->assertSee('Négocier')
             ->assertSee('Passer une commande')
-            ->assertSee(route('learner.buyer.crop-orders.create', $offer), false);
+            ->assertSee(OrderOffer::getUrl(['offer' => $offer]), false);
     }
 
     public function test_a_logged_in_user_without_a_buyer_profile_is_invited_to_activate_it(): void
@@ -175,6 +178,6 @@ class PublicProducerShowTest extends TestCase
             ->assertOk()
             ->assertSee('Négocier')
             ->assertDontSee('Passer une commande')
-            ->assertSee(route('learner.buyer'), false);
+            ->assertSee(BuyerProfileSettings::getUrl(), false);
     }
 }

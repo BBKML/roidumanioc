@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Filament\Espace\Pages\BuyerProfileSettings;
+use App\Filament\Espace\Pages\ProducerProfileSettings;
 use App\Mail\NewMemberMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,9 +16,9 @@ class RegistrationTest extends TestCase
 
     public function test_registration_screen_can_be_rendered(): void
     {
-        $response = $this->get('/register');
+        $this->get('/register')->assertRedirect(filament()->getPanel('espace')->getRegistrationUrl());
 
-        $response->assertStatus(200);
+        $this->followingRedirects()->get('/register')->assertOk()->assertSee('Nom complet');
     }
 
     public function test_new_users_can_register(): void
@@ -45,6 +47,25 @@ class RegistrationTest extends TestCase
         ]);
 
         Mail::assertSent(NewMemberMail::class, fn ($mail) => $mail->hasTo($admin->email) && $mail->user->email === 'test@example.com');
+    }
+
+    public function test_the_new_member_email_actually_renders(): void
+    {
+        // Régression : juste après `User::create()`, `role` valait null en mémoire (hors de
+        // `$fillable`, rempli par la base seulement) et le rendu de l'e-mail plantait — en
+        // silence (try/catch), si bien que l'admin n'était jamais prévenu. `Mail::fake()` seul
+        // ne rend pas le message : on le rend ici explicitement.
+        Mail::fake();
+        User::factory()->admin()->create(['email' => 'admin@example.ci']);
+
+        $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        Mail::assertSent(NewMemberMail::class, fn (NewMemberMail $mail) => str_contains($mail->render(), 'Apprenant'));
     }
 
     public function test_users_without_an_email_can_register_with_a_phone_number(): void
@@ -84,7 +105,7 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('learner.producer', absolute: false));
+        $response->assertRedirect(ProducerProfileSettings::getUrl(isAbsolute: false));
         // Aucun profil créé ici (champs obligatoires + mention légale non encore acceptés) —
         // seule une redirection vers le formulaire d'activation existant.
         $this->assertDatabaseCount('producer_profiles', 0);
@@ -101,7 +122,7 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('learner.buyer', absolute: false));
+        $response->assertRedirect(BuyerProfileSettings::getUrl(isAbsolute: false));
         $this->assertDatabaseCount('buyer_profiles', 0);
     }
 
@@ -115,7 +136,7 @@ class RegistrationTest extends TestCase
             'account_type' => ['producteur', 'acheteur'],
         ]);
 
-        $response->assertRedirect(route('learner.producer', absolute: false));
+        $response->assertRedirect(ProducerProfileSettings::getUrl(isAbsolute: false));
     }
 
     public function test_an_invalid_account_type_is_rejected(): void

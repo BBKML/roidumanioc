@@ -4,6 +4,7 @@ namespace Tests\Feature\Connect;
 
 use App\Actions\CreateConnectionRequest;
 use App\Enums\CollaborationDeliveryStatus;
+use App\Filament\Espace\Pages\ConnectionRequestDetail;
 use App\Livewire\Connect\Conversation as ConversationComponent;
 use App\Livewire\Connect\ReviewForm;
 use App\Livewire\Connect\Show as ConnectShow;
@@ -113,7 +114,7 @@ class NotificationsTest extends TestCase
         $notification = $this->producerUser->notifications()->first();
         $this->assertSame('connection_request_created', $notification->data['type']);
         $this->assertStringContainsString('Acheteuse Traore', $notification->data['message']);
-        $this->assertSame(route('learner.requests.show', $connectionRequest), $notification->data['url']);
+        $this->assertSame(ConnectionRequestDetail::getUrl(['connectionRequest' => $connectionRequest]), $notification->data['url']);
 
         Mail::assertSent(NewConnectionRequestMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email)
             && $mail->connectionRequest->is($connectionRequest));
@@ -131,7 +132,7 @@ class NotificationsTest extends TestCase
 
         $this->assertStringNotContainsString($this->buyerUser->email, $rendered);
         $this->assertStringNotContainsString($this->buyerUser->phone, $rendered);
-        $this->assertStringContainsString(route('learner.requests.show', $connectionRequest), $rendered);
+        $this->assertStringContainsString(ConnectionRequestDetail::getUrl(['connectionRequest' => $connectionRequest]), $rendered);
     }
 
     public function test_a_failing_smtp_never_blocks_the_connection_request_creation(): void

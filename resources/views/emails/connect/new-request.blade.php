@@ -11,7 +11,7 @@ Consultez le détail et répondez directement depuis la plateforme — vos coord
 jamais partagées automatiquement.
 </x-mail::panel>
 
-<x-mail::button :url="route('learner.requests.show', $connectionRequest)">
+<x-mail::button :url="\App\Filament\Espace\Pages\ConnectionRequestDetail::getUrl(['connectionRequest' => $connectionRequest])">
 Voir la demande
 </x-mail::button>
 

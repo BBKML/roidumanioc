@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Conversations;
 
+use App\Filament\Espace\Pages\ConnectionRequestDetail;
 use App\Filament\Resources\Conversations\Pages\ListConversations;
 use App\Filament\Resources\Conversations\Pages\ViewConversation;
 use App\Models\Conversation;
@@ -129,7 +130,7 @@ class ConversationResource extends Resource
             ->recordActions([
                 ViewAction::make()->label('Lire'),
                 Action::make('request')->label('Demande')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
-                    ->url(fn (Conversation $record): string => route('learner.requests.show', $record->connection_request_id)),
+                    ->url(fn (Conversation $record): string => ConnectionRequestDetail::getUrl(['connectionRequest' => $record->connection_request_id])),
             ])
             ->emptyStateHeading('Aucune conversation signalée')
             ->emptyStateDescription('Aucun message n\'a déclenché la détection de coordonnées.')

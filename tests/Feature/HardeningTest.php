@@ -113,7 +113,7 @@ class HardeningTest extends TestCase
         $learner = User::factory()->create(['role' => 'apprenant']);
 
         $this->actingAs($admin)->get('/dashboard')->assertRedirect(route('filament.admin.pages.dashboard'));
-        $this->actingAs($learner)->get('/dashboard')->assertRedirect(route('learner.dashboard'));
+        $this->actingAs($learner)->get('/dashboard')->assertRedirect(route('filament.espace.pages.dashboard'));
     }
 
     public function test_activity_log_screen_is_admin_only(): void

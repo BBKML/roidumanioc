@@ -51,11 +51,33 @@ class LocaleSwitchTest extends TestCase
 
     public function test_login_page_translates_to_english(): void
     {
+        // L'écran de connexion est la page Filament de « Mon espace » : il suit le cookie
+        // `locale` (UsesVisitorLocale), le reste du panneau reste en français.
         $this->withCookie('locale', 'en')
-            ->get('/login')
+            ->get(filament()->getPanel('espace')->getLoginUrl())
             ->assertOk()
             ->assertSee('Log in')
-            ->assertDontSee('Se connecter');
+            ->assertSee('E-mail or phone')
+            ->assertDontSee('Se connecter')
+            ->assertDontSee('E-mail ou téléphone');
+    }
+
+    public function test_register_page_translates_to_english(): void
+    {
+        $this->withCookie('locale', 'en')
+            ->get(filament()->getPanel('espace')->getRegistrationUrl())
+            ->assertOk()
+            ->assertSee('Full name')
+            ->assertSee('I am also…')
+            ->assertDontSee('Nom complet');
+    }
+
+    public function test_login_page_stays_in_french_by_default(): void
+    {
+        $this->get(filament()->getPanel('espace')->getLoginUrl())
+            ->assertOk()
+            ->assertSee('E-mail ou téléphone')
+            ->assertSee(route('locale.switch', 'en'), false);
     }
 
     public function test_contact_page_translates_to_english(): void
