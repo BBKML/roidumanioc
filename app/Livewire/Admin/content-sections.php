@@ -7,6 +7,10 @@
  *
  * Types de champ : text | textarea | html | list | image
  * (list et image sont traités à part dans la vue / le composant)
+ *
+ * 4ᵉ élément facultatif d'un champ = options lues par le back-office Filament
+ * (SiteContentResource) : `editor` => 'rich' (éditeur de texte riche au lieu d'une zone de
+ * texte HTML brute), `max` => longueur maximale (sinon : valeur par défaut du type).
  */
 return [
     'seo' => [
@@ -216,11 +220,11 @@ return [
         'label' => 'Mentions légales & confidentialité',
         'hint' => 'texte fourni par Le Roi du Manioc — à coller tel quel, jamais rédigé ici',
         'fields' => [
-            ['mentions_legales', 'html', 'Mentions légales / CGU — HTML autorisé'],
-            ['politique_confidentialite', 'html', 'Politique de confidentialité — HTML autorisé'],
+            ['mentions_legales', 'html', 'Mentions légales / CGU — HTML autorisé', ['editor' => 'rich', 'max' => 100000]],
+            ['politique_confidentialite', 'html', 'Politique de confidentialité — HTML autorisé', ['editor' => 'rich', 'max' => 100000]],
             // Regroupe volontairement 4 sujets du §44 (audit V1) en un seul document — cf.
             // commentaire dans routes/web.php sur le choix de ne pas créer 4 pages distinctes.
-            ['charte_utilisation', 'html', "Charte d'utilisation — règles de publication, règles de comportement, gestion des litiges et politique de paiement — HTML autorisé"],
+            ['charte_utilisation', 'html', "Charte d'utilisation — règles de publication, règles de comportement, gestion des litiges et politique de paiement — HTML autorisé", ['editor' => 'rich', 'max' => 100000]],
         ],
     ],
 ];

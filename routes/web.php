@@ -265,6 +265,17 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'active'])->get('/mon-compte', AccountSettings::class)->name('account.edit');
 
 /*
+| Téléchargements CSV du back-office (infolettre, prospects) : routes Laravel classiques
+| plutôt qu'actions Filament, pour que le navigateur télécharge un vrai fichier. Hors du
+| groupe /admin-ancien (appelées par les écrans Filament), elles survivront à sa suppression.
+*/
+Route::middleware(['auth', 'admin'])->prefix('admin/exports')->name('admin.')->group(function () {
+    Route::get('/infolettre', NewsletterExportController::class)->name('newsletter.export');
+    Route::get('/prospects', RegistrationLeadExportController::class)->name('registration-leads.export');
+    Route::get('/prospects/modele', RegistrationLeadTemplateController::class)->name('registration-leads.template');
+});
+
+/*
 |--------------------------------------------------------------------------
 | Administration — ANCIEN back-office Livewire (en sursis)
 |--------------------------------------------------------------------------
@@ -326,15 +337,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin-ancien')->name('admin.')->gr
     // Site dynamique — messages & infolettre
     Route::get('/messages', AdminMessages::class)->name('messages');
     Route::get('/infolettre', AdminNewsletter::class)->name('newsletter');
-    Route::get('/infolettre/export', NewsletterExportController::class)->name('newsletter.export');
 
     // Campagnes — formulaires d'inscription publics & prospects captés
     Route::get('/inscriptions/formulaires', AdminRegistrationForms::class)->name('registration-forms');
     Route::get('/inscriptions/formulaires/nouveau', RegistrationFormBuilder::class)->name('registration-forms.create');
     Route::get('/inscriptions/formulaires/{form:slug}/edition', RegistrationFormBuilder::class)->name('registration-forms.edit');
     Route::get('/inscriptions/prospects', AdminRegistrationLeads::class)->name('registration-leads');
-    Route::get('/inscriptions/prospects/export', RegistrationLeadExportController::class)->name('registration-leads.export');
-    Route::get('/inscriptions/prospects/modele', RegistrationLeadTemplateController::class)->name('registration-leads.template');
 });
 
 require __DIR__.'/auth.php';

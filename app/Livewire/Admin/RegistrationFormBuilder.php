@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\RegistrationForm;
+use App\Support\RegistrationFormItems;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
@@ -213,50 +214,14 @@ class RegistrationFormBuilder extends Component
         $this->{$field} = $this->serializeItems($this->items[$field] ?? []);
     }
 
-    /** Reconstitue les points éditables à partir du texte stocké — même convention que
-     *  RegistrationForm::lines()/renderLines() (## = sous-titre, **texte** = partie en gras). */
     private function parseItemsFromText(?string $text): array
     {
-        return collect(preg_split('/\r\n|\r|\n/', (string) $text))
-            ->map(fn ($line) => trim($line))
-            ->filter(fn ($line) => $line !== '')
-            ->map(function (string $line) {
-                if (str_starts_with($line, '##')) {
-                    return ['type' => 'heading', 'label' => '', 'text' => ltrim(substr($line, 2))];
-                }
-                if (preg_match('/^\*\*(.+?)\*\*\s*(.*)$/s', $line, $m)) {
-                    return ['type' => 'text', 'label' => $m[1], 'text' => $m[2]];
-                }
-
-                return ['type' => 'text', 'label' => '', 'text' => $line];
-            })
-            ->values()
-            ->all();
+        return RegistrationFormItems::parse($text);
     }
 
     private function serializeItems(array $items): string
     {
-        return collect($items)
-            ->map(function (array $item) {
-                $text = trim($item['text'] ?? '');
-                if (($item['type'] ?? 'text') === 'heading') {
-                    return $text !== '' ? '## '.$text : null;
-                }
-                $label = trim($item['label'] ?? '');
-                if ($label === '') {
-                    return $text !== '' ? $text : null;
-                }
-                if ($text === '') {
-                    return "**{$label}**";
-                }
-                // Pas d'espace avant une virgule/point qui doit rester collé au gras (ex : "**Titre**, suite").
-                // Le français met en revanche une espace avant : ; ! ? — on la garde (comportement par défaut).
-                $glue = preg_match('/^[,.)]/u', $text) ? '' : ' ';
-
-                return "**{$label}**{$glue}{$text}";
-            })
-            ->filter()
-            ->implode("\n");
+        return RegistrationFormItems::serialize($items);
     }
 
     /** Aperçu en direct : réutilise le vrai template public (mêmes styles, mêmes règles de

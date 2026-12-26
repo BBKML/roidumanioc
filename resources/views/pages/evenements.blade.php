@@ -2,8 +2,9 @@
     $section = \App\Models\SiteContent::section('evenements_section', []);
     $img = fn ($path, $fallback = 'img/ceremonie-attestations.jpg') => asset($path ?: $fallback);
     // Le titre du hero peut contenir <br>/<em> (champ CMS "html") : jamais utilisé tel
-    // quel dans <title>/meta, qui doivent rester du texte brut.
-    $titlePlain = trim(strip_tags(str_replace('<br>', ' ', $section['title'] ?? 'Les prochains rendez-vous du royaume.')));
+    // quel dans <title>/meta, qui doivent rester du texte brut (le HTML est nettoyé à
+    // l'enregistrement : `<br>` y devient `<br />`, les apostrophes des entités).
+    $titlePlain = trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', ' ', $section['title'] ?? 'Les prochains rendez-vous du royaume.')), ENT_QUOTES | ENT_HTML5));
 
     // Pas de dépendance à l'extension intl (souvent absente/incomplète sous Windows) :
     // les noms de jours/mois sont mappés à la main plutôt que via Carbon::translatedFormat().
