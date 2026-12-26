@@ -162,14 +162,19 @@ Cible : **hébergement mutualisé LWS** (Terminal SSH + Composer disponibles dep
 section *Logiciels* — confirmé par la doc officielle LWS). `.env.production.example` liste
 toutes les variables ; ce qui suit est la checklist complète, dans l'ordre.
 
-Un paquet prêt à l'emploi est fourni à la racine du repo : **`roidumanioc.zip`** — code source,
-`vendor/` déjà installé en mode production (`composer install --no-dev --optimize-autoloader`)
-et assets front déjà compilés (`public/build/`). Il exclut volontairement `.git`, `node_modules`,
-`tests/`, la doc interne (`CLAUDE.md`…) et tout `.env` réel. Il se régénère avec :
+Un paquet prêt à l'emploi (**`roidumanioc.zip`** : code source, `vendor/` en mode production,
+assets compilés `public/build/` et `public/{css,js,fonts}/filament`) se génère **localement** —
+il n'est **plus versionné** (`*.zip` dans `.gitignore`) : une copie de travail contenait
+`storage/app/private` (vidéos de formations payantes, preuves de paiement de clients), qui ne
+doit jamais partir dans git ni dans un paquet. Il exclut `.git`, `node_modules`, `tests/`, la
+doc interne et tout `.env` réel, et ne garde de `storage/` que l'arborescence vide :
 
 ```bash
 NODE_ENV=development npm run build
-rsync -a --exclude={.git,node_modules,tests,vendor,stitch_le_roi_du_manioc,'*.zip','.env'} . /tmp/stage/
+php artisan filament:assets
+rsync -a --exclude={.git,node_modules,tests,vendor,stitch_le_roi_du_manioc,'*.zip','.env'} \
+      --exclude='storage/app/private/*/' --exclude='storage/app/public/*/' \
+      --exclude='storage/logs/*.log' --exclude='storage/framework/*/*' . /tmp/stage/
 cd /tmp/stage && composer install --no-dev --optimize-autoloader
 # puis zipper /tmp/stage (chemins UNIX avec "/", jamais "\" — un zip généré sous Windows
 # avec System.IO.Compression peut produire des entrées "public\index.php" illisibles par

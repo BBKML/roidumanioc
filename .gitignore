@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Paquets de déploiement générés localement (peuvent contenir storage/ et vendor/) — jamais versionnés
+*.zip
