@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class Formation extends Model
@@ -21,6 +22,7 @@ class Formation extends Model
         'price', 'access', 'status', 'image_path', 'duration_label', 'position',
         'learning_outcomes', 'faq', 'instructor_name', 'instructor_title', 'instructor_bio',
         'instructor_avatar_path', 'show_module_titles', 'sequential_access', 'certificate_enabled',
+        'access_days',
     ];
 
     protected function casts(): array
@@ -35,6 +37,7 @@ class Formation extends Model
             'show_module_titles' => 'boolean',
             'sequential_access' => 'boolean',
             'certificate_enabled' => 'boolean',
+            'access_days' => 'integer',
         ];
     }
 
@@ -93,6 +96,49 @@ class Formation extends Model
     public function instructorAvatarUrl(): ?string
     {
         return static::resolveImageUrl($this->instructor_avatar_path);
+    }
+
+    /**
+     * Fin d'accès d'un accès ouvert à `$start` : `access_days` jours plus tard, ou null
+     * (accès à vie) si la formation n'a pas de durée d'accès. Une formation gratuite n'expire
+     * jamais (n'importe qui peut s'y réinscrire, une échéance n'aurait aucun sens).
+     */
+    public function accessExpiry(\DateTimeInterface $start): ?Carbon
+    {
+        return $this->access_days && ! $this->isFree()
+            ? Carbon::instance($start)->addDays($this->access_days)
+            : null;
+    }
+
+    /**
+     * Au moins une leçon active dans un module actif — condition pour publier : un acheteur ne
+     * doit jamais payer une formation vide.
+     */
+    public function hasVisibleLessons(): bool
+    {
+        return $this->exists && $this->lessons()->visible()->exists();
+    }
+
+    /**
+     * Ouvre (ou rouvre) l'accès d'un membre à une formation GRATUITE — un seul endroit, utilisé
+     * par le catalogue et par le lecteur de cours (ouvrir une formation gratuite = s'y inscrire).
+     */
+    public function openFreeAccessFor(User $user): Enrollment
+    {
+        $enrollment = $this->enrollments()->firstOrCreate(
+            ['user_id' => $user->id],
+            ['status' => EnrollmentStatus::Validee, 'enrolled_at' => now()],
+        );
+
+        if (! $enrollment->isActive()) {
+            $enrollment->forceFill([
+                'status' => EnrollmentStatus::Validee,
+                'enrolled_at' => $enrollment->enrolled_at ?? now(),
+                'expires_at' => null,
+            ])->save();
+        }
+
+        return $enrollment;
     }
 
     public function isFree(): bool

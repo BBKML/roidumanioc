@@ -4,6 +4,7 @@ namespace App\Filament\Espace\Pages;
 
 use App\Enums\CropOrderStatus;
 use App\Filament\Espace\Support\EspacePage;
+use App\Support\MemberSpaces;
 use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
@@ -12,11 +13,12 @@ use Livewire\WithPagination;
 use UnitEnum;
 
 /**
- * « Mes commandes » — la page UNIQUE de tout ce qui s'appelle « commande » sur un compte :
- * paiements de formations, achats boutique/annonces (`Order`), et commandes producteur
+ * « Mes commandes » — la page de tout ce qui s'appelle « commande » sur un compte : achats
+ * boutique/annonces (`Order`) et leurs paiements, et commandes producteur
  * structurées (`CropOrder`) reçues en tant que producteur et/ou passées en tant qu'acheteur.
  * Mêmes regroupements de statuts que l'ancien `Learner\Orders` (5 grandes étapes plutôt
- * qu'un onglet par statut brut).
+ * qu'un onglet par statut brut). Les paiements de FORMATIONS ont leur propre page
+ * (`MyPayments`, groupe « Formations ») : un acheteur de formation n'a rien à faire ici.
  */
 class Orders extends EspacePage
 {
@@ -28,9 +30,9 @@ class Orders extends EspacePage
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Le royaume';
+    protected static string|UnitEnum|null $navigationGroup = 'Marketplace';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament.espace.pages.orders';
 
@@ -48,9 +50,14 @@ class Orders extends EspacePage
     #[Url]
     public string $buyerOrderFilter = 'tous';
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return MemberSpaces::current()->showOrders();
+    }
+
     public function getSubheading(): ?string
     {
-        return 'Suivi de vos achats, de vos paiements et de vos commandes producteur.';
+        return 'Suivi de vos achats et de vos commandes producteur.';
     }
 
     public function updatingProducerOrderFilter(): void
@@ -85,7 +92,7 @@ class Orders extends EspacePage
         $user = Auth::user();
 
         $data = [
-            'payments' => $user->payments()->with('enrollment.formation')->latest('submitted_at')->get(),
+            'payments' => $user->payments()->whereNotNull('order_id')->latest('submitted_at')->get(),
             'orders' => $user->orders()->latest('ordered_at')->get(),
             'isProducer' => $user->isProducer(),
             'isBuyer' => $user->isBuyer(),

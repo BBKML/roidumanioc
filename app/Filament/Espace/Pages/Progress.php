@@ -4,6 +4,7 @@ namespace App\Filament\Espace\Pages;
 
 use App\Filament\Espace\Support\EspacePage;
 use App\Support\Curriculum;
+use App\Support\MemberSpaces;
 use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 use UnitEnum;
@@ -25,6 +26,11 @@ class Progress extends EspacePage
     protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament.espace.pages.progress';
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return MemberSpaces::current()->showProgress();
+    }
 
     public function getSubheading(): ?string
     {

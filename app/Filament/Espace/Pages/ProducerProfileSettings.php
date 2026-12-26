@@ -5,6 +5,7 @@ namespace App\Filament\Espace\Pages;
 use App\Enums\ActivityType;
 use App\Filament\Espace\Support\EspacePage;
 use App\Models\ProducerProfile;
+use App\Support\MemberSpaces;
 use BackedEnum;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\FileUpload;
@@ -45,36 +46,25 @@ class ProducerProfileSettings extends EspacePage
 
     protected static ?string $slug = 'producteur';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Mon royaume';
+    protected static ?string $navigationLabel = 'Profil producteur';
 
-    protected static ?int $navigationSort = 3;
+    protected static string|UnitEnum|null $navigationGroup = 'Espace producteur';
+
+    protected static ?int $navigationSort = 4;
 
     protected string $view = 'filament.espace.pages.form-page';
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
-    public static function getNavigationLabel(): string
-    {
-        return auth()->user()?->isProducer() ? 'Profil producteur' : 'Devenir producteur';
-    }
-
     public static function getNavigationIcon(): string|BackedEnum|Htmlable|null
     {
         return Heroicon::OutlinedSparkles;
     }
 
-    public static function getNavigationBadge(): ?string
-    {
-        return auth()->user()?->isProducer() ? null : 'Activer';
-    }
-
     public static function shouldRegisterNavigation(): bool
     {
-        $user = auth()->user();
-
-        // Un administrateur sans profil n'est pas un client : pas d'accroche « Devenir… ».
-        return $user !== null && ($user->isProducer() || ! $user->isAdmin());
+        return MemberSpaces::current()->isProducer;
     }
 
     public function getTitle(): string|Htmlable

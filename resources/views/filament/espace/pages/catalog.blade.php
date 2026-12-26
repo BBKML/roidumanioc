@@ -20,12 +20,18 @@
                 @foreach ($mine as $formation)
                     @php $pct = $formation->progress['pct']; @endphp
                     <article class="flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10" wire:key="mine-{{ $formation->id }}">
-                        <a href="{{ CoursePlayer::getUrl(['formation' => $formation]) }}" wire:navigate class="relative block aspect-video bg-gray-100 dark:bg-white/5">
+                        <div class="relative block aspect-video bg-gray-100 dark:bg-white/5">
                             @if ($formation->imageUrl())<img src="{{ $formation->imageUrl() }}" alt="" loading="lazy" class="size-full object-cover">@endif
-                            @if ($pct >= 100)
-                                <span class="absolute start-3 top-3"><x-filament::badge color="success" icon="heroicon-m-check">Terminée</x-filament::badge></span>
-                            @endif
-                        </a>
+                            <span class="absolute start-3 top-3">
+                                @if ($formation->is_pending)
+                                    <x-filament::badge color="warning" icon="heroicon-m-clock">Paiement en vérification</x-filament::badge>
+                                @elseif ($formation->is_expired)
+                                    <x-filament::badge color="danger" icon="heroicon-m-lock-closed">Accès expiré</x-filament::badge>
+                                @elseif ($pct >= 100)
+                                    <x-filament::badge color="success" icon="heroicon-m-check">Terminée</x-filament::badge>
+                                @endif
+                            </span>
+                        </div>
                         <div class="flex flex-1 flex-col gap-3 p-5">
                             <span class="text-xs font-semibold uppercase tracking-wide text-primary-600">{{ $formation->category }}</span>
                             <h3 class="text-base font-semibold text-gray-950 dark:text-white">{{ $formation->title }}</h3>
@@ -35,13 +41,28 @@
                                 </div>
                                 <span class="text-xs font-medium text-gray-600 dark:text-gray-300">{{ $pct }} % · {{ $formation->progress['done'] }}/{{ $formation->progress['total'] }}</span>
                             </div>
-                            @if ($formation->resume && $pct < 100)
+                            @if ($formation->is_pending)
+                                <p class="text-sm text-gray-500">Votre paiement a bien été reçu. L'équipe le vérifie : votre accès s'ouvrira dès qu'il sera confirmé, vous serez prévenu.</p>
+                            @elseif ($formation->is_expired)
+                                <p class="text-sm text-gray-500">Votre accès a pris fin le {{ $formation->enrollment->expires_at->translatedFormat('d F Y') }}. Votre progression est conservée.</p>
+                            @elseif ($formation->resume && $pct < 100)
                                 <p class="text-sm text-gray-500">À suivre : <span class="font-medium text-gray-700 dark:text-gray-200">{{ $formation->resume->title }}</span></p>
                             @endif
+                            @if ($formation->is_enrolled && $formation->enrollment?->expires_at)
+                                <p class="text-xs text-gray-500">Accès jusqu'au {{ $formation->enrollment->expires_at->translatedFormat('d F Y') }}</p>
+                            @endif
                             <div class="mt-auto flex flex-col gap-2 pt-2">
-                                <x-filament::button tag="a" :href="CoursePlayer::getUrl(['formation' => $formation]).($formation->resume ? '?lecon='.$formation->resume->id : '')">
-                                    {{ $formation->progress['done'] === 0 ? 'Commencer' : ($pct >= 100 ? 'Revoir' : 'Continuer') }}
-                                </x-filament::button>
+                                @if ($formation->is_pending)
+                                    <x-filament::button color="gray" disabled icon="heroicon-m-clock">En attente de vérification</x-filament::button>
+                                @elseif ($formation->is_expired && $formation->isFree())
+                                    <x-filament::button wire:click="enrollFree({{ $formation->id }})" icon="heroicon-m-arrow-path">Reprendre gratuitement</x-filament::button>
+                                @elseif ($formation->is_expired)
+                                    <x-filament::button wire:click="buy({{ $formation->id }})" icon="heroicon-m-arrow-path">Renouveler mon accès · {{ number_format($formation->price, 0, ',', ' ') }} FCFA</x-filament::button>
+                                @else
+                                    <x-filament::button tag="a" :href="CoursePlayer::getUrl(['formation' => $formation]).($formation->resume ? '?lecon='.$formation->resume->id : '')">
+                                        {{ $formation->progress['done'] === 0 ? 'Commencer' : ($pct >= 100 ? 'Revoir' : 'Continuer') }}
+                                    </x-filament::button>
+                                @endif
                                 @if (isset($certificates[$formation->id]))
                                     <x-filament::button color="gray" tag="a" :href="route('certificates.show', $certificates[$formation->id])" target="_blank" icon="heroicon-m-trophy">Mon certificat</x-filament::button>
                                 @endif
@@ -73,9 +94,7 @@
                                 {{ $formation->lessons_count }} leçon{{ $formation->lessons_count > 1 ? 's' : '' }}@if ($formation->duration_label) · {{ $formation->duration_label }}@endif @if ($formation->certificate_enabled) · certificat à la clé @endif
                             </p>
                             <div class="mt-auto flex flex-col gap-2 pt-3">
-                                @if ($formation->is_pending)
-                                    <x-filament::button color="gray" disabled icon="heroicon-m-clock">Paiement en vérification…</x-filament::button>
-                                @elseif ($formation->isFree())
+                                @if ($formation->isFree())
                                     <x-filament::button wire:click="enrollFree({{ $formation->id }})">Commencer gratuitement</x-filament::button>
                                 @else
                                     <x-filament::button wire:click="buy({{ $formation->id }})">Obtenir l'accès · {{ number_format($formation->price, 0, ',', ' ') }} FCFA</x-filament::button>

@@ -3,9 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Enums\FormationStatus;
+use App\Filament\Espace\Pages\CoursePlayer;
+use App\Filament\Espace\Pages\FormationCheckout;
 use App\Models\Award;
 use App\Models\Formation;
 use App\Models\SiteContent;
+use Filament\Facades\Filament;
+use Illuminate\Http\RedirectResponse;
 
 class FormationsController extends Controller
 {
@@ -39,5 +43,29 @@ class FormationsController extends Controller
             'modules' => $modules,
             'lessonsCount' => $modules->sum(fn ($module) => $module->lessons->count()),
         ]);
+    }
+
+    /**
+     * Bouton « S'inscrire à cette formation » / « Commencer gratuitement » d'un visiteur :
+     * un nouveau venu arrive sur la CRÉATION de compte (pas sur la connexion — il n'a pas
+     * encore de compte), puis est ramené sur le paiement ou sur le cours. Un membre connecté
+     * va directement à destination (le lecteur et le paiement savent eux-mêmes rediriger
+     * quelqu'un qui a déjà payé ou dont le paiement est en vérification).
+     */
+    public function start(Formation $formation): RedirectResponse
+    {
+        abort_unless($formation->status === FormationStatus::Publiee, 404);
+
+        $target = $formation->isFree()
+            ? CoursePlayer::getUrl(['formation' => $formation])
+            : FormationCheckout::getUrl(['formation' => $formation]);
+
+        if (auth()->check()) {
+            return redirect()->to($target);
+        }
+
+        session()->put('url.intended', $target);
+
+        return redirect()->to(Filament::getPanel('espace')->getRegistrationUrl());
     }
 }

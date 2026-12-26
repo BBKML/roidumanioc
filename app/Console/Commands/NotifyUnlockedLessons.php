@@ -2,13 +2,17 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\EnrollmentStatus;
+use App\Enums\EnrollmentAccess;
 use App\Enums\FormationStatus;
+use App\Mail\LessonsUnlockedMail;
 use App\Models\Formation;
 use App\Models\Lesson;
+use App\Models\User;
 use App\Notifications\LessonsUnlockedNotification;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Prévient chaque apprenant quand une leçon à ouverture programmée (`drip_days`) s'ouvre pour
@@ -18,6 +22,10 @@ use Illuminate\Support\Carbon;
  * Planifiée chaque matin. Regarde les ouvertures des 3 derniers jours (une exécution manquée
  * n'oublie personne) et ne notifie jamais deux fois la même ouverture : la notification garde
  * la formation et la date d'ouverture, vérifiées avant l'envoi.
+ *
+ * Seuls les accès en cours comptent (inscription validée, non expirée). Un accès « complet »
+ * n'a rien à attendre (tout est ouvert dès le départ) ; un accès « partiel » n'est prévenu que
+ * pour les leçons de ses modules. Cloche toujours, e-mail en plus si l'apprenant en a un.
  */
 class NotifyUnlockedLessons extends Command
 {
@@ -38,14 +46,15 @@ class NotifyUnlockedLessons extends Command
             ->get();
 
         foreach ($formations as $formation) {
-            /** @var \Illuminate\Support\Collection<int, Lesson> $dripLessons */
+            /** @var Collection<int, Lesson> $dripLessons */
             $dripLessons = $formation->lessons()->visible()->where('drip_days', '>', 0)->get();
             if ($dripLessons->isEmpty()) {
                 continue;
             }
 
             $formation->enrollments()
-                ->where('status', EnrollmentStatus::Validee)
+                ->active()
+                ->where('access_type', '!=', EnrollmentAccess::Complet->value)
                 ->with('user')
                 ->chunkById(200, function ($enrollments) use ($formation, $dripLessons, $today, &$sent): void {
                     foreach ($enrollments as $enrollment) {
@@ -55,7 +64,11 @@ class NotifyUnlockedLessons extends Command
 
                         $start = Carbon::parse($enrollment->enrolled_at ?? $enrollment->created_at)->startOfDay();
 
-                        $byDay = $dripLessons
+                        $reachable = $enrollment->access_type === EnrollmentAccess::Partiel
+                            ? $dripLessons->whereIn('formation_module_id', $enrollment->module_ids ?? [])
+                            : $dripLessons;
+
+                        $byDay = $reachable
                             ->groupBy(fn (Lesson $lesson) => $start->copy()->addDays($lesson->drip_days)->toDateString())
                             ->filter(fn ($lessons, string $day) => $day <= $today->toDateString()
                                 && $day > $today->copy()->subDays(self::CATCH_UP_DAYS)->toDateString());
@@ -69,6 +82,7 @@ class NotifyUnlockedLessons extends Command
 
                             if (! $already) {
                                 $enrollment->user->notify(new LessonsUnlockedNotification($formation, $lessons->values(), $day));
+                                $this->mail($enrollment->user, $formation, $lessons->values());
                                 $sent++;
                             }
                         }
@@ -79,5 +93,19 @@ class NotifyUnlockedLessons extends Command
         $this->info("Notifications envoyées : {$sent}.");
 
         return self::SUCCESS;
+    }
+
+    /** @param  Collection<int, Lesson>  $lessons */
+    private function mail(User $user, Formation $formation, $lessons): void
+    {
+        if (blank($user->email)) {
+            return;
+        }
+
+        try {
+            Mail::to($user->email)->send(new LessonsUnlockedMail($user, $formation, $lessons));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

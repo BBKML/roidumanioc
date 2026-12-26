@@ -14,8 +14,22 @@
     use App\Filament\Espace\Resources\BuyerNeeds\BuyerNeedResource;
     use App\Filament\Espace\Resources\CropOffers\CropOfferResource;
     use App\Support\Curriculum;
+    use App\Support\MemberSpaces;
 
     $railVisible = $isProducer || $isBuyer;
+    $spaces = MemberSpaces::for($user);
+
+    // Bandeau d'accueil selon ce que la personne fait VRAIMENT ici (retour client : un
+    // producteur n'a pas à lire « reprenez votre apprentissage »).
+    [$heroTitle, $heroButtons] = match (true) {
+        $spaces->isNewcomer() => ['Bienvenue ! Par où voulez-vous commencer ?', []],
+        $enrolled->isNotEmpty() => ['Reprenez votre apprentissage là où vous vous êtes arrêté.', [['Mes formations', 'heroicon-m-academic-cap', Catalog::getUrl()]]],
+        $pending->isNotEmpty() => ['Votre formation s\'ouvrira dès que votre paiement sera vérifié.', [['Mes formations', 'heroicon-m-academic-cap', Catalog::getUrl()]]],
+        $isProducer && $isBuyer => ['Vos offres, vos besoins et vos demandes, réunis ici.', [['Mes offres', 'heroicon-m-cube', CropOfferResource::getUrl()], ['Mes besoins', 'heroicon-m-clipboard-document-list', BuyerNeedResource::getUrl()]]],
+        $isProducer => ['Publiez vos produits et répondez aux acheteurs.', [['Mes offres', 'heroicon-m-cube', CropOfferResource::getUrl()]]],
+        $isBuyer => ['Trouvez les produits dont vous avez besoin, directement auprès des producteurs.', [['Voir les producteurs', 'heroicon-m-magnifying-glass', route('producers.index')]]],
+        default => ['Découvrez nos formations pour développer votre activité.', [['Voir les formations', 'heroicon-m-academic-cap', Catalog::getUrl()]]],
+    };
     $qty = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, ',', ' '), '0'), ',');
     $cell = 'px-4 py-3 text-gray-950 dark:text-white';
     $muted = 'px-4 py-3 text-gray-500 dark:text-gray-400';
@@ -56,15 +70,39 @@
             <section class="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary-600 to-primary-900 p-6 text-white shadow-sm">
                 <div class="flex items-center justify-between gap-6">
                     <div class="max-w-xl">
-                        <p class="text-lg font-semibold">Reprenez votre apprentissage là où vous vous êtes arrêté.</p>
+                        <p class="text-lg font-semibold">{{ $heroTitle }}</p>
                         <p class="mt-1 text-sm text-white/80">« Chaque jour est une nouvelle opportunité de progresser ! »</p>
-                        <div class="mt-4 flex flex-wrap gap-2">
-                            <x-filament::button tag="a" :href="Catalog::getUrl()" color="gray" icon="heroicon-m-academic-cap">Mes formations</x-filament::button>
-                        </div>
+                        @if ($heroButtons)
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                @foreach ($heroButtons as [$label, $icon, $href])
+                                    <x-filament::button tag="a" :href="$href" color="gray" :icon="$icon">{{ $label }}</x-filament::button>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                     <img src="{{ $user->avatarUrl() ?? asset('img/producteur-agent.jpg') }}" alt="" class="hidden size-24 shrink-0 rounded-full object-cover ring-4 ring-white/30 sm:block">
                 </div>
             </section>
+
+            {{-- Compte tout neuf : trois portes d'entrée claires plutôt qu'un menu chargé. --}}
+            @if ($spaces->isNewcomer())
+                <div class="grid gap-4 md:grid-cols-3">
+                    @foreach ([
+                        ['heroicon-o-academic-cap', 'Me former', 'Des formations pratiques sur la culture, la transformation et la vente.', 'Voir les formations', Catalog::getUrl(['onglet' => 'explorer'])],
+                        ['heroicon-o-sparkles', 'Vendre mes produits', 'Activez votre espace producteur pour publier vos offres et recevoir des commandes.', 'Devenir producteur', ProducerProfileSettings::getUrl()],
+                        ['heroicon-o-shopping-bag', 'Acheter des produits', 'Activez votre espace acheteur pour publier vos besoins et contacter des producteurs.', 'Devenir acheteur', BuyerProfileSettings::getUrl()],
+                    ] as [$icon, $heading, $text, $cta, $href])
+                        <div class="flex flex-col gap-3 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                            <span class="flex size-10 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-400/10 dark:text-primary-400">
+                                <x-filament::icon :icon="$icon" class="size-6" />
+                            </span>
+                            <p class="font-semibold text-gray-950 dark:text-white">{{ $heading }}</p>
+                            <p class="text-sm text-gray-500">{{ $text }}</p>
+                            <x-filament::button tag="a" :href="$href" color="gray" class="mt-auto">{{ $cta }}</x-filament::button>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             {{-- Formations suivies --}}
             @if ($enrolled->isNotEmpty())
@@ -270,11 +308,13 @@
                 </div>
             @endif
 
+            @if ($events->isNotEmpty())
             <x-filament::section heading="Prochains événements" icon="heroicon-o-calendar-days">
-                <x-slot name="afterHeader">
-                    <x-filament::link :href="Community::getUrl()" size="sm">Communauté</x-filament::link>
-                </x-slot>
-                @if ($events->isNotEmpty())
+                @if ($spaces->showCommunity())
+                    <x-slot name="afterHeader">
+                        <x-filament::link :href="Community::getUrl()" size="sm">Communauté</x-filament::link>
+                    </x-slot>
+                @endif
                     <ul class="divide-y divide-gray-100 dark:divide-white/5">
                         @foreach ($events as $event)
                             <li class="flex items-center gap-3 py-2.5">
@@ -288,36 +328,9 @@
                             </li>
                         @endforeach
                     </ul>
-                @else
-                    <p class="text-sm text-gray-500">Aucun événement programmé pour l'instant.</p>
-                @endif
             </x-filament::section>
-
-            @php
-                $connectHeadline = match (true) {
-                    $isProducer && $isBuyer => null,
-                    $user->isAdmin() => null,
-                    $isProducer => 'Vous achetez aussi des produits agricoles ?',
-                    $isBuyer => 'Vous produisez aussi ?',
-                    default => 'Vous produisez ou recherchez des produits agricoles ?',
-                };
-            @endphp
-            @if ($connectHeadline)
-                <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-                    <div>
-                        <p class="font-semibold text-gray-950 dark:text-white">{{ $connectHeadline }}</p>
-                        <p class="mt-1 text-sm text-gray-500">Activez votre profil pour publier vos offres ou vos besoins sur la marketplace.</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        @unless ($isProducer)
-                            <x-filament::button color="gray" tag="a" :href="ProducerProfileSettings::getUrl()">Devenir producteur</x-filament::button>
-                        @endunless
-                        @unless ($isBuyer)
-                            <x-filament::button color="gray" tag="a" :href="BuyerProfileSettings::getUrl()">Devenir acheteur</x-filament::button>
-                        @endunless
-                    </div>
-                </div>
             @endif
+
         </div>
 
         @if ($railVisible)

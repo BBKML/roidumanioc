@@ -25,9 +25,9 @@ class Favorites extends EspacePage
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHeart;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Mon royaume';
+    protected static string|UnitEnum|null $navigationGroup = 'Espace acheteur';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 3;
 
     protected string $view = 'filament.espace.pages.favorites';
 

@@ -149,6 +149,7 @@ compte existant se fait uniquement sur une adresse Google **vérifiée**.
 | `/contact`     | — (`throttle` sur POST) | formulaire de contact → e-mail + table `contact_messages` |
 | `/newsletter`  | `throttle` (POST)       | inscription infolettre → table `newsletter_subscribers` |
 | `/sitemap.xml` | —                       | `SitemapController` (XML dynamique) |
+| `/formations/{slug}/commencer` | — | bouton « S'inscrire » de la page de vente : invité → création de compte puis paiement (ou cours si gratuit) ; membre → directement au paiement / au cours |
 | `/login`, `/register`, `/forgot-password` | `guest` | redirigent vers les écrans Filament `/mon-espace/connexion`, `/inscription`, `/mot-de-passe/oublie` |
 | `/dashboard`   | `auth`                  | redirige vers l'espace selon le rôle (`/admin` ou `/mon-espace`) |
 | `/auth/google/{redirect,callback}` | `guest` | connexion Google (si `GOOGLE_CLIENT_ID` défini) |

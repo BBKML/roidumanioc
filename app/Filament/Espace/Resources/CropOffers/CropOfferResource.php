@@ -67,7 +67,7 @@ class CropOfferResource extends EspaceResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCube;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Mon royaume';
+    protected static string|UnitEnum|null $navigationGroup = 'Espace producteur';
 
     protected static ?int $navigationSort = 1;
 

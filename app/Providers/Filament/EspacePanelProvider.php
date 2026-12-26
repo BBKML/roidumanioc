@@ -103,10 +103,14 @@ class EspacePanelProvider extends PanelProvider
             ->sidebarWidth('17rem')
             ->databaseNotifications(false)
             ->unsavedChangesAlerts()
+            // Chaque groupe n'apparaît que s'il a au moins une entrée pour ce membre
+            // (`App\Support\MemberSpaces`) : un acheteur de formation ne voit que « Formations »
+            // et « Compte ».
             ->navigationGroups([
-                NavigationGroup::make('Mon royaume'),
-                NavigationGroup::make('Le royaume'),
+                NavigationGroup::make('Espace producteur'),
+                NavigationGroup::make('Espace acheteur'),
                 NavigationGroup::make('Formations'),
+                NavigationGroup::make('Marketplace'),
                 NavigationGroup::make('Compte'),
             ])
             ->userMenuItems([

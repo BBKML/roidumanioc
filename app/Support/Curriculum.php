@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Enums\EnrollmentStatus;
+use App\Enums\EnrollmentAccess;
 use App\Models\Formation;
 use App\Models\FormationModule;
 use App\Models\Lesson;
@@ -16,9 +16,14 @@ use Illuminate\Support\Collection;
  * de cours ET par les routes qui servent les médias (une vidéo verrouillée ne doit pas être
  * lisible en devinant son URL).
  *
- * Deux verrous possibles, comme sur systeme.io :
- *  - diffusion programmée (« drip ») : `lessons.drip_days` jours après l'inscription ;
+ * Trois verrous possibles, comme sur systeme.io :
+ *  - accès partiel (`enrollments.access_type` = partiel) : seuls les modules choisis par
+ *    l'admin (`enrollments.module_ids`) sont ouverts ;
+ *  - diffusion programmée (« drip ») : `lessons.drip_days` jours après l'ouverture de
+ *    l'accès — sauf accès « complet », qui ouvre tout sans attente ;
  *  - accès séquentiel (`formations.sequential_access`) : terminer la leçon précédente d'abord.
+ *
+ * Seule une inscription ACTIVE (validée, non expirée — `Enrollment::scopeActive()`) compte.
  *
  * Un administrateur voit tout, sans verrou (aperçu du cours).
  */
@@ -34,6 +39,11 @@ final class Curriculum
     private Collection $doneIds;
 
     private ?Carbon $enrolledAt = null;
+
+    private EnrollmentAccess $access = EnrollmentAccess::Progressif;
+
+    /** @var list<int>|null modules ouverts d'un accès partiel */
+    private ?array $moduleIds = null;
 
     private bool $preview;
 
@@ -55,9 +65,13 @@ final class Curriculum
         if ($user) {
             $enrollment = $formation->enrollments()
                 ->where('user_id', $user->id)
-                ->where('status', EnrollmentStatus::Validee)
+                ->active()
                 ->first();
             $this->enrolledAt = $enrollment ? Carbon::parse($enrollment->enrolled_at ?? $enrollment->created_at) : null;
+            $this->access = $enrollment?->access_type ?? EnrollmentAccess::Progressif;
+            $this->moduleIds = $this->access === EnrollmentAccess::Partiel
+                ? array_map('intval', $enrollment->module_ids ?? [])
+                : null;
         }
     }
 
@@ -107,7 +121,7 @@ final class Curriculum
     /**
      * Pourquoi la leçon est fermée, ou null si elle est ouverte.
      *
-     * @return array{reason: 'drip', until: Carbon}|array{reason: 'sequential', after: Lesson}|null
+     * @return array{reason: 'partial'}|array{reason: 'drip', until: Carbon}|array{reason: 'sequential', after: Lesson}|null
      */
     public function lock(Lesson $lesson): ?array
     {
@@ -115,7 +129,11 @@ final class Curriculum
             return null;
         }
 
-        if ($lesson->drip_days) {
+        if ($this->moduleIds !== null && ! in_array((int) $lesson->formation_module_id, $this->moduleIds, true)) {
+            return ['reason' => 'partial'];
+        }
+
+        if ($lesson->drip_days && $this->access !== EnrollmentAccess::Complet) {
             // Sans inscription datée (cas limite), on part d'aujourd'hui : jamais ouvert « par défaut ».
             $until = ($this->enrolledAt ?? now())->copy()->startOfDay()->addDays($lesson->drip_days);
             if ($until->isFuture()) {
@@ -124,14 +142,29 @@ final class Curriculum
         }
 
         if ($this->formation->sequential_access) {
-            $index = $this->lessons->search(fn (Lesson $l) => $l->id === $lesson->id);
-            $previous = $index ? $this->lessons->get($index - 1) : null;
+            // La leçon précédente PARMI celles de son accès : en accès partiel, une leçon d'un
+            // module non ouvert ne doit jamais bloquer la suite (elle ne pourrait pas être terminée).
+            $reachable = $this->moduleIds === null
+                ? $this->lessons
+                : $this->lessons->filter(fn (Lesson $l) => in_array((int) $l->formation_module_id, $this->moduleIds, true))->values();
+            $index = $reachable->search(fn (Lesson $l) => $l->id === $lesson->id);
+            $previous = $index ? $reachable->get($index - 1) : null;
             if ($previous && ! $this->isDone($previous)) {
                 return ['reason' => 'sequential', 'after' => $previous];
             }
         }
 
         return null;
+    }
+
+    /** Texte court d'un verrou (infobulle du programme). */
+    public static function lockHint(array $lock): string
+    {
+        return match ($lock['reason']) {
+            'partial' => 'Hors de votre accès',
+            'drip' => 'Disponible le '.$lock['until']->translatedFormat('d F'),
+            default => 'Terminez d\'abord « '.$lock['after']->title.' »',
+        };
     }
 
     public function isUnlocked(Lesson $lesson): bool

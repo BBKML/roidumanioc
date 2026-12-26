@@ -10,6 +10,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
@@ -38,8 +39,28 @@ class FormationCheckout extends EspacePage
 
     public function mount(Formation $formation): void
     {
+        $user = Auth::user();
+
+        // Déjà acheté / en vérification : on renvoie au bon endroit au lieu d'une page d'erreur.
+        if (! $user->isAdmin() && $user->isEnrolledIn($formation)) {
+            throw new HttpResponseException(redirect(CoursePlayer::getUrl(['formation' => $formation])));
+        }
+
+        if (! $user->isAdmin() && $user->hasPendingPaymentFor($formation)) {
+            Notification::make()
+                ->title('Paiement déjà déclaré')
+                ->body('Votre paiement pour « '.$formation->title.' » est en cours de vérification. Votre accès s\'ouvrira dès qu\'il sera confirmé.')
+                ->info()
+                ->send();
+
+            throw new HttpResponseException(redirect(Catalog::getUrl(['onglet' => 'mes-formations'])));
+        }
+
         $this->authorize('enroll', $formation);
-        abort_if($formation->isFree(), 404);
+
+        if ($formation->isFree()) {
+            throw new HttpResponseException(redirect(CoursePlayer::getUrl(['formation' => $formation])));
+        }
 
         $this->formation = $formation;
 

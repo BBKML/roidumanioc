@@ -80,7 +80,7 @@
                                                     x-on:click="menu = false"
                                                     @disabled($lessonLock)
                                                     @if ($lessonLock)
-                                                        title="{{ $lessonLock['reason'] === 'drip' ? 'Disponible le '.$lessonLock['until']->translatedFormat('d F') : 'Terminez d\'abord « '.$lessonLock['after']->title.' »' }}"
+                                                        title="{{ \App\Support\Curriculum::lockHint($lessonLock) }}"
                                                     @endif
                                                     @class([
                                                         'flex w-full items-start gap-3 px-4 py-2 text-start text-sm transition',
@@ -127,7 +127,9 @@
                                     <x-filament::icon icon="heroicon-o-lock-closed" class="size-7 text-gray-500" />
                                 </span>
                                 <h3 class="text-lg font-semibold text-gray-950 dark:text-white">{{ $current->title }}</h3>
-                                @if ($lock['reason'] === 'drip')
+                                @if ($lock['reason'] === 'partial')
+                                    <p class="max-w-md text-sm text-gray-600 dark:text-gray-400">Ce module ne fait pas partie de votre accès. Contactez-nous si vous souhaitez l'obtenir.</p>
+                                @elseif ($lock['reason'] === 'drip')
                                     <p class="text-sm text-gray-600 dark:text-gray-400">Cette leçon s'ouvrira le <b>{{ $lock['until']->translatedFormat('l d F Y') }}</b>.</p>
                                 @else
                                     <p class="text-sm text-gray-600 dark:text-gray-400">Terminez d'abord la leçon « <b>{{ $lock['after']->title }}</b> » pour continuer.</p>

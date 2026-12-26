@@ -73,7 +73,7 @@ final class MemberDashboard
         $self = new self;
 
         $enrolled = $user->enrollments()
-            ->where('status', EnrollmentStatus::Validee)
+            ->active()
             ->with('formation.lessons')
             ->get();
 

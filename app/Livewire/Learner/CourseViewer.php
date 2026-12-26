@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Learner;
 
-use App\Enums\EnrollmentStatus;
 use App\Models\Certificate;
 use App\Models\Formation;
 use App\Models\Lesson;
@@ -48,10 +47,7 @@ class CourseViewer extends Component
 
         // Une formation gratuite consultée directement crée l'inscription (suivi + tableau de bord).
         if ($formation->isFree()) {
-            $formation->enrollments()->firstOrCreate(
-                ['user_id' => auth()->id()],
-                ['status' => EnrollmentStatus::Validee, 'enrolled_at' => now()],
-            );
+            $formation->openFreeAccessFor(auth()->user());
         }
 
         $curriculum = $this->curriculum();

@@ -26,13 +26,13 @@ class BuyerRequests extends EspacePage implements HasTable
 
     protected static ?string $title = 'Mes demandes (acheteur)';
 
-    protected static ?string $navigationLabel = 'Mes demandes (acheteur)';
+    protected static ?string $navigationLabel = 'Mes demandes';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Mon royaume';
+    protected static string|UnitEnum|null $navigationGroup = 'Espace acheteur';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament.espace.pages.table-page';
 

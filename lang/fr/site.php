@@ -10,6 +10,7 @@ return [
     'skip_to_content' => 'Aller au contenu',
     'nav' => [
         'home' => 'Accueil',
+        'my_space' => 'Mon espace',
         'login' => 'Connexion',
         'open_menu' => 'Ouvrir le menu',
         'contact' => 'Contact',
@@ -51,6 +52,9 @@ return [
         'cta_title' => 'Prêt à commencer ?',
         'free_cta' => 'Commencer gratuitement',
         'buy_cta' => 'S\'inscrire à cette formation',
+        'pending_cta' => 'Paiement en cours de vérification',
+        'pending_note' => 'Votre accès s\'ouvrira dès que l\'équipe aura confirmé votre paiement. Vous serez prévenu.',
+        'renew_cta' => 'Renouveler mon accès',
         'back_to_all' => '← Toutes les formations',
     ],
     'marketplace' => [

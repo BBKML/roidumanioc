@@ -5,6 +5,7 @@ namespace App\Filament\Espace\Pages;
 use App\Enums\PostStatus;
 use App\Filament\Espace\Support\EspacePage;
 use App\Models\CommunityPost;
+use App\Support\MemberSpaces;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
@@ -24,7 +25,7 @@ class Community extends EspacePage
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftEllipsis;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Le royaume';
+    protected static string|UnitEnum|null $navigationGroup = 'Marketplace';
 
     protected static ?int $navigationSort = 3;
 
@@ -37,6 +38,11 @@ class Community extends EspacePage
 
     #[Validate('required|string|min:2|max:2000', as: 'réponse')]
     public string $replyBody = '';
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return MemberSpaces::current()->showCommunity();
+    }
 
     public function getSubheading(): ?string
     {

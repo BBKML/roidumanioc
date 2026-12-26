@@ -1954,6 +1954,82 @@ Tests : `tests/Feature/Espace/` (`EspaceTestCase` — fixtures apprenant/product
 admin/tiers —, `PagesRenderTest`, `AuthTest`, `ActionsTest`, `AccountRoutingTest`). Dans un
 test Livewire d'une page du panneau : `Filament::setCurrentPanel(Filament::getPanel('espace'))`.
 
+## Accès aux formations façon systeme.io + menu selon le profil (Phase Accès)
+
+Retour client après la Phase Espace : « quelqu'un qui achète une formation voit trop de choses
+qui n'ont rien à voir avec ce qu'il a acheté » + vérifier que l'ajout d'élèves fonctionne comme
+systeme.io. Analyse faite en rendant les pages réelles, puis tout corrigé.
+
+- **Menu et tableau de bord selon ce que le membre a VRAIMENT** : `App\Support\MemberSpaces`
+  (calculé une fois par requête, `request()->attributes`, `forget()` pour invalider) décide des
+  entrées de la barre latérale de « Mon espace » (`shouldRegisterNavigation()` de chaque page).
+  Groupes : **Espace producteur** / **Espace acheteur** (seulement si le profil est activé),
+  **Formations** (si le membre suit/a payé une formation, ou s'il n'est ni producteur ni
+  acheteur), **Marketplace** (Marketplace, Mes commandes, Communauté — pour les producteurs/
+  acheteurs, ou qui a déjà acheté en boutique/sur une annonce ; la communauté seulement pour
+  producteurs/acheteurs), **Compte**. Les « Devenir producteur/acheteur » (+ badge « Activer »)
+  ne sont **plus** dans le menu : ils vivent dans « Mon compte » (cartes existantes) et sur le
+  tableau de bord d'un compte tout neuf (3 portes « Me former / Vendre / Acheter »,
+  `MemberSpaces::isNewcomer()`). **On ne masque que des entrées de menu** : chaque page reste
+  joignable par son adresse avec ses propres règles d'accès. Bandeau d'accueil du tableau de
+  bord selon le profil (un producteur ne lit plus « reprenez votre apprentissage ») ; l'encart
+  « Vous produisez ou recherchez… » est supprimé ; les événements ne s'affichent que s'il y en
+  a. « Mon compte » propose « Découvrir nos formations » à qui ne voit pas le groupe Formations.
+  Le bouton « Rejoindre le royaume » de l'en-tête public devient « Mon espace » pour un membre
+  connecté (`site.nav.my_space`).
+- **« Mes paiements »** (`Espace\Pages\MyPayments`, `/mon-espace/paiements`, groupe Formations) :
+  les paiements de FORMATIONS. « Mes commandes » ne montre plus que les paiements d'achats
+  (`order_id`) — tableau partagé `filament/espace/partials/payments-table.blade.php`.
+- **Parcours d'achat sans page d'erreur** : la page de vente (`formations/partials/cta`) suit la
+  situation réelle du visiteur (accès → « Accéder à ma formation » ; paiement en vérification →
+  bouton inactif + note ; accès expiré → « Renouveler mon accès » ; sinon → achat). Bug corrigé :
+  un membre connecté qui n'avait PAS acheté voyait « Accéder à ma formation » → 403.
+  `formations.start` (`/formations/{slug}/commencer`) : invité → **création de compte** (plus la
+  connexion) avec retour mémorisé (`url.intended`) vers le paiement ou le cours ; membre →
+  directement à destination. `CoursePlayer`/`FormationCheckout` redirigent au lieu d'un 403/404
+  (paiement en vérification → « Mes formations » ; à acheter/expiré → paiement ; déjà acheté →
+  cours ; gratuite → cours) via `HttpResponseException` dans `mount()`. « Mes formations »
+  (`Catalog`) liste aussi les formations en vérification de paiement et les accès expirés (une
+  formation dépubliée reste visible pour qui la suit). `Formation::openFreeAccessFor()` : seul
+  point d'ouverture d'une formation gratuite (catalogue + lecteur, ancien espace compris).
+- **Décision sur un paiement = cloche ET e-mail** : `DecidePayment` envoie aussi
+  `PaymentConfirmedNotification`/`PaymentRejectedNotification` (un compte « téléphone seul »
+  n'avait jusque-là aucun avis). Le bouton de l'e-mail de confirmation ouvre le **cours**, plus
+  le tableau de bord.
+- **Types d'accès** (`enrollments.access_type`, `App\Enums\EnrollmentAccess`) — les 3 choix de
+  systeme.io : **progressif** (le programme tel que configuré, valeur par défaut, donné par tout
+  achat), **complet** (aucune attente d'ouverture programmée), **partiel** (seulement
+  `enrollments.module_ids`). Toujours tranché par `App\Support\Curriculum::lock()` (nouveau
+  verrou `partial` ; en accès séquentiel, la leçon « précédente » se cherche parmi les leçons
+  ACCESSIBLES, sinon un module fermé bloquerait tout) — le verrou protège donc aussi les médias.
+  `Curriculum::lockHint()` = infobulle commune aux deux lecteurs.
+- **Durée d'accès** (`formations.access_days`, vide = à vie ; jamais pour une formation
+  gratuite) → `enrollments.expires_at`. **« A accès » = `Enrollment::scopeActive()`** (validée ET
+  non expirée) — `User::validEnrollments()`/`isEnrolledIn()` (donc `FormationPolicy::follow`),
+  `Curriculum`, le tableau de bord, « Ma progression » et la commande des leçons programmées s'y
+  appuient. Un accès expiré peut être racheté (`enroll` le permet) : `Enrollment::markValidated()`
+  ouvre une NOUVELLE période (`access_days` à partir d'aujourd'hui) mais **ne déplace jamais
+  `enrolled_at`** (= première ouverture, point de départ des leçons programmées) — un élève qui
+  renouvelle ne re-attend pas ses leçons. Un achat redonne toujours un accès « progressif » complet.
+- **Ajout manuel d'un élève** (`Formations\RelationManagers\EnrollmentsRelationManager`, règle
+  dans `App\Actions\Admin\GrantFormationAccess`) : membre existant OU **nouveau compte créé à la
+  volée** (nom + e-mail ou téléphone, via `ManageMember::create(..., sendWelcome: false)`, rôle
+  apprenant forcé), type d'accès, modules (partiel — toujours filtrés sur ceux de la formation),
+  fin d'accès (par défaut `access_days`), « Envoyer l'accès » (cloche
+  `FormationAccessGrantedNotification` + `FormationAccessGrantedMail`, un seul e-mail qui contient
+  le mot de passe temporaire d'un compte neuf). Actions de ligne : **Modifier l'accès**, **Renvoyer
+  l'accès** (option nouveau mot de passe temporaire — `ManageMember::resetPassword(...,
+  sendMail: false)`), retirer/rendre. Mot de passe temporaire toujours montré une fois à l'admin
+  (notification persistante). Colonnes type d'accès + fin d'accès (« Illimité »/« Expiré »).
+- **Leçons programmées** : `formations:notify-unlocked-lessons` ignore les accès expirés et
+  « complets », filtre par modules pour un accès partiel, et envoie aussi `LessonsUnlockedMail`
+  si l'élève a un e-mail (try/catch).
+- **Publication** : impossible de PASSER une formation en « publiée » sans au moins une leçon
+  active (`Formation::hasVisibleLessons()`, règle sur le champ statut + action « Publier » de la
+  liste). Une formation déjà en ligne reste modifiable.
+
+Tests : `tests/Feature/Espace/MemberMenuTest.php`, `tests/Feature/Espace/FormationAccessTest.php`.
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.
@@ -1964,7 +2040,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 877 verts (fin de la Phase Espace). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 904 verts (fin de la Phase Accès aux formations). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

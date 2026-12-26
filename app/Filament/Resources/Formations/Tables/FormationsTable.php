@@ -59,6 +59,15 @@ class FormationsTable
                         ->label(fn (Formation $record): string => $record->isPublished() ? 'Repasser en brouillon' : 'Publier')
                         ->icon(fn (Formation $record): string => $record->isPublished() ? 'heroicon-m-eye-slash' : 'heroicon-m-globe-alt')
                         ->action(function (Formation $record): void {
+                            if (! $record->isPublished() && ! $record->hasVisibleLessons()) {
+                                Notification::make()->danger()
+                                    ->title('Formation vide')
+                                    ->body('Ajoutez au moins une leçon active dans le programme avant de publier la formation.')
+                                    ->send();
+
+                                return;
+                            }
+
                             $record->update(['status' => $record->isPublished() ? FormationStatus::Brouillon : FormationStatus::Publiee]);
                             Notification::make()->success()->title($record->isPublished() ? 'Formation publiée' : 'Formation repassée en brouillon')->send();
                         }),

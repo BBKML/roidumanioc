@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Formations\Schemas;
 
 use App\Enums\FormationStatus;
 use App\Models\Formation;
+use Closure;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
@@ -49,7 +50,19 @@ class FormationForm
                                             ->colors([FormationStatus::Brouillon->value => 'gray', FormationStatus::Publiee->value => 'success'])
                                             ->icons([FormationStatus::Brouillon->value => 'heroicon-m-pencil', FormationStatus::Publiee->value => 'heroicon-m-globe-alt'])
                                             ->default(FormationStatus::Brouillon->value)
-                                            ->inline()->required(),
+                                            ->inline()->required()
+                                            ->helperText('Publiez une fois le programme prêt : au moins une leçon active est nécessaire.')
+                                            ->rules([
+                                                fn (?Formation $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                                                    $value = $value instanceof FormationStatus ? $value->value : $value;
+
+                                                    // Seul le PASSAGE en « publiée » est bloqué : une formation déjà
+                                                    // en ligne reste modifiable (page de vente, image…).
+                                                    if ($value === FormationStatus::Publiee->value && ! $record?->isPublished() && ! $record?->hasVisibleLessons()) {
+                                                        $fail('Ajoutez au moins une leçon active dans le programme avant de publier la formation.');
+                                                    }
+                                                },
+                                            ]),
                                         TextInput::make('price')->label('Prix')->numeric()->minValue(0)->maxValue(10_000_000)
                                             ->default(0)->required()->suffix('FCFA')
                                             ->helperText('0 = formation gratuite (accès immédiat). Payante = accès après vérification du paiement.'),
@@ -108,6 +121,10 @@ class FormationForm
                                     ->helperText('L\'apprenant doit terminer chaque leçon avant d\'ouvrir la suivante.'),
                                 Toggle::make('certificate_enabled')->label('Délivrer un certificat de réussite')
                                     ->helperText('Généré automatiquement à 100 % de progression, avec un code de vérification en ligne.'),
+                                TextInput::make('access_days')->label('Durée d\'accès')
+                                    ->numeric()->integer()->minValue(1)->maxValue(3650)->nullable()->suffix('jours')
+                                    ->placeholder('À vie')
+                                    ->helperText('Vide = accès à vie. Compte à partir de l\'ouverture de l\'accès (paiement confirmé ou accès donné à la main). S\'applique aux nouveaux accès et aux renouvellements ; sans effet sur une formation gratuite.'),
                             ]),
                         ]),
                 ]),

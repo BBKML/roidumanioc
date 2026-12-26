@@ -45,11 +45,15 @@ final class ManageMember
     }
 
     /**
+     * `$sendWelcome = false` : l'appelant envoie lui-même un e-mail qui contient l'identifiant
+     * et le mot de passe (ex. accès à une formation donné à la main — un seul e-mail plutôt
+     * que deux).
+     *
      * @return array{user: User, password: string, notified: bool}
      *
      * @throws ValidationException
      */
-    public static function create(array $input): array
+    public static function create(array $input, bool $sendWelcome = true): array
     {
         $input['email'] = blank($input['email'] ?? null) ? null : $input['email'];
         $input['phone'] = PhoneNumber::normalize($input['phone'] ?? null);
@@ -68,7 +72,7 @@ final class ManageMember
             'joined_at' => now(),
         ])->save();
 
-        $notified = self::mail($user, fn () => new MemberWelcomeMail($user, $password));
+        $notified = $sendWelcome && self::mail($user, fn () => new MemberWelcomeMail($user, $password));
 
         return ['user' => $user, 'password' => $password, 'notified' => $notified];
     }
@@ -135,7 +139,7 @@ final class ManageMember
     }
 
     /** @return array{ok: bool, message: string, password: ?string} */
-    public static function resetPassword(int $userId, User $admin): array
+    public static function resetPassword(int $userId, User $admin, bool $sendMail = true): array
     {
         $user = User::findOrFail($userId);
 
@@ -151,7 +155,7 @@ final class ManageMember
 
         activity('user')->performedOn($user)->causedBy($admin)->log('password_reset_by_admin');
 
-        $notified = self::mail($user, fn () => new MemberPasswordResetMail($user, $password));
+        $notified = $sendMail && self::mail($user, fn () => new MemberPasswordResetMail($user, $password));
 
         return [
             'ok' => true,

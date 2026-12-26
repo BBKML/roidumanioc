@@ -5,6 +5,7 @@ namespace App\Filament\Espace\Pages;
 use App\Filament\Espace\Support\EspacePage;
 use App\Models\MarketplaceListing;
 use App\Models\ShopProduct;
+use App\Support\MemberSpaces;
 use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 use UnitEnum;
@@ -22,11 +23,16 @@ class Marketplace extends EspacePage
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Le royaume';
+    protected static string|UnitEnum|null $navigationGroup = 'Marketplace';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
     protected string $view = 'filament.espace.pages.marketplace';
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return MemberSpaces::current()->showMarketplace();
+    }
 
     public function getSubheading(): ?string
     {

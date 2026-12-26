@@ -136,9 +136,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         return $this->hasMany(Enrollment::class);
     }
 
+    /** Inscriptions qui donnent accès AUJOURD'HUI : validées et non expirées. */
     public function validEnrollments(): HasMany
     {
-        return $this->enrollments()->where('status', EnrollmentStatus::Validee);
+        return $this->enrollments()->active();
     }
 
     public function lessonProgress(): HasMany

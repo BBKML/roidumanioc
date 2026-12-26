@@ -6,16 +6,19 @@ use App\Mail\PaymentConfirmedMail;
 use App\Mail\PaymentRejectedMail;
 use App\Models\Payment;
 use App\Models\User;
+use App\Notifications\PaymentConfirmedNotification;
+use App\Notifications\PaymentRejectedNotification;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Décision d'un administrateur sur un paiement déclaré (confirmer / refuser) + e-mail au
- * client — point d'entrée unique partagé par tous les écrans d'administration, pour que la
+ * Décision d'un administrateur sur un paiement déclaré (confirmer / refuser) + avis au
+ * client (cloche toujours, e-mail s'il en a un) — point d'entrée unique partagé par tous les écrans d'administration, pour que la
  * règle ne puisse jamais diverger d'un écran à l'autre.
  *
  * Les gardes métier restent dans le modèle (`Payment::confirm()`/`reject()` : idempotents,
  * transaction, refus d'auto-validation de son propre paiement) ; cette classe n'ajoute que
- * l'e-mail, envoyé sans jamais bloquer la décision si le SMTP tombe.
+ * les avis au client : la cloche (un compte « téléphone seul » n'a pas d'e-mail) et l'e-mail,
+ * envoyé sans jamais bloquer la décision si le SMTP tombe.
  */
 final class DecidePayment
 {
@@ -25,6 +28,7 @@ final class DecidePayment
             return false;
         }
 
+        $payment->user?->notify(new PaymentConfirmedNotification($payment));
         self::mail($payment, fn () => new PaymentConfirmedMail($payment));
 
         return true;
@@ -36,6 +40,7 @@ final class DecidePayment
             return false;
         }
 
+        $payment->user?->notify(new PaymentRejectedNotification($payment));
         self::mail($payment, fn () => new PaymentRejectedMail($payment));
 
         return true;

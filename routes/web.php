@@ -105,6 +105,7 @@ Route::post('/contact', [ContactController::class, 'send'])
 // qu'au moment de s'inscrire à une formation ou de commander) + pages dédiées ex-ancres.
 Route::get('/formations', [FormationsController::class, 'index'])->name('formations.index');
 Route::get('/formations/{formation:slug}', [FormationsController::class, 'show'])->name('formations.show');
+Route::get('/formations/{formation:slug}/commencer', [FormationsController::class, 'start'])->name('formations.start');
 Route::get('/marketplace', [MarketplaceController::class, 'index'])->name('marketplace.index');
 // Catalogues producteurs / besoins (Phase 4) : distincts de /marketplace (MarketplaceListing
 // reste le panneau d'annonces existant), structurés et filtrables, alimentés par

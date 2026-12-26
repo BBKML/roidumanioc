@@ -2,7 +2,6 @@
 
 namespace App\Filament\Espace\Pages;
 
-use App\Enums\EnrollmentStatus;
 use App\Filament\Espace\Support\EspacePage;
 use App\Models\Certificate;
 use App\Models\Formation;
@@ -13,7 +12,9 @@ use App\Support\Curriculum;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
@@ -53,22 +54,57 @@ class CoursePlayer extends EspacePage
 
     public function mount(Formation $formation): void
     {
-        $this->authorize('follow', $formation);
+        $this->guardAccess($formation);
 
         $this->formation = $formation;
 
         // Une formation gratuite ouverte directement crée l'inscription (suivi + tableau de bord).
         if ($formation->isFree()) {
-            $formation->enrollments()->firstOrCreate(
-                ['user_id' => Auth::id()],
-                ['status' => EnrollmentStatus::Validee, 'enrolled_at' => now()],
-            );
+            $formation->openFreeAccessFor(Auth::user());
         }
 
         $curriculum = $this->curriculum();
         $requested = $curriculum->find((int) ($this->currentLessonId ?: request()->query('lecon')));
 
         $this->currentLessonId = ($requested && $curriculum->isUnlocked($requested) ? $requested : $curriculum->resumeLesson())?->id;
+    }
+
+    /**
+     * Pas d'accès : plutôt qu'une page d'erreur, on explique et on envoie au bon endroit —
+     * paiement en vérification → « Mes formations » ; formation à acheter (ou accès expiré à
+     * renouveler) → page de paiement. 403 seulement s'il n'y a vraiment rien à faire.
+     */
+    private function guardAccess(Formation $formation): void
+    {
+        $user = Auth::user();
+
+        if (Gate::forUser($user)->allows('follow', $formation)) {
+            return;
+        }
+
+        if ($user->hasPendingPaymentFor($formation)) {
+            Notification::make()
+                ->title('Paiement en cours de vérification')
+                ->body('Votre accès à « '.$formation->title.' » s\'ouvrira dès que l\'équipe aura confirmé votre paiement.')
+                ->info()
+                ->send();
+
+            throw new HttpResponseException(redirect(Catalog::getUrl(['onglet' => 'mes-formations'])));
+        }
+
+        if (Gate::forUser($user)->allows('enroll', $formation)) {
+            $expired = $formation->enrollments()->where('user_id', $user->id)->get()->contains(fn ($e) => $e->isExpired());
+
+            Notification::make()
+                ->title($expired ? 'Votre accès à cette formation a expiré' : 'Cette formation est payante')
+                ->body($expired ? 'Renouvelez votre accès pour reprendre là où vous en étiez — votre progression est conservée.' : 'Obtenez l\'accès pour commencer.')
+                ->warning()
+                ->send();
+
+            throw new HttpResponseException(redirect(FormationCheckout::getUrl(['formation' => $formation])));
+        }
+
+        abort(403);
     }
 
     public function getTitle(): string|Htmlable

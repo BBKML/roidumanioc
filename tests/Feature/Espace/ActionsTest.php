@@ -65,7 +65,11 @@ class ActionsTest extends EspaceTestCase
 
     public function test_a_free_formation_has_no_checkout(): void
     {
-        $this->actingAs($this->learner)->get(FormationCheckout::getUrl(['formation' => $this->freeFormation()]))->assertNotFound();
+        $formation = $this->freeFormation();
+
+        // Pas de paiement pour une formation gratuite : on va directement au cours.
+        $this->actingAs($this->learner)->get(FormationCheckout::getUrl(['formation' => $formation]))
+            ->assertRedirect(CoursePlayer::getUrl(['formation' => $formation]));
     }
 
     public function test_a_shop_order_paid_on_delivery_reserves_the_stock(): void

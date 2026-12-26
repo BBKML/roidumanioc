@@ -74,7 +74,9 @@ class PagesRenderTest extends EspaceTestCase
     {
         $formation = $this->premiumFormation();
 
-        $this->actingAs($this->learner)->get(CoursePlayer::getUrl(['formation' => $formation]))->assertForbidden();
+        // Plus de page d'erreur : le membre est envoyé au paiement, sans voir les leçons.
+        $this->actingAs($this->learner)->get(CoursePlayer::getUrl(['formation' => $formation]))
+            ->assertRedirect(FormationCheckout::getUrl(['formation' => $formation]));
     }
 
     public function test_the_producer_pages_open(): void

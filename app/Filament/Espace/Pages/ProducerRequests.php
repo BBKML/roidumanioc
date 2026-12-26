@@ -27,11 +27,11 @@ class ProducerRequests extends EspacePage implements HasTable
 
     protected static ?string $title = 'Mes demandes (producteur)';
 
-    protected static ?string $navigationLabel = 'Mes demandes (producteur)';
+    protected static ?string $navigationLabel = 'Mes demandes';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Mon royaume';
+    protected static string|UnitEnum|null $navigationGroup = 'Espace producteur';
 
     protected static ?int $navigationSort = 2;
 

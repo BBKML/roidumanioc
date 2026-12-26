@@ -29,10 +29,7 @@ class Catalog extends Component
         $this->authorize('enroll', $formation);
         abort_unless($formation->isFree(), 403);
 
-        $formation->enrollments()->updateOrCreate(
-            ['user_id' => auth()->id()],
-            ['status' => EnrollmentStatus::Validee, 'enrolled_at' => now()],
-        );
+        $formation->openFreeAccessFor(auth()->user());
 
         session()->flash('flash', 'Bienvenue dans « '.$formation->title.' ». Bon apprentissage !');
 

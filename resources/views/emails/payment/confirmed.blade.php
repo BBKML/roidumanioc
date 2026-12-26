@@ -9,8 +9,8 @@ Votre paiement **{{ $payment->reference }}** pour **{{ $payment->label }}** est 
 @if ($isFormation)
 Votre accès à la formation est **ouvert dès maintenant**.
 
-<x-mail::button :url="\App\Filament\Espace\Pages\Dashboard::getUrl()">
-Accéder à ma formation
+<x-mail::button :url="$payment->enrollment?->formation ? \App\Filament\Espace\Pages\CoursePlayer::getUrl(['formation' => $payment->enrollment->formation]) : \App\Filament\Espace\Pages\Catalog::getUrl()">
+Commencer ma formation
 </x-mail::button>
 @else
 Votre commande passe en préparation. Nous vous préviendrons de l'expédition.

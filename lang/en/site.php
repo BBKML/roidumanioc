@@ -10,6 +10,7 @@ return [
     'skip_to_content' => 'Skip to content',
     'nav' => [
         'home' => 'Home',
+        'my_space' => 'My space',
         'login' => 'Log in',
         'open_menu' => 'Open menu',
         'contact' => 'Contact',
@@ -45,6 +46,9 @@ return [
         'cta_title' => 'Ready to start?',
         'free_cta' => 'Start for free',
         'buy_cta' => 'Enrol in this course',
+        'pending_cta' => 'Payment being verified',
+        'pending_note' => 'Your access will open as soon as our team has confirmed your payment. We will let you know.',
+        'renew_cta' => 'Renew my access',
         'back_to_all' => '← All courses',
     ],
     'marketplace' => [

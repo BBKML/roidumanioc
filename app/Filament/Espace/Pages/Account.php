@@ -2,7 +2,6 @@
 
 namespace App\Filament\Espace\Pages;
 
-use App\Enums\EnrollmentStatus;
 use App\Filament\Espace\Support\EspacePage;
 use App\Models\User;
 use App\Support\PhoneNumber;
@@ -273,7 +272,7 @@ class Account extends EspacePage
         return [
             'user' => $user,
             'summary' => $user->isAdmin() ? null : [
-                'formations' => $user->enrollments()->where('status', EnrollmentStatus::Validee)->count(),
+                'formations' => $user->validEnrollments()->count(),
                 'orders' => $user->orders()->count(),
                 'payments' => $user->payments()->count(),
             ],

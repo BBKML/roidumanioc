@@ -178,8 +178,8 @@ class Register extends BaseRegister
             return null;
         }
 
-        // S'il a coché les deux, l'espace producteur passe en premier — l'accroche
-        // « Devenir acheteur » du tableau de bord prend le relais ensuite.
+        // S'il a coché les deux, l'espace producteur passe en premier — l'espace acheteur
+        // s'active ensuite depuis « Mon compte ».
         $fallback = match (true) {
             in_array('producteur', $this->accountTypes, true) => ProducerProfileSettings::getUrl(),
             in_array('acheteur', $this->accountTypes, true) => BuyerProfileSettings::getUrl(),

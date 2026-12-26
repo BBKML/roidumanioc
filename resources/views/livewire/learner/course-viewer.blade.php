@@ -80,7 +80,7 @@
                           x-on:click="menu = false"
                           @disabled($lessonLock)
                           @if ($lessonLock)
-                            title="{{ $lessonLock['reason'] === 'drip' ? 'Disponible le '.$lessonLock['until']->translatedFormat('d F') : 'Terminez d\'abord « '.$lessonLock['after']->title.' »' }}"
+                            title="{{ \App\Support\Curriculum::lockHint($lessonLock) }}"
                           @endif>
                     <span class="cv-tick" aria-hidden="true">
                       @if ($lessonLock)
@@ -112,7 +112,9 @@
           <div class="mkt-card cv-locked">
             <span class="cv-locked-ic">🔒</span>
             <h3>{{ $current->title }}</h3>
-            @if ($lock['reason'] === 'drip')
+            @if ($lock['reason'] === 'partial')
+              <p>Ce module ne fait pas partie de votre accès. Contactez-nous si vous souhaitez l'obtenir.</p>
+            @elseif ($lock['reason'] === 'drip')
               <p>Cette leçon s'ouvrira le <b>{{ $lock['until']->translatedFormat('l d F Y') }}</b>.</p>
             @else
               <p>Terminez d'abord la leçon « <b>{{ $lock['after']->title }}</b> » pour continuer.</p>

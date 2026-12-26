@@ -51,9 +51,9 @@ class BuyerNeedResource extends EspaceResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Mon royaume';
+    protected static string|UnitEnum|null $navigationGroup = 'Espace acheteur';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'product_wanted';
 

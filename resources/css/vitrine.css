@@ -978,6 +978,9 @@ p{margin:0;}
 .fs-faq details[open] summary::before{content:"–";}
 .fs-faq p{margin:0 0 1rem 1.2rem;color:var(--ink-soft);white-space:pre-line;}
 .fs-final{text-align:center;background:linear-gradient(135deg,var(--cream),var(--paper));border:1px solid var(--sand);border-radius:24px;padding:clamp(1.6rem,4vw,2.6rem);}
+.btn[aria-disabled="true"]{cursor:default;pointer-events:none;opacity:.85;}
+.fs-cta-note{margin:.7rem 0 0;font-size:.88rem;color:var(--ink-soft);max-width:46ch;}
+.fs-final .fs-cta-note{margin-inline:auto;}
 @media (max-width:640px){
   .fs-instructor{flex-direction:column;align-items:center;text-align:center;}
   .fs-lesson-meta{display:none;}

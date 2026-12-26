@@ -141,7 +141,12 @@
         <a href="{{ route('locale.switch', 'fr') }}" class="{{ app()->getLocale() === 'fr' ? 'active' : '' }}" hreflang="fr" aria-label="Français" title="Français"><x-flag-icon code="fr" /></a>
         <a href="{{ route('locale.switch', 'en') }}" class="{{ app()->getLocale() === 'en' ? 'active' : '' }}" hreflang="en" aria-label="English" title="English"><x-flag-icon code="en" /></a>
       </div>
-      <a href="{{ route('register') }}" class="btn gold sm">{{ $entete['cta'] ?? 'Rejoindre le royaume' }}</a>
+      {{-- Un membre connecté ne doit plus se voir proposer de « rejoindre » : il retourne à son espace. --}}
+      @auth
+        <a href="{{ route('dashboard') }}" class="btn gold sm">{{ __('site.nav.my_space') }}</a>
+      @else
+        <a href="{{ route('register') }}" class="btn gold sm">{{ $entete['cta'] ?? 'Rejoindre le royaume' }}</a>
+      @endauth
       <button class="nav-toggle" id="navToggle" aria-label="{{ __('site.nav.open_menu') }}" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
@@ -157,7 +162,11 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
     {{ __('site.nav.login') }}
   </a>
-  <a href="{{ route('register') }}" class="btn gold">{{ $entete['cta'] ?? 'Rejoindre le royaume' }}</a>
+  @auth
+    <a href="{{ route('dashboard') }}" class="btn gold">{{ __('site.nav.my_space') }}</a>
+  @else
+    <a href="{{ route('register') }}" class="btn gold">{{ $entete['cta'] ?? 'Rejoindre le royaume' }}</a>
+  @endauth
   <div class="lang-switch" role="group" aria-label="Langue / Language">
     <a href="{{ route('locale.switch', 'fr') }}" class="{{ app()->getLocale() === 'fr' ? 'active' : '' }}" hreflang="fr" aria-label="Français" title="Français"><x-flag-icon code="fr" /></a>
     <a href="{{ route('locale.switch', 'en') }}" class="{{ app()->getLocale() === 'en' ? 'active' : '' }}" hreflang="en" aria-label="English" title="English"><x-flag-icon code="en" /></a>

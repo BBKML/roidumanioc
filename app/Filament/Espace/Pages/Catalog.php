@@ -3,9 +3,11 @@
 namespace App\Filament\Espace\Pages;
 
 use App\Enums\EnrollmentStatus;
+use App\Enums\FormationStatus;
 use App\Filament\Espace\Support\EspacePage;
 use App\Models\Formation;
 use App\Support\Curriculum;
+use App\Support\MemberSpaces;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
@@ -40,6 +42,11 @@ class Catalog extends EspacePage
     #[Url(as: 'onglet', except: '')]
     public string $tab = '';
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return MemberSpaces::current()->showFormations();
+    }
+
     public function getSubheading(): ?string
     {
         return 'Suivez vos formations à votre rythme. Les formations gratuites s\'ouvrent immédiatement ; les formations payantes, dès que votre paiement est vérifié.';
@@ -51,10 +58,7 @@ class Catalog extends EspacePage
         $this->authorize('enroll', $formation);
         abort_unless($formation->isFree(), 403);
 
-        $formation->enrollments()->updateOrCreate(
-            ['user_id' => auth()->id()],
-            ['status' => EnrollmentStatus::Validee, 'enrolled_at' => now()],
-        );
+        $formation->openFreeAccessFor(auth()->user());
 
         Notification::make()->title('Bienvenue dans « '.$formation->title.' ». Bon apprentissage !')->success()->send();
 
@@ -70,33 +74,46 @@ class Catalog extends EspacePage
     }
 
     /**
+     * « Mes formations » = tout ce que le membre a acheté ou reçu : accès en cours, paiement en
+     * vérification (il doit retrouver ce qu'il vient de payer), accès expiré (à renouveler).
+     * Une formation dépubliée reste visible pour qui la suit déjà. « Explorer » = le reste.
+     *
      * @return array<string, mixed>
      */
     protected function getViewData(): array
     {
         $user = auth()->user();
 
-        $enrolledIds = $user->validEnrollments()->pluck('formation_id');
-        $pendingIds = $user->enrollments()->where('status', EnrollmentStatus::Paiement)->pluck('formation_id');
+        $enrollments = $user->enrollments()
+            ->whereIn('status', [EnrollmentStatus::Validee, EnrollmentStatus::Paiement])
+            ->get()
+            ->keyBy('formation_id');
 
-        $formations = Formation::published()
+        $formations = Formation::query()
+            ->where(fn ($q) => $q->published()->orWhereIn('id', $enrollments->keys()))
             ->withCount(['lessons' => fn ($q) => $q->visible()])
             ->orderBy('position')
             ->get()
-            ->each(function (Formation $f) use ($enrolledIds, $pendingIds) {
-                $f->setAttribute('is_enrolled', $enrolledIds->contains($f->id));
-                $f->setAttribute('is_pending', $pendingIds->contains($f->id));
+            ->each(function (Formation $f) use ($enrollments) {
+                $enrollment = $enrollments->get($f->id);
+                $f->setAttribute('enrollment', $enrollment);
+                $f->setAttribute('is_enrolled', (bool) $enrollment?->isActive());
+                $f->setAttribute('is_pending', $enrollment?->status === EnrollmentStatus::Paiement);
+                $f->setAttribute('is_expired', (bool) $enrollment?->isExpired());
             });
 
-        [$mine, $explore] = $formations->partition(fn (Formation $f) => $f->is_enrolled);
+        [$mine, $explore] = $formations->partition(fn (Formation $f) => $f->enrollment !== null);
 
         $mine = $mine->map(function (Formation $f) use ($user) {
             $curriculum = Curriculum::for($f, $user);
             $f->setAttribute('progress', $curriculum->progress());
-            $f->setAttribute('resume', $curriculum->resumeLesson());
+            $f->setAttribute('resume', $f->is_enrolled ? $curriculum->resumeLesson() : null);
 
             return $f;
         })->values();
+
+        // Une formation dépubliée n'est jamais proposée à qui ne la suit pas.
+        $explore = $explore->filter(fn (Formation $f) => $f->status === FormationStatus::Publiee);
 
         $activeTab = in_array($this->tab, ['mes-formations', 'explorer'], true)
             ? $this->tab

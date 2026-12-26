@@ -5,6 +5,7 @@ namespace App\Filament\Espace\Pages;
 use App\Enums\BuyerType;
 use App\Filament\Espace\Support\EspacePage;
 use App\Models\BuyerProfile;
+use App\Support\MemberSpaces;
 use BackedEnum;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
@@ -33,35 +34,25 @@ class BuyerProfileSettings extends EspacePage
 
     protected static ?string $slug = 'acheteur';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Mon royaume';
+    protected static ?string $navigationLabel = 'Profil acheteur';
 
-    protected static ?int $navigationSort = 7;
+    protected static string|UnitEnum|null $navigationGroup = 'Espace acheteur';
+
+    protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.espace.pages.form-page';
 
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
-    public static function getNavigationLabel(): string
-    {
-        return auth()->user()?->isBuyer() ? 'Profil acheteur' : 'Devenir acheteur';
-    }
-
     public static function getNavigationIcon(): string|BackedEnum|Htmlable|null
     {
         return Heroicon::OutlinedShoppingBag;
     }
 
-    public static function getNavigationBadge(): ?string
-    {
-        return auth()->user()?->isBuyer() ? null : 'Activer';
-    }
-
     public static function shouldRegisterNavigation(): bool
     {
-        $user = auth()->user();
-
-        return $user !== null && ($user->isBuyer() || ! $user->isAdmin());
+        return MemberSpaces::current()->isBuyer;
     }
 
     public function getTitle(): string|Htmlable

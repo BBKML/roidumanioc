@@ -1,6 +1,10 @@
 @php
     use App\Filament\Espace\Pages\BuyerProfileSettings;
+    use App\Filament\Espace\Pages\Catalog;
     use App\Filament\Espace\Pages\ProducerProfileSettings;
+    use App\Support\MemberSpaces;
+
+    $spaces = MemberSpaces::for($user);
 @endphp
 <x-filament-panels::page>
     <div class="grid gap-8">
@@ -9,7 +13,9 @@
             @if ($summary)
                 <x-espace::stat label="Formations suivies" :value="$summary['formations']" icon="heroicon-o-academic-cap"
                     :hint="'Membre depuis '.($user->joined_at ?? $user->created_at)->translatedFormat('F Y')" />
-                <x-espace::stat label="Commandes" :value="$summary['orders']" icon="heroicon-o-shopping-bag" color="info" />
+                @if ($spaces->showOrders())
+                    <x-espace::stat label="Commandes" :value="$summary['orders']" icon="heroicon-o-shopping-bag" color="info" />
+                @endif
                 <x-espace::stat label="Paiements" :value="$summary['payments']" icon="heroicon-o-banknotes" color="purple" />
             @else
                 <x-espace::stat label="Rôle" value="Administrateur" icon="heroicon-o-shield-check"
@@ -25,6 +31,8 @@
         </form>
 
         @unless ($user->isAdmin())
+            {{-- Les espaces producteur / acheteur s'activent ICI (et depuis le tableau de bord
+                 d'un compte tout neuf) — plus jamais en accroche permanente dans le menu. --}}
             <div class="grid gap-6 md:grid-cols-2">
                 <x-filament::section heading="Profil producteur" icon="heroicon-o-sparkles">
                     @if ($producerProfile)
@@ -46,6 +54,13 @@
                     @endif
                 </x-filament::section>
             </div>
+
+            @unless ($spaces->showFormations())
+                <x-filament::section heading="Formations" icon="heroicon-o-academic-cap">
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Développez votre activité avec nos formations pratiques : culture, transformation, vente.</p>
+                    <div class="mt-4"><x-filament::button tag="a" color="gray" :href="Catalog::getUrl(['onglet' => 'explorer'])" icon="heroicon-m-arrow-right" icon-position="after">Découvrir nos formations</x-filament::button></div>
+                </x-filament::section>
+            @endunless
         @endunless
 
         <form wire:submit="savePassword" class="grid gap-4">
