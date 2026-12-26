@@ -2,17 +2,10 @@
 
 namespace App\Livewire\Learner;
 
-use App\Actions\DeclarePayment;
-use App\Enums\OrderPaymentMode;
-use App\Enums\OrderStatus;
+use App\Actions\PlaceShopOrder;
 use App\Enums\PaymentMethod;
-use App\Mail\NewOrderMail;
-use App\Mail\OrderUpdateMail;
-use App\Models\Order;
 use App\Models\PaymentSetting;
 use App\Models\ShopProduct;
-use App\Models\User;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -64,13 +57,8 @@ class ShopCheckout extends Component
         $this->deliveryCity = (string) $user->city;
         $this->declaredAmount = $this->total();
 
-        if (! $user->canPayOnDelivery()) {
-            $this->codAllowed = false;
-            $this->codBlockedReason = 'Suite à des livraisons non abouties, le paiement à la livraison n\'est plus disponible pour votre compte. Vous pouvez payer en ligne.';
-        } elseif ($user->openDeliveryOrdersCount() >= 3) {
-            $this->codAllowed = false;
-            $this->codBlockedReason = 'Vous avez déjà 3 commandes « à la livraison » en cours. Réglez-les avant d\'en ouvrir une nouvelle, ou payez en ligne.';
-        }
+        $this->codBlockedReason = PlaceShopOrder::cashOnDeliveryBlockedReason($user);
+        $this->codAllowed = $this->codBlockedReason === null;
 
         if (! $this->codAllowed) {
             $this->mode = 'online';
@@ -91,7 +79,7 @@ class ShopCheckout extends Component
 
     public function deliveryFee(): int
     {
-        return (int) (PaymentSetting::current()->delivery_fee ?? 0);
+        return PlaceShopOrder::deliveryFee();
     }
 
     public function subtotal(): int
@@ -125,68 +113,36 @@ class ShopCheckout extends Component
         return $rules;
     }
 
-    public function placeOrder(DeclarePayment $payments)
+    public function placeOrder(PlaceShopOrder $placeOrder)
     {
         $this->validate();
 
-        abort_unless(auth()->user()->isActive(), 403);
         abort_if($this->mode === 'on_delivery' && ! $this->codAllowed, 403, 'Paiement à la livraison indisponible.');
 
-        if ($this->product->stock < $this->quantity) {
-            $this->addError('quantity', 'Stock insuffisant : il reste '.$this->product->stock.' unité(s).');
+        $order = $placeOrder->handle(
+            user: auth()->user(),
+            product: $this->product,
+            quantity: $this->quantity,
+            mode: $this->mode,
+            delivery: [
+                'contact_phone' => $this->contactPhone,
+                'delivery_address' => $this->deliveryAddress,
+                'delivery_city' => $this->deliveryCity,
+                'customer_note' => $this->customerNote,
+            ],
+            payment: $this->mode === 'online' ? [
+                'method' => $this->method,
+                'declared_amount' => (int) $this->declaredAmount,
+                'transaction_id' => $this->transactionId,
+                'proof' => $this->proof,
+            ] : null,
+        );
 
-            return;
-        }
-
-        $order = auth()->user()->orders()->create([
-            'customer_name' => auth()->user()->name,
-            'contact_phone' => $this->contactPhone,
-            'delivery_address' => $this->deliveryAddress,
-            'delivery_city' => $this->deliveryCity,
-            'orderable_type' => $this->product->getMorphClass(),
-            'orderable_id' => $this->product->id,
-            'item_label' => $this->product->name.($this->quantity > 1 ? " ×{$this->quantity}" : ''),
-            'quantity' => $this->quantity,
-            'amount' => $this->subtotal(),
-            'delivery_fee' => $this->deliveryFee(),
-            'customer_note' => $this->customerNote,
-            'payment_mode' => $this->mode === 'online' ? OrderPaymentMode::Online : OrderPaymentMode::OnDelivery,
-            'status' => $this->mode === 'online' ? OrderStatus::Paiement : OrderStatus::Validee,
-        ]);
-
-        if ($this->mode === 'online') {
-            $payments->handle(
-                user: auth()->user(),
-                payable: $this->product,
-                method: $this->method,
-                declaredAmount: (int) $this->declaredAmount,
-                transactionId: $this->transactionId,
-                proof: $this->proof,
-                quantity: $this->quantity,
-                order: $order,
-            );
-            $flash = "Commande {$order->reference} enregistrée. Accès dès vérification du paiement.";
-        } else {
-            $this->notifyDeliveryOrder($order);
-            $flash = "Commande {$order->reference} enregistrée. Vous réglez à la livraison.";
-        }
-
-        session()->flash('flash', $flash);
+        session()->flash('flash', $this->mode === 'online'
+            ? "Commande {$order->reference} enregistrée. Accès dès vérification du paiement."
+            : "Commande {$order->reference} enregistrée. Vous réglez à la livraison.");
 
         return $this->redirectRoute('learner.orders', navigate: true);
-    }
-
-    private function notifyDeliveryOrder(Order $order): void
-    {
-        try {
-            Mail::to($order->user->email)->send(new OrderUpdateMail($order, 'placed'));
-
-            $adminEmail = User::where('role', 'admin')->where('status', 'actif')->value('email')
-                ?: config('mail.from.address');
-            Mail::to($adminEmail)->send(new NewOrderMail($order));
-        } catch (\Throwable $e) {
-            report($e);
-        }
     }
 
     public function render()

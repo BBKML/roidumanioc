@@ -2,12 +2,11 @@
 
 namespace App\Livewire\Connect;
 
-use App\Actions\SendConnectionProposal;
+use App\Actions\AcceptConnectionRequest;
 use App\Enums\ConnectionRequestStatus;
 use App\Models\Collaboration;
 use App\Models\ConnectionRequest;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -39,58 +38,15 @@ class Show extends Component
         $this->connectionRequest->refresh();
     }
 
-    /**
-     * Accepter puis passer en négociation faisaient auparavant deux clics consécutifs qui,
-     * en pratique, arrivaient toujours l'un après l'autre — fusionnés en une seule action
-     * (audit UX, retour utilisateur). Le modèle n'est PAS modifié : accept()/
-     * moveToNegotiation() restent deux transitions distinctes, chacune journalisée
-     * séparément (la traçabilité ne change pas, seul le nombre de clics change) — c'est
-     * uniquement cet orchestrateur Livewire qui les enchaîne.
-     *
-     * Si le demandeur avait indiqué sa quantité/son prix dès le premier contact
-     * (`initial_proposal_terms`, capturé par Connect\RequestOffer/RequestNeed), on va
-     * jusqu'au bout en une seule action : la transformer en vraie proposition dans le chat
-     * au nom du demandeur (`SendConnectionProposal` autorise via `Gate::forUser()`,
-     * indépendant de qui a cliqué ici), PUIS confirmer directement la collaboration au nom
-     * de celui qui vient d'accepter — cliquer « Accepter » quand les termes étaient déjà sur
-     * la table VEUT DIRE qu'on est d'accord avec, pas seulement qu'on veut en discuter
-     * (retour utilisateur explicite : « si le client est d'accord, il accepte et on passe à
-     * l'étape fin »). `confirmCollaboration()` reste gardé par `canConfirmCollaborationBy()`
-     * (jamais l'auteur de la proposition qui se confirme lui-même) : ici l'acceptant n'est
-     * jamais l'auteur de sa PROPRE proposition — c'est justement l'autre partie qui avait
-     * proposé — donc la garde passe normalement. Un échec à l'une ou l'autre étape (rate
-     * limit épuisé, cas limite) laisse la demande à l'étape la plus avancée déjà atteinte,
-     * jamais un échec bloquant sur l'acceptation elle-même.
-     */
+    /** Accepter (+ négociation, + confirmation directe si les termes étaient déjà fixés) — cf. AcceptConnectionRequest. */
     public function accept(): void
     {
         $this->authorize('accept', $this->connectionRequest);
 
-        if ($this->connectionRequest->accept(Auth::user())) {
-            $this->connectionRequest->moveToNegotiation(Auth::user());
+        $result = app(AcceptConnectionRequest::class)->handle(Auth::user(), $this->connectionRequest);
 
-            $terms = $this->connectionRequest->initial_proposal_terms;
-            $confirmed = false;
-
-            if ($terms) {
-                try {
-                    app(SendConnectionProposal::class)->handle(
-                        $this->connectionRequest->requester,
-                        $this->connectionRequest,
-                        (float) $terms['quantity'],
-                        $terms['unit'],
-                        $terms['price_total'] ?? null,
-                        null,
-                    );
-
-                    $confirmed = $this->connectionRequest->confirmCollaboration(Auth::user());
-                } catch (ValidationException) {
-                    // Silencieux : la demande reste au dernier statut atteint, le demandeur
-                    // pourra proposer/l'autre partie confirmer manuellement comme avant.
-                }
-            }
-
-            $this->dispatch('notify', message: $confirmed
+        if ($result !== null) {
+            $this->dispatch('notify', message: $result === AcceptConnectionRequest::CONFIRMED
                 ? 'Demande acceptée — collaboration confirmée !'
                 : 'Demande acceptée — vous pouvez négocier.');
         }
