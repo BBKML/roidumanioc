@@ -75,17 +75,21 @@ class ProductShowTest extends TestCase
     }
 
     /**
-     * Garde-fou de non-régression pour F06 : header/footer de marketplace-layout doivent
-     * rester enveloppés dans un `.mkt` nu (sinon leurs var(--mkt-*) ne résolvent plus rien).
+     * Un seul site : la fiche produit garde l'en-tête et le pied de page de la vitrine (plus
+     * de gabarit « marketplace » à part) et un fil d'Ariane qui la rattache au Marché. Le
+     * contenu `.mkt-*` reste sous un ancêtre `.mkt` (sinon ses var(--mkt-*) ne résolvent rien).
      */
-    public function test_the_page_wraps_header_and_footer_in_a_bare_mkt_container(): void
+    public function test_the_page_uses_the_shared_site_header_and_footer(): void
     {
         $offer = $this->producerWithOffer();
 
         $this->get(route('products.show', $offer))
             ->assertOk()
-            ->assertSee('<div class="mkt">', false)
-            ->assertSee('<header class="mkt-header">', false)
-            ->assertSee('<footer class="mkt-footer">', false);
+            ->assertSee('<header class="site-header" id="header">', false)
+            ->assertSee('<footer class="site-footer">', false)
+            ->assertDontSee('mkt-header', false)
+            ->assertSee('class="mkt mkt-embedded mkt-site"', false)
+            ->assertSee('class="crumbs"', false)
+            ->assertSee(route('producers.show', $offer->producerProfile), false);
     }
 }

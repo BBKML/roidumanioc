@@ -42,8 +42,8 @@ class HardeningTest extends TestCase
         $this->actingAs($learner)->get('/admin/membres')
             ->assertForbidden()
             ->assertSee('403')
-            ->assertSee("Vous n'avez pas l'autorisation d'accéder à cette page.", false)
-            ->assertSee('Retour à mon espace', false);
+            ->assertSee("Vous n'avez pas l'autorisation d'accéder à cette page.")
+            ->assertSee('Retour à mon espace');
     }
 
     public function test_security_headers_do_not_break_file_downloads(): void

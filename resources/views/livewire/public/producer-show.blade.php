@@ -3,78 +3,68 @@
     $p = $producerProfile;
     $showcase = $p->showcase ?? [];
 @endphp
-<div class="mkt mkt-page" x-data="{ tab: 'lots' }">
+@php
+    $coverUrl = $p->cover_image_path
+        ? asset('storage/'.$p->cover_image_path)
+        : (($firstPhoto = $offers->first()?->photos->first()) ? asset('storage/'.$firstPhoto->path) : asset('img/recolte-village.jpg'));
+@endphp
+<div x-data="{ tab: 'lots' }">
 
-  <section class="mkt-hero" style="padding-block:2rem; @if ($p->cover_image_path) background-image:linear-gradient(180deg,rgba(22,39,28,.55),rgba(22,39,28,.88)),url('{{ asset('storage/'.$p->cover_image_path) }}');background-size:cover;background-position:center @endif">
-    <div class="mkt-wrap">
-      <a href="{{ route('producers.index') }}" wire:navigate class="mkt-muted" style="font-size:.84rem">← Retour aux producteurs</a>
-
-      <div style="display:flex;align-items:center;gap:1.25rem;margin-top:1.25rem;flex-wrap:wrap">
-        <div class="mkt-avatar" style="width:72px;height:72px;font-size:1.4rem">
-          @if ($p->logo_path)
-            <img src="{{ asset('storage/'.$p->logo_path) }}" alt="">
-          @else
-            {{ \Illuminate\Support\Str::substr($p->business_name, 0, 2) }}
-          @endif
-        </div>
-        <div style="flex:1;min-width:200px">
-          <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
-            <h1 style="font-size:1.5rem">{{ $p->business_name }}</h1>
-            @if ($p->isVerified())
-              <span class="mkt-badge success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="dot" style="width:11px;height:11px"><path d="M20 6 9 17l-5-5"/></svg>Vérifié</span>
-            @endif
-          </div>
-          <p class="mkt-muted" style="margin-top:.3rem">
-            {{ $p->activity_type->label() }} · {{ $p->zone }}
-            @if ($p->rccm_number) · RCCM {{ $p->rccm_number }} @endif
-          </p>
-          <div style="display:flex;align-items:center;gap:.4rem;margin-top:.5rem">
-            <span class="mkt-rating">
-              <svg viewBox="0 0 20 20"><path d="M10 1l2.7 6 6.6.6-5 4.4 1.5 6.5L10 15l-5.8 3.5 1.5-6.5-5-4.4 6.6-.6z"/></svg>
-              {{ $averageRating ? number_format($averageRating, 1) : '—' }}
-            </span>
-            <span class="mkt-muted" style="font-size:.82rem">({{ $reviewsCount }} avis)</span>
-          </div>
-        </div>
-        <div>
-          @auth
-            <form method="POST" action="{{ route('producers.favorite.toggle', $p) }}">
-              @csrf
-              <button type="submit" class="mkt-btn {{ $isFavorite ? '' : 'secondary' }} sm">{{ $isFavorite ? '★ Dans vos favoris' : '☆ Ajouter aux favoris' }}</button>
-            </form>
-          @else
-            <a href="{{ route('login') }}" class="mkt-btn secondary sm">Se connecter pour suivre ce producteur</a>
-          @endauth
-        </div>
+  {{-- En-tête de fiche commun (formation, produit, producteur). --}}
+  <x-page-hero variant="detail"
+      :eyebrow="$p->activity_type->label()"
+      :title="$p->business_name"
+      :image="$coverUrl"
+      :image-alt="$p->business_name"
+      :crumbs="[[__('site.nav.connect'), route('products.index')], [__('site.market.producers'), route('producers.index')], [$p->business_name]]">
+    <x-slot:top>
+      <div class="page-hero-logo" aria-hidden="true">
+        @if ($p->logo_path)
+          <img src="{{ asset('storage/'.$p->logo_path) }}" alt="">
+        @else
+          {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($p->business_name, 0, 2)) }}
+        @endif
       </div>
-    </div>
-  </section>
+    </x-slot:top>
+    <ul class="page-hero-meta">
+      @if ($p->isVerified())
+        <li class="is-verified"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{ __('site.market.verified_badge') }}</li>
+      @endif
+      @if ($p->zone)
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>{{ $p->zone }}</li>
+      @endif
+      <li><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1l2.7 6 6.6.6-5 4.4 1.5 6.5L10 15l-5.8 3.5 1.5-6.5-5-4.4 6.6-.6z"/></svg>{{ $averageRating ? number_format($averageRating, 1, ',', ' ').'/5' : 'Pas encore noté' }} · {{ $reviewsCount }} avis</li>
+      @if ($p->rccm_number)
+        <li>RCCM {{ $p->rccm_number }}</li>
+      @endif
+    </ul>
+    <x-slot:actions>
+      <a href="#lots" class="btn gold" @click="tab = 'lots'">Voir ses offres ({{ $offers->total() }})</a>
+      @auth
+        <form method="POST" action="{{ route('producers.favorite.toggle', $p) }}">
+          @csrf
+          <button type="submit" class="btn ghost">{{ $isFavorite ? '★ Dans vos favoris' : '☆ Ajouter aux favoris' }}</button>
+        </form>
+      @else
+        <a href="{{ route('login') }}" class="btn ghost">Se connecter pour suivre ce producteur</a>
+      @endauth
+    </x-slot:actions>
+    <x-slot:stats>
+      <div><b>{{ $offers->total() }}</b><span>Offre{{ $offers->total() > 1 ? 's' : '' }} publiée{{ $offers->total() > 1 ? 's' : '' }}</span></div>
+      <div><b>{{ $p->completedOrdersCount() }}</b><span>Commande{{ $p->completedOrdersCount() > 1 ? 's' : '' }} livrée{{ $p->completedOrdersCount() > 1 ? 's' : '' }}</span></div>
+      @if ($p->years_active)
+        <div><b>{{ $p->years_active }} an{{ $p->years_active > 1 ? 's' : '' }}</b><span>D'activité</span></div>
+      @endif
+    </x-slot:stats>
+  </x-page-hero>
 
-  <section class="mkt-section" style="padding-top:1.5rem">
+<div class="mkt mkt-embedded mkt-site">
+
+  <section class="mkt-section">
     <div class="mkt-wrap">
-
-      <div class="mkt-kpi-grid">
-        <div class="mkt-kpi">
-          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Offres publiées</span></div>
-          <div class="mkt-kpi-value">{{ $offers->total() }}</div>
-        </div>
-        <div class="mkt-kpi">
-          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Note moyenne</span></div>
-          <div class="mkt-kpi-value">{{ $averageRating ? number_format($averageRating, 1) : '—' }}/5</div>
-          <div class="mkt-kpi-hint flat">{{ $reviewsCount }} avis reçus</div>
-        </div>
-        <div class="mkt-kpi">
-          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Commandes livrées</span></div>
-          <div class="mkt-kpi-value">{{ $p->completedOrdersCount() }}</div>
-        </div>
-        <div class="mkt-kpi">
-          <div class="mkt-kpi-top"><span class="mkt-kpi-label">Ancienneté</span></div>
-          <div class="mkt-kpi-value">{{ $p->years_active ? $p->years_active.' an'.($p->years_active > 1 ? 's' : '') : '—' }}</div>
-        </div>
-      </div>
 
       @if (filled($p->bio))
-        <div class="mkt-card pad-lg" style="margin-top:1.5rem">
+        <div class="mkt-card pad-lg">
           <p style="white-space:pre-line">{{ $p->bio }}</p>
           @if (filled($p->capacity_note))
             <p class="mkt-muted" style="margin-top:.7rem;font-size:.86rem">{{ $p->capacity_note }}</p>
@@ -93,7 +83,7 @@
         </div>
       @endif
 
-      <div class="mkt-tabs" style="margin-top:2rem">
+      <div class="mkt-tabs" id="lots" style="margin-top:2rem;scroll-margin-top:110px">
         <button type="button" class="mkt-tab" :class="{ on: tab === 'lots' }" @click="tab = 'lots'">Catalogue & Lots ({{ $offers->total() }})</button>
         <button type="button" class="mkt-tab" :class="{ on: tab === 'avis' }" @click="tab = 'avis'">Avis & Historique ({{ $reviewsCount }})</button>
       </div>
@@ -110,12 +100,12 @@
             @foreach ($offers as $offer)
               @php $photo = $offer->photos->first(); $tier1 = $offer->priceTiers->first(); @endphp
               <article class="mkt-product-card" wire:key="offer-{{ $offer->id }}">
-                <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-product-photo">
+                <a href="{{ route('products.show', $offer) }}" class="mkt-product-photo">
                   <img loading="lazy" src="{{ $photo ? asset('storage/'.$photo->path) : asset('img/champ-manioc.jpg') }}" alt="{{ $offer->product_name }}">
                   @if ($offer->quality_grade)<span class="mkt-badge success">{{ $offer->quality_grade }}</span>@endif
                 </a>
                 <div class="mkt-product-body">
-                  <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-product-title">{{ $offer->product_name }}</a>
+                  <a href="{{ route('products.show', $offer) }}" class="mkt-product-title">{{ $offer->product_name }}</a>
                   <p class="mkt-muted" style="font-size:.8rem">
                     {{ number_format((float) $offer->quantity, 0, ',', ' ') }} {{ $offer->unit->label() }} disponibles
                     @if ($offer->variety) · {{ $offer->variety }} @endif
@@ -126,7 +116,7 @@
                   </div>
                 </div>
                 <div class="mkt-product-actions" style="flex-wrap:wrap">
-                  <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-btn secondary sm">Voir fiche</a>
+                  <a href="{{ route('products.show', $offer) }}" class="mkt-btn secondary sm">Voir fiche</a>
                   <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn sm">Négocier</a>
                 </div>
                 @auth
@@ -141,7 +131,7 @@
                   @endif
                 @else
                   <div style="padding:0 1.1rem 1.1rem">
-                    <a href="{{ route('login') }}" wire:navigate class="mkt-btn secondary sm block">Se connecter pour commander</a>
+                    <a href="{{ route('login') }}" class="mkt-btn secondary sm block">Se connecter pour commander</a>
                   </div>
                 @endauth
               </article>
@@ -173,5 +163,7 @@
 
     </div>
   </section>
+
+</div>
 
 </div>

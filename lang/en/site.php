@@ -17,14 +17,52 @@ return [
         'connect' => 'Market',
         'events' => 'Events',
     ],
+    'crumbs' => 'Breadcrumb',
+    'market' => [
+        'tabs_label' => 'Market sections',
+        'products' => 'Products',
+        'producers' => 'Producers',
+        'needs' => 'Buyer needs',
+        'shop' => 'Official shop',
+        'how_it_works' => 'How it works',
+        'close' => 'Close',
+        'go' => 'Go to the market',
+        'search' => 'Search',
+        'all_zones' => 'All areas',
+        'verified_producers' => 'verified producer|verified producers',
+        'completed_collaborations' => 'completed collaboration|completed collaborations',
+        'verified_badge' => 'Verified producer',
+        'verified_badge_hint' => 'Identity confirmed by our team',
+    ],
+    'errors' => [
+        'eyebrow' => 'Error :code',
+        'not_found_title' => 'This page got lost along the way.',
+        'not_found_lead' => 'The link may be outdated, or the address misspelled. Let’s start again from the home page.',
+        'forbidden_title' => 'You are not allowed to access this page.',
+        'forbidden_lead' => 'If you think this is a mistake, contact the administrator. In the meantime, head back to a page you can access.',
+        'back_home' => 'Back to the home page',
+        'back_space' => 'Back to my space',
+        'report' => 'Report the problem',
+    ],
+    'legal' => [
+        'pending' => 'This page will soon be completed by the Le Roi du Manioc team.',
+    ],
+    'home' => [
+        'founder_link' => 'Meet the founder',
+        'community_link' => 'See the whole community',
+    ],
     'press' => [
         'trusted_by' => 'Trusted by',
     ],
     'placali' => [
         'seal' => 'Royal<br>quality',
         'learn_more_button' => 'Discover the King\'s Placali',
+        'contact_button' => 'Contact us to order',
     ],
     'founder' => [
+        'formations_button' => 'Discover his courses',
+        'awards_empty' => 'No awards yet.',
+        'awards_empty_hint' => 'Upcoming recognitions will be listed here.',
         'read_more_button' => 'Read his story',
     ],
     'formation' => [
@@ -61,10 +99,9 @@ return [
     ],
     'pillar_links' => [
         'formations' => 'See our courses →',
-        'marketplace' => 'Explore listings →',
-        // Same destination as 'marketplace' above (seedlings/inputs are part of the same
-        // catalogue) — the label says so explicitly, so it doesn't read as a second shop.
-        'shop' => 'See it on the marketplace →',
+        'marketplace' => 'Go to the market →',
+        // Seedlings and inputs: the official shop, a section of the Market (/marketplace).
+        'shop' => 'See the official shop →',
         'placali' => 'Taste the King\'s Placali →',
         'default' => 'Learn more →',
     ],
@@ -73,7 +110,7 @@ return [
         'description' => 'Write to the Cassava Kingdom of Africa: courses, marketplace, shop and the King\'s Placali.',
         'eyebrow' => 'Contact',
         'heading' => 'Write to us',
-        'lead' => "A question about our courses, the marketplace, the shop or the King's Placali? Send us a message — we reply within 48 business hours.",
+        'lead' => "A question about our courses, the market, the official shop or the King's Placali? Send us a message — we reply within 48 business hours.",
         'honeypot_label' => 'Leave this empty',
         'full_name' => 'Full name',
         'email' => 'E-mail',
@@ -92,6 +129,11 @@ return [
     ],
     'footer' => [
         'explore' => 'Explore',
+        'market' => 'The Market',
+        'formations' => 'Courses',
+        'placali' => "The King's Placali",
+        'founder' => 'The founder',
+        'community' => 'Community',
         'write_to_us' => 'Write to us',
         'member_area' => 'Member area',
         'email_placeholder' => 'Your e-mail',

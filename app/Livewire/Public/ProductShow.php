@@ -3,7 +3,6 @@
 namespace App\Livewire\Public;
 
 use App\Models\CropOffer;
-use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
@@ -14,7 +13,6 @@ use Livewire\Component;
  * Connect\RequestOffer, commande directe via Buyer\CropOrderForm) — jamais un nouveau
  * circuit de contact parallèle.
  */
-#[Layout('components.marketplace-layout')]
 class ProductShow extends Component
 {
     public CropOffer $cropOffer;
@@ -45,7 +43,7 @@ class ProductShow extends Component
             'reviewsCount' => $producer->reviewsCount(),
             'reviews' => $producer->receivedReviews()->with('rater')->latest()->limit(5)->get(),
             'related' => $related,
-        ])->layout('components.marketplace-layout', [
+        ])->layout('components.public-layout', [
             'title' => $this->cropOffer->product_name,
             'description' => "{$this->cropOffer->product_name} par {$producer->business_name} — {$this->cropOffer->location}, sur Le Roi du Manioc.",
         ]);

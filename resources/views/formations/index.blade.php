@@ -8,34 +8,29 @@
 <main id="main">
 <span id="top"></span>
 
-<section class="page-hero">
-  <div class="wrap">
-    <div>
-      <p class="eyebrow">{{ $section['eyebrow'] ?? 'Formations' }}</p>
-      <h1>{{ $section['title'] ?? 'Apprendre le manioc, sérieusement.' }}</h1>
-      <p class="lead">{{ $section['lead'] ?? '' }}</p>
-      <div class="hero-actions">
-        <a href="#catalogue" class="btn">Voir le catalogue</a>
-        <a href="{{ route('register') }}" class="btn ghost">Créer mon compte gratuit</a>
-        <a href="{{ route('events.index') }}" class="btn ghost">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-          Formations en présentiel (événements)
-        </a>
-      </div>
-      @if ($formations->count())
-        <div class="page-hero-stats reveal">
-          <div><b class="count-up">{{ $formations->count() }}</b><span>Formation{{ $formations->count() > 1 ? 's' : '' }} au catalogue</span></div>
-          @if ($freeCount)
-            <div><b class="count-up">{{ $freeCount }}</b><span>Gratuite{{ $freeCount > 1 ? 's' : '' }} pour débuter</span></div>
-          @endif
-        </div>
+<x-page-hero
+    :eyebrow="$section['eyebrow'] ?? 'Formations'"
+    :title="$section['title'] ?? 'Apprendre le manioc, sérieusement.'"
+    :lead="$section['lead'] ?? null"
+    :image="$img(data_get($section, 'image.src'), 'img/formation-champ.jpg')"
+    :image-alt="data_get($section, 'image.alt', '')"
+    :crumbs="[[__('site.footer.formations')]]">
+  <x-slot:actions>
+    <a href="#catalogue" class="btn">Voir le catalogue</a>
+    <a href="{{ route('events.index') }}" class="btn ghost">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      Formations en présentiel
+    </a>
+  </x-slot:actions>
+  @if ($formations->count())
+    <x-slot:stats>
+      <div><b class="count-up">{{ $formations->count() }}</b><span>Formation{{ $formations->count() > 1 ? 's' : '' }} au catalogue</span></div>
+      @if ($freeCount)
+        <div><b class="count-up">{{ $freeCount }}</b><span>Gratuite{{ $freeCount > 1 ? 's' : '' }} pour débuter</span></div>
       @endif
-    </div>
-    <div class="page-hero-figure">
-      <img loading="lazy" decoding="async" src="{{ $img(data_get($section, 'image.src'), 'img/formation-champ.jpg') }}" alt="{{ data_get($section, 'image.alt', '') }}">
-    </div>
-  </div>
-</section>
+    </x-slot:stats>
+  @endif
+</x-page-hero>
 
 {{-- Distinctions réelles obtenues par le formateur (modèle Award, même source que
      /fondateur) — masqué tant qu'aucune n'est publiée, jamais un bandeau vide. --}}
@@ -66,7 +61,7 @@
 </section>
 @endif
 
-<section class="section" id="catalogue">
+<section class="section after-hero" id="catalogue">
   <div class="wrap">
     <div class="courses reveal">
       @forelse ($formations as $formation)

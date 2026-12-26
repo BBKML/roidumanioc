@@ -47,7 +47,6 @@ class ContentManager extends Component
         'hero' => ['trust'],
         'bandeau' => ['items'],
         'placali' => ['atouts'],
-        'producteurs_section' => ['opportunities'],
     ];
 
     public function mount(): void

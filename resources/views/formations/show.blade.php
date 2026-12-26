@@ -11,36 +11,43 @@
 <main id="main">
 <span id="top"></span>
 
-{{-- ---------- En-tête de la page de vente ---------- --}}
-<section class="section">
-  <div class="wrap">
-    <div class="mission">
-      <div>
-        <p class="eyebrow">{{ $formation->category ?: 'Formation' }}</p>
-        <h1>{{ $formation->title }}</h1>
-        @if ($formation->subtitle)
-          <p class="fs-subtitle">{{ $formation->subtitle }}</p>
-        @endif
-        <p class="lead" style="margin:.6rem 0 1.2rem">{{ $formation->description }}</p>
-        <div class="hero-trust" style="margin-bottom:1.6rem">
-          <span class="dot"></span><span>{{ $lessonsLabel }}</span>
-          @if ($formation->duration_label)
-            <span class="dot"></span><span>{{ $formation->duration_label }}</span>
-          @endif
-          <span class="dot"></span><span>{{ $formation->isFree() ? __('site.formation.free_tag') : $fcfa($formation->price) }}</span>
-          @if ($formation->certificate_enabled)
-            <span class="dot"></span><span>🏆 {{ __('site.formation.certificate_badge') }}</span>
-          @endif
-        </div>
-        @include('formations.partials.cta', ['formation' => $formation])
-        <a href="{{ route('formations.index') }}" class="btn ghost" style="margin-left:.6rem">{{ __('site.formation.back_to_all') }}</a>
-      </div>
-      <div class="mission-figure">
-        <img loading="lazy" decoding="async" src="{{ $formation->imageUrl() ?? $img(null) }}" alt="{{ $formation->title }}">
-      </div>
-    </div>
-  </div>
-</section>
+{{-- ---------- En-tête de la page de vente (même en-tête de fiche que produits/producteurs) ---------- --}}
+<x-page-hero
+  variant="detail"
+  :eyebrow="$formation->category ?: __('site.footer.formations')"
+  :title="$formation->title"
+  :lead="$formation->subtitle"
+  :image="$formation->imageUrl() ?? $img(null)"
+  :image-alt="$formation->title"
+  :crumbs="[[__('site.footer.formations'), route('formations.index')], [$formation->title]]"
+>
+  @if (filled($formation->description))
+    <p class="page-hero-desc">{{ $formation->description }}</p>
+  @endif
+  <ul class="page-hero-meta">
+    <li>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      {{ $lessonsLabel }}
+    </li>
+    @if ($formation->duration_label)
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        {{ $formation->duration_label }}
+      </li>
+    @endif
+    @if ($formation->certificate_enabled)
+      <li class="is-verified">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8"/></svg>
+        {{ __('site.formation.certificate_badge') }}
+      </li>
+    @endif
+  </ul>
+  <p class="page-hero-price"><b>{{ $formation->isFree() ? __('site.formation.free_tag') : $fcfa($formation->price) }}</b></p>
+  <x-slot:actions>
+    @include('formations.partials.cta', ['formation' => $formation])
+    <a href="{{ route('formations.index') }}" class="btn ghost">{{ __('site.formation.back_to_all') }}</a>
+  </x-slot:actions>
+</x-page-hero>
 
 {{-- ---------- Objectifs ---------- --}}
 @if ($outcomes->isNotEmpty())

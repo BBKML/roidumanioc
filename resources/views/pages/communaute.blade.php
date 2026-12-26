@@ -12,22 +12,22 @@
 <main id="main">
 <span id="top"></span>
 
-<section class="page-hero">
-  <div class="wrap">
-    <div>
-      <p class="eyebrow">{{ $content['eyebrow'] ?? 'La communauté' }}</p>
-      <h1>{{ $content['title'] ?? 'On avance mieux ensemble.' }}</h1>
-      <p class="lead">{{ $content['lead'] ?? '' }}</p>
-      <div class="hero-actions">
-        <a href="{{ route('register') }}" class="btn gold">Rejoindre le royaume</a>
-        <a href="#temoignages" class="btn ghost">Lire les témoignages</a>
-      </div>
-    </div>
-    <div class="page-hero-figure">
-      <img loading="lazy" decoding="async" src="{{ $img(data_get($content, 'image.src'), 'img/communaute-champ.jpg') }}" alt="{{ data_get($content, 'image.alt', '') }}">
-    </div>
-  </div>
-</section>
+<x-page-hero
+    :eyebrow="$content['eyebrow'] ?? 'La communauté'"
+    :title="$content['title'] ?? 'On avance mieux ensemble.'"
+    :lead="$content['lead'] ?? null"
+    :image="$img(data_get($content, 'image.src'), 'img/communaute-champ.jpg')"
+    :image-alt="data_get($content, 'image.alt', '')"
+    :crumbs="[[__('site.footer.community')]]">
+  <x-slot:actions>
+    @auth
+      <a href="{{ route('dashboard') }}" class="btn gold">{{ __('site.nav.my_space') }}</a>
+    @else
+      <a href="{{ route('register') }}" class="btn gold">Rejoindre le royaume</a>
+    @endauth
+    <a href="#temoignages" class="btn ghost">Lire les témoignages</a>
+  </x-slot:actions>
+</x-page-hero>
 
 {{-- Logos partenaires réels (modèle dédié), défilement continu — masqué tant qu'aucun
      n'est publié avec un logo. Dupliqué une fois dans le DOM pour un défilement sans

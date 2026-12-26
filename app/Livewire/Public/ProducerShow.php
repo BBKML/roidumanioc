@@ -46,7 +46,7 @@ class ProducerShow extends Component
             'isFavorite' => auth()->check()
                 ? auth()->user()->favoriteProducers()->where('producer_profiles.id', $this->producerProfile->id)->exists()
                 : false,
-        ])->layout('components.marketplace-layout', [
+        ])->layout('components.public-layout', [
             // Titre dynamique (dépend du producteur chargé) : #[Layout(...)] est une valeur
             // figée au niveau de la classe, on passe donc par ->layout() dans render() —
             // même mécanisme que Account\Settings::render() (layout conditionnel).

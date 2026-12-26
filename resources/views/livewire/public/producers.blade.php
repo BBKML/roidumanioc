@@ -1,39 +1,50 @@
 @php
     $hasFilters = $search !== '' || $zone !== '' || $product !== '' || $activityType !== '' || $verifiedOnly || $availableNow || $minRating !== '';
 @endphp
-<div class="mkt mkt-page">
+<div>
 
-  <section class="mkt-hero">
-    <div class="mkt-wrap">
-      <p class="mkt-eyebrow" style="color:var(--mkt-p200)">Marketplace B2B</p>
-      <x-catalog-mode-tabs active="negotiate" />
-      <h1>Producteurs & coopératives</h1>
-      <p class="mkt-muted" style="margin-top:.5rem">{{ $producers->total() }} producteur{{ $producers->total() > 1 ? 's' : '' }} vérifié{{ $producers->total() > 1 ? 's' : '' }} ou non, avec au moins une offre publiée.</p>
+  <x-page-hero variant="search"
+      :eyebrow="$marche['eyebrow'] ?? null"
+      :title="filled($marche['producers_title'] ?? null) ? $marche['producers_title'] : __('site.market.producers')"
+      :lead="$marche['producers_lead'] ?? null"
+      :crumbs="[[__('site.nav.connect'), route('products.index')], [__('site.market.producers')]]">
+    <x-slot:top><x-market-nav active="producers" /></x-slot:top>
 
-      <div class="mkt-search-bar" style="margin-top:1.5rem">
-        <input type="text" wire:model.live.debounce.400ms="search" placeholder="Rechercher un producteur, un produit…" aria-label="Rechercher un producteur">
-        <select wire:model.live="zone" aria-label="Zone">
-          <option value="">Toutes zones</option>
-          @foreach ($zones as $z)
-            <option value="{{ $z }}">{{ $z }}</option>
-          @endforeach
-        </select>
-        <button type="button" class="mkt-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          Rechercher
-        </button>
-      </div>
-
-      <div class="mkt-chips" style="margin-top:1rem">
-        <button type="button" class="mkt-chip {{ $activityType === '' ? 'on' : '' }}" wire:click="$set('activityType', '')">Tous</button>
-        @foreach ($activityTypes as $type)
-          <button type="button" class="mkt-chip {{ $activityType === $type->value ? 'on' : '' }}" wire:click="$set('activityType', '{{ $type->value }}')">{{ $type->label() }}</button>
+    <div class="search-box" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" wire:model.live.debounce.400ms="search" placeholder="Rechercher un producteur, un produit…" aria-label="Rechercher un producteur">
+      <select wire:model.live="zone" aria-label="Zone">
+        <option value="">{{ __('site.market.all_zones') }}</option>
+        @foreach ($zones as $z)
+          <option value="{{ $z }}">{{ $z }}</option>
         @endforeach
-        <button type="button" class="mkt-chip {{ $verifiedOnly ? 'on' : '' }}" wire:click="$set('verifiedOnly', {{ $verifiedOnly ? 'false' : 'true' }})">Producteur vérifié uniquement</button>
-        <button type="button" class="mkt-chip {{ $availableNow ? 'on' : '' }}" wire:click="$set('availableNow', {{ $availableNow ? 'false' : 'true' }})">Disponible maintenant</button>
-      </div>
+      </select>
+      <button type="button" onclick="this.parentElement.querySelector('input').focus()">{{ __('site.market.search') }}</button>
     </div>
-  </section>
+
+    <div class="hero-chips">
+      <button type="button" class="{{ $activityType === '' ? 'on' : '' }}" aria-pressed="{{ $activityType === '' ? 'true' : 'false' }}" wire:click="$set('activityType', '')">Tous</button>
+      @foreach ($activityTypes as $type)
+        <button type="button" class="{{ $activityType === $type->value ? 'on' : '' }}" aria-pressed="{{ $activityType === $type->value ? 'true' : 'false' }}" wire:click="$set('activityType', '{{ $type->value }}')">{{ $type->label() }}</button>
+      @endforeach
+      <button type="button" class="{{ $verifiedOnly ? 'on' : '' }}" aria-pressed="{{ $verifiedOnly ? 'true' : 'false' }}" wire:click="$set('verifiedOnly', {{ $verifiedOnly ? 'false' : 'true' }})">Producteur vérifié uniquement</button>
+      <button type="button" class="{{ $availableNow ? 'on' : '' }}" aria-pressed="{{ $availableNow ? 'true' : 'false' }}" wire:click="$set('availableNow', {{ $availableNow ? 'false' : 'true' }})">Disponible maintenant</button>
+    </div>
+
+    @if ($producersTotal > 0)
+      <x-slot:stats>
+        <div><b>{{ $producersTotal }}</b><span>Producteur{{ $producersTotal > 1 ? 's' : '' }} avec des offres</span></div>
+        @if ($verifiedTotal > 0)
+          <div><b>{{ $verifiedTotal }}</b><span>Vérifié{{ $verifiedTotal > 1 ? 's' : '' }} par l'équipe</span></div>
+        @endif
+        @if ($zones->count() > 0)
+          <div><b>{{ $zones->count() }}</b><span>Zone{{ $zones->count() > 1 ? 's' : '' }} couverte{{ $zones->count() > 1 ? 's' : '' }}</span></div>
+        @endif
+      </x-slot:stats>
+    @endif
+  </x-page-hero>
+
+<div class="mkt mkt-embedded mkt-site">
 
   <section class="mkt-section">
     <div class="mkt-wrap mkt-cols-8-4">
@@ -79,7 +90,7 @@
                     @endif
                   </div>
                   <div style="flex:1;min-width:0">
-                    <a href="{{ route('producers.show', $producer) }}" wire:navigate style="font-weight:700;font-size:.95rem">{{ $producer->business_name }}</a>
+                    <a href="{{ route('producers.show', $producer) }}" style="font-weight:700;font-size:.95rem">{{ $producer->business_name }}</a>
                     <p class="mkt-muted" style="font-size:.78rem">{{ $producer->activity_type->label() }} · {{ $producer->zone }}</p>
                   </div>
                   @auth
@@ -137,11 +148,11 @@
                     @auth
                       <a href="{{ \App\Filament\Espace\Pages\OrderOffer::getUrl(['offer' => $singleOffer]) }}" class="mkt-btn sm">Passer ma commande</a>
                     @else
-                      <a href="{{ route('login') }}" wire:navigate class="mkt-btn sm">Passer ma commande</a>
+                      <a href="{{ route('login') }}" class="mkt-btn sm">Passer ma commande</a>
                     @endauth
                   @else
                     <span class="mkt-muted" style="font-size:.82rem">{{ $producer->cropOffers->count() }} offres publiées</span>
-                    <a href="{{ route('producers.show', $producer) }}" wire:navigate class="mkt-btn secondary sm">Voir les offres</a>
+                    <a href="{{ route('producers.show', $producer) }}" class="mkt-btn secondary sm">Voir les offres</a>
                   @endif
                 </div>
               </article>
@@ -182,5 +193,7 @@
 
     </div>
   </section>
+
+</div>
 
 </div>

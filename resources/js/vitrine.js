@@ -262,9 +262,8 @@
     });
   }
 
-  // Bug signalé : un lien du type route('home').'#producteurs' (ex. "Comment ça marche"
-  // dans marketplace-layout) atterrissait toujours en haut de la page d'accueil au lieu de
-  // la section visée. Cause : wire:navigate remet TOUJOURS le scroll à 0 sur une nouvelle
+  // Bug signalé : un lien du type route('home').'#marche' suivi via wire:navigate
+  // atterrissait toujours en haut de la page d'accueil au lieu de la section visée. Cause : wire:navigate remet TOUJOURS le scroll à 0 sur une nouvelle
   // page (vendor/livewire/.../scroll.js, restoreScrollPositionOrScrollToTop(), aucune
   // gestion de location.hash) — un simple lien HTML avec ancre fonctionnerait nativement,
   // mais Livewire écrase ce comportement après son propre swap. Le double

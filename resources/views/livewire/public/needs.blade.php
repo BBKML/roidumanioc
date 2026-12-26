@@ -1,40 +1,38 @@
 @php
     $hasFilters = $search !== '' || $zone !== '' || $product !== '';
 @endphp
-<div class="mkt mkt-page">
+<div>
 
-  <section class="mkt-hero">
-    <div class="mkt-wrap">
-      <p class="mkt-eyebrow" style="color:var(--mkt-p200)">Marketplace B2B</p>
-      <h1>{{ $section['title'] ?? 'Ce que les acheteurs recherchent' }}</h1>
-      <p class="mkt-muted" style="margin-top:.5rem">{{ $section['lead'] ?? "Producteurs, ces besoins sont peut-être les vôtres à combler. Aucune coordonnée personnelle n'est affichée." }}</p>
+  <x-page-hero variant="search"
+      :eyebrow="$marche['eyebrow'] ?? null"
+      :title="filled($marche['needs_title'] ?? null) ? $marche['needs_title'] : __('site.market.needs')"
+      :lead="$marche['needs_lead'] ?? null"
+      :crumbs="[[__('site.nav.connect'), route('products.index')], [__('site.market.needs')]]">
+    <x-slot:top><x-market-nav active="needs" /></x-slot:top>
 
-      @if ($openCount > 0 || $zonesCount > 0)
-        <div class="mkt-hero-stats">
-          @if ($openCount > 0)
-            <div><b>{{ $openCount }}</b><span>Besoin{{ $openCount > 1 ? 's' : '' }} ouvert{{ $openCount > 1 ? 's' : '' }}</span></div>
-          @endif
-          @if ($zonesCount > 0)
-            <div><b>{{ $zonesCount }}</b><span>Zone{{ $zonesCount > 1 ? 's' : '' }} couverte{{ $zonesCount > 1 ? 's' : '' }}</span></div>
-          @endif
-        </div>
-      @endif
-
-      <div class="mkt-search-bar" style="margin-top:1.5rem">
-        <input type="text" wire:model.live.debounce.400ms="search" placeholder="Rechercher un produit recherché…" aria-label="Rechercher un besoin">
-        <select wire:model.live="zone" aria-label="Zone">
-          <option value="">Toutes zones</option>
-          @foreach ($zones as $z)
-            <option value="{{ $z }}">{{ $z }}</option>
-          @endforeach
-        </select>
-        <button type="button" class="mkt-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          Rechercher
-        </button>
-      </div>
+    <div class="search-box" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" wire:model.live.debounce.400ms="search" placeholder="Rechercher un produit recherché…" aria-label="Rechercher un besoin">
+      <select wire:model.live="zone" aria-label="Zone">
+        <option value="">{{ __('site.market.all_zones') }}</option>
+        @foreach ($zones as $z)
+          <option value="{{ $z }}">{{ $z }}</option>
+        @endforeach
+      </select>
+      <button type="button" onclick="this.parentElement.querySelector('input').focus()">{{ __('site.market.search') }}</button>
     </div>
-  </section>
+
+    @if ($openCount > 0)
+      <x-slot:stats>
+        <div><b>{{ $openCount }}</b><span>Besoin{{ $openCount > 1 ? 's' : '' }} ouvert{{ $openCount > 1 ? 's' : '' }}</span></div>
+        @if ($zonesCount > 0)
+          <div><b>{{ $zonesCount }}</b><span>Zone{{ $zonesCount > 1 ? 's' : '' }} couverte{{ $zonesCount > 1 ? 's' : '' }}</span></div>
+        @endif
+      </x-slot:stats>
+    @endif
+  </x-page-hero>
+
+<div class="mkt mkt-embedded mkt-site">
 
   <section class="mkt-section">
     <div class="mkt-wrap mkt-cols-8-4">
@@ -108,11 +106,13 @@
         <div class="mkt-card pad" style="margin-top:1.25rem;text-align:center">
           <h3 class="mkt-h2" style="font-size:1rem">Vous êtes producteur ?</h3>
           <p class="mkt-muted" style="font-size:.84rem;margin:.5rem 0 1rem">Répondez directement à ces besoins avec votre offre.</p>
-          <a href="{{ route('products.index') }}" wire:navigate class="mkt-btn block">Voir le catalogue produits</a>
+          <a href="{{ \App\Filament\Espace\Pages\ProducerProfileSettings::getUrl() }}" class="mkt-btn block">Je suis producteur</a>
         </div>
       </aside>
 
     </div>
   </section>
+
+</div>
 
 </div>

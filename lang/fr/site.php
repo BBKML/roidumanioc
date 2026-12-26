@@ -23,14 +23,55 @@ return [
         'connect' => 'Marché',
         'events' => 'Événements',
     ],
+    // Fil d'Ariane des bandeaux de page (composant <x-page-hero>).
+    'crumbs' => "Fil d'Ariane",
+    // Rubriques du Marché (composant <x-market-nav>) : structure de navigation, pas du
+    // contenu éditorial — les titres et textes des pages viennent du CMS (section `marche`).
+    'market' => [
+        'tabs_label' => 'Rubriques du marché',
+        'products' => 'Produits',
+        'producers' => 'Producteurs',
+        'needs' => 'Besoins des acheteurs',
+        'shop' => 'Boutique officielle',
+        'how_it_works' => 'Comment ça marche',
+        'close' => 'Fermer',
+        'go' => 'Aller au marché',
+        'search' => 'Rechercher',
+        'all_zones' => 'Toutes zones',
+        'verified_producers' => 'producteur vérifié|producteurs vérifiés',
+        'completed_collaborations' => 'collaboration terminée|collaborations terminées',
+        'verified_badge' => 'Producteur vérifié',
+        'verified_badge_hint' => "Identité confirmée par l'équipe",
+    ],
+    'errors' => [
+        'eyebrow' => 'Erreur :code',
+        'not_found_title' => "Cette page s'est égarée en chemin.",
+        'not_found_lead' => "Le lien est peut-être ancien, ou l'adresse mal orthographiée. Reprenons depuis l'accueil.",
+        'forbidden_title' => "Vous n'avez pas l'autorisation d'accéder à cette page.",
+        'forbidden_lead' => "Si vous pensez qu'il s'agit d'une erreur, contactez l'administrateur. En attendant, revenez vers un espace accessible.",
+        'back_home' => "Retour à l'accueil",
+        'back_space' => 'Retour à mon espace',
+        'report' => 'Nous signaler le problème',
+    ],
+    'legal' => [
+        'pending' => "Cette page sera complétée prochainement par l'équipe du Roi du Manioc.",
+    ],
+    'home' => [
+        'founder_link' => 'Découvrir le fondateur',
+        'community_link' => 'Voir toute la communauté',
+    ],
     'press' => [
         'trusted_by' => 'Ils nous distinguent',
     ],
     'placali' => [
         'seal' => 'Qualité<br>royale',
         'learn_more_button' => 'Découvrir le Placali du Roi',
+        'contact_button' => 'Nous contacter pour commander',
     ],
     'founder' => [
+        'formations_button' => 'Découvrir ses formations',
+        'awards_empty' => 'Aucune distinction pour le moment.',
+        'awards_empty_hint' => 'Les prochaines reconnaissances seront affichées ici.',
         'read_more_button' => 'Lire son histoire',
     ],
     'formation' => [
@@ -67,11 +108,9 @@ return [
     ],
     'pillar_links' => [
         'formations' => 'Voir les formations →',
-        'marketplace' => 'Explorer les offres →',
-        // Même destination que 'marketplace' ci-dessus (boutures/intrants font partie du
-        // même catalogue) — le libellé le dit explicitement pour ne pas laisser croire à
-        // une deuxième boutique séparée.
-        'shop' => 'Voir sur la marketplace →',
+        'marketplace' => 'Aller au marché →',
+        // Boutures et intrants : la boutique officielle, rubrique du Marché (/marketplace).
+        'shop' => 'Voir la boutique officielle →',
         'placali' => 'Goûter le Placali du Roi →',
         'default' => 'En savoir plus →',
     ],
@@ -80,7 +119,7 @@ return [
         'description' => "Écrivez au Royaume du Manioc d'Afrique : formations, marketplace, boutique et Placali du Roi.",
         'eyebrow' => 'Contact',
         'heading' => 'Écrivez-nous',
-        'lead' => 'Une question sur les formations, la marketplace, la boutique ou le Placali du Roi&nbsp;? Laissez-nous un message, nous répondons sous 48&nbsp;h ouvrées.',
+        'lead' => 'Une question sur les formations, le Marché, la boutique officielle ou le Placali du Roi&nbsp;? Laissez-nous un message, nous répondons sous 48&nbsp;h ouvrées.',
         'honeypot_label' => 'Ne pas remplir',
         'full_name' => 'Nom complet',
         'email' => 'E-mail',
@@ -99,6 +138,11 @@ return [
     ],
     'footer' => [
         'explore' => 'Explorer',
+        'market' => 'Le Marché',
+        'formations' => 'Formations',
+        'placali' => 'Placali du Roi',
+        'founder' => 'Le fondateur',
+        'community' => 'Communauté',
         'write_to_us' => 'Nous écrire',
         'member_area' => 'Espace membre',
         'email_placeholder' => 'Votre e-mail',

@@ -53,17 +53,37 @@ class PublicPagesTest extends TestCase
             ->assertSee('Boutique officielle');
     }
 
-    public function test_marketplace_shares_the_mode_selector_with_the_producers_catalog(): void
+    /**
+     * Le Marché = UNE section : les 4 pages portent la même barre d'onglets (Produits ·
+     * Producteurs · Besoins · Boutique officielle), l'onglet courant marqué, et le lien
+     * « Marché » de l'en-tête reste allumé sur les quatre.
+     */
+    public function test_the_market_pages_share_one_tab_bar(): void
     {
-        $this->get(route('marketplace.index'))
-            ->assertOk()
-            ->assertSee(route('producers.index'), false)
-            ->assertSeeInOrder(['role="tab" aria-selected="false" class="">Négocier avec un producteur', 'role="tab" aria-selected="true" class="active">Commander directement'], false);
+        $pages = [
+            route('products.index') => route('products.index'),
+            route('producers.index') => route('producers.index'),
+            route('needs.index') => route('needs.index'),
+            route('marketplace.index') => route('marketplace.index'),
+        ];
 
-        $this->get(route('producers.index'))
-            ->assertOk()
-            ->assertSee(route('marketplace.index'), false)
-            ->assertSeeInOrder(['role="tab" aria-selected="true" class="active">Négocier avec un producteur', 'role="tab" aria-selected="false" class="">Commander directement'], false);
+        foreach ($pages as $page => $current) {
+            $html = $this->get($page)->assertOk()
+                ->assertSee('class="market-tabs"', false)
+                ->assertSee(route('products.index'), false)
+                ->assertSee(route('producers.index'), false)
+                ->assertSee(route('needs.index'), false)
+                ->assertSee(route('marketplace.index'), false)
+                ->assertSee('Comment ça marche')
+                ->getContent();
+
+            $tabs = substr($html, strpos($html, 'class="market-tabs"'));
+            $tabs = substr($tabs, 0, strpos($tabs, '</nav>'));
+            $this->assertSame(1, substr_count($tabs, 'aria-current="page"'), $page);
+            $this->assertMatchesRegularExpression('#href="'.preg_quote($current, '#').'"\s+aria-current="page"#', $tabs, $page);
+
+            $this->assertMatchesRegularExpression('/class="nav-highlight"[^>]*aria-current="page"|aria-current="page"[^>]*class="nav-highlight"/', $html, $page);
+        }
     }
 
     public function test_marketplace_index_can_be_searched_and_filtered_by_type(): void
@@ -80,7 +100,7 @@ class PublicPagesTest extends TestCase
             ->assertOk()
             ->assertSee('Boutures améliorées')
             ->assertDontSee('10 tonnes de manioc frais')
-            ->assertDontSee('Boutique officielle');
+            ->assertDontSee('Engrais organique');
     }
 
     public function test_formations_index_shows_the_real_awards_strip(): void
@@ -116,44 +136,45 @@ class PublicPagesTest extends TestCase
     }
 
     /**
-     * Audit UX (Phase 3) : aucun checkout Placali n'existe — le bouton ne doit plus
-     * promettre une commande en ligne (texte "Commander...") ni mener à /login, mais
-     * vers la page dédiée /placali.
+     * L'accueil présente le site et renvoie vers les vraies pages : les deux boutons du
+     * bandeau mènent aux formations et au Marché.
      */
-    public function test_placali_button_no_longer_promises_an_order(): void
-    {
-        $this->get(route('home'))
-            ->assertOk()
-            ->assertSee('Découvrir le Placali du Roi')
-            ->assertDontSee('Commander le Placali du Roi');
-    }
-
-    /**
-     * Audit UX (Phase 4) : la section Placali de l'accueil avait deux boutons identiques
-     * (même texte, même destination) — un seul suffit désormais. La page dédiée /placali
-     * n'a plus de bouton auto-référent vers elle-même (rien d'utile à proposer à la place
-     * sans créer de nouvelle fonctionnalité).
-     */
-    public function test_the_home_placali_section_has_no_duplicate_button(): void
+    public function test_home_hero_leads_to_the_formations_and_the_market(): void
     {
         $html = $this->get(route('home'))->assertOk()->getContent();
 
-        // D'autres liens légitimes vers /placali existent ailleurs sur la page (le pilier
-        // "Placali du Roi", le pied de page) — seule la section Placali elle-même
-        // (id="placali") est concernée par le doublon signalé.
-        $start = strpos($html, 'id="placali"');
-        $end = strpos($html, '</section>', $start);
-        $section = substr($html, $start, $end - $start);
+        $start = strpos($html, '<section class="hero">');
+        $hero = substr($html, $start, strpos($html, '</section>', $start) - $start);
 
-        $this->assertSame(1, substr_count($section, 'href="'.route('placali.show').'"'));
+        $this->assertStringContainsString('href="'.route('formations.index').'" class="btn">Voir les formations', $hero);
+        $this->assertStringContainsString('href="'.route('products.index').'" class="btn on-dark ghost">Aller au marché', $hero);
     }
 
+    /** Les 4 portes de l'accueil mènent chacune à sa page. */
+    public function test_home_doors_link_to_their_pages(): void
+    {
+        $html = $this->get(route('home'))->assertOk()->getContent();
+
+        $start = strpos($html, 'id="piliers"');
+        $doors = substr($html, $start, strpos($html, '</section>', $start) - $start);
+
+        foreach (['formations.index', 'products.index', 'marketplace.index', 'placali.show'] as $route) {
+            $this->assertStringContainsString('href="'.route($route).'" class="go"', $doors, $route);
+        }
+    }
+
+    /**
+     * Audit UX (Phase 3) : aucun checkout Placali n'existe — la page /placali ne promet pas
+     * de commande en ligne et n'a pas de bouton qui renvoie vers elle-même : son bouton
+     * mène à la page Contact.
+     */
     public function test_the_placali_page_has_no_self_referencing_button(): void
     {
         $html = $this->get(route('placali.show'))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('Découvrir le Placali du Roi', $html);
         $this->assertStringNotContainsString('Commander le Placali du Roi', $html);
+        $this->assertStringContainsString('href="'.route('contact').'" class="btn gold">Nous contacter pour commander', $html);
     }
 
     public function test_communaute_page_lists_testimonials(): void
@@ -273,5 +294,40 @@ class PublicPagesTest extends TestCase
             ->assertSee(route('formations.index'), false)
             ->assertSee(route('marketplace.index'), false)
             ->assertSee(route('placali.show'), false);
+    }
+
+    /**
+     * Une seule famille de bandeaux : toutes les pages publiques sauf l'accueil ouvrent sur
+     * le même `.page-hero` avec un fil d'Ariane qui commence par « Accueil ».
+     */
+    public function test_every_public_page_opens_with_the_shared_page_hero(): void
+    {
+        $formation = Formation::published()->firstOrFail();
+
+        $pages = [
+            route('formations.index'),
+            route('formations.show', $formation),
+            route('products.index'),
+            route('producers.index'),
+            route('needs.index'),
+            route('marketplace.index'),
+            route('communaute.show'),
+            route('events.index'),
+            route('placali.show'),
+            route('fondateur.show'),
+            route('contact'),
+            route('legal.notice'),
+        ];
+
+        foreach ($pages as $page) {
+            $html = $this->get($page)->assertOk()->getContent();
+
+            $this->assertSame(1, substr_count($html, '<section class="page-hero'), $page);
+            // (Livewire glisse des commentaires <!--[if BLOCK]--> dans les boucles : on tolère
+            // un peu de balisage entre l'ouverture du fil d'Ariane et le lien « Accueil ».)
+            $this->assertMatchesRegularExpression('#<nav class="crumbs"[^>]*>(?:(?!</nav>).){0,160}?<a href="'.preg_quote(route('home'), '#').'">#s', $html, $page);
+        }
+
+        $this->get(route('home'))->assertOk()->assertDontSee('class="page-hero', false);
     }
 }

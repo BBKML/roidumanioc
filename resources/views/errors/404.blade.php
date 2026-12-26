@@ -1,20 +1,21 @@
-<x-public-layout title="Page introuvable">
+<x-public-layout :title="__('site.errors.not_found_title')">
 
 <main id="main">
 <span id="top"></span>
 
-<section class="error-page">
-  <div class="wrap">
-    <p class="eyebrow center">Erreur 404</p>
-    <div class="code" aria-hidden="true">404</div>
-    <h1>Cette page s'est égarée en chemin.</h1>
-    <p>Le lien est peut-être ancien, ou l'adresse mal orthographiée. Reprenons depuis l'accueil.</p>
-    <div class="final-actions">
-      <a href="{{ route('home') }}" class="btn gold">Retour à l'accueil</a>
-      <a href="{{ route('contact') }}" class="btn ghost">Nous signaler le problème</a>
-    </div>
-  </div>
-</section>
+<x-page-hero
+  variant="compact"
+  class="page-hero--error"
+  :eyebrow="__('site.errors.eyebrow', ['code' => 404])"
+  :title="__('site.errors.not_found_title')"
+  :lead="__('site.errors.not_found_lead')"
+  :crumbs="[[__('site.errors.eyebrow', ['code' => 404])]]"
+>
+  <x-slot:actions>
+    <a href="{{ route('home') }}" class="btn gold">{{ __('site.errors.back_home') }}</a>
+    <a href="{{ route('contact') }}" class="btn ghost">{{ __('site.errors.report') }}</a>
+  </x-slot:actions>
+</x-page-hero>
 
 </main>
 

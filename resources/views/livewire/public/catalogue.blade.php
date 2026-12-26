@@ -1,37 +1,49 @@
 @php
     $fcfa = fn ($n) => number_format((int) $n, 0, ',', ' ').' FCFA';
 @endphp
-<div class="mkt mkt-page">
+<div>
 
-  <section class="mkt-hero">
-    <div class="mkt-wrap">
-      <p class="mkt-eyebrow" style="color:var(--mkt-p200)">Marketplace B2B</p>
-      <h1>Catalogue produits</h1>
-      <p class="mkt-muted" style="margin-top:.5rem">{{ $totalCount }} lot(s) disponible(s) auprès de producteurs et coopératives vérifiés.</p>
+  <x-page-hero variant="search"
+      :eyebrow="$marche['eyebrow'] ?? null"
+      :title="filled($marche['products_title'] ?? null) ? $marche['products_title'] : __('site.market.products')"
+      :lead="$marche['products_lead'] ?? null"
+      :crumbs="[[__('site.nav.connect'), route('products.index')], [__('site.market.products')]]">
+    <x-slot:top><x-market-nav active="products" /></x-slot:top>
 
-      <div class="mkt-search-bar" style="margin-top:1.5rem">
-        <input type="text" wire:model.live.debounce.400ms="search" placeholder="Rechercher une variété, un dérivé, un producteur…" aria-label="Rechercher un produit">
-        <select wire:model.live="zone" aria-label="Zone de production">
-          <option value="">Toutes zones</option>
-          @foreach ($zones as $z)
-            <option value="{{ $z }}">{{ $z }}</option>
-          @endforeach
-        </select>
-        <button type="button" class="mkt-btn" onclick="this.closest('.mkt-search-bar').querySelector('input').focus()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          Rechercher
-        </button>
-      </div>
-
-      <div class="mkt-chips" style="margin-top:1rem">
-        <button type="button" class="mkt-chip {{ $activityType === '' ? 'on' : '' }}" wire:click="$set('activityType', '')">Tous les dérivés</button>
-        @foreach ($activityTypes as $type)
-          <button type="button" class="mkt-chip {{ $activityType === $type->value ? 'on' : '' }}" wire:click="$set('activityType', '{{ $type->value }}')">{{ $type->label() }}</button>
+    <div class="search-box" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" wire:model.live.debounce.400ms="search" placeholder="Rechercher une variété, un dérivé, un producteur…" aria-label="Rechercher un produit">
+      <select wire:model.live="zone" aria-label="Zone de production">
+        <option value="">{{ __('site.market.all_zones') }}</option>
+        @foreach ($zones as $z)
+          <option value="{{ $z }}">{{ $z }}</option>
         @endforeach
-        <button type="button" class="mkt-chip {{ $availableNow ? 'on' : '' }}" wire:click="$set('availableNow', {{ $availableNow ? 'false' : 'true' }})">Expédition immédiate</button>
-      </div>
+      </select>
+      <button type="button" onclick="this.parentElement.querySelector('input').focus()">{{ __('site.market.search') }}</button>
     </div>
-  </section>
+
+    <div class="hero-chips">
+      <button type="button" class="{{ $activityType === '' ? 'on' : '' }}" aria-pressed="{{ $activityType === '' ? 'true' : 'false' }}" wire:click="$set('activityType', '')">Tous les produits</button>
+      @foreach ($activityTypes as $type)
+        <button type="button" class="{{ $activityType === $type->value ? 'on' : '' }}" aria-pressed="{{ $activityType === $type->value ? 'true' : 'false' }}" wire:click="$set('activityType', '{{ $type->value }}')">{{ $type->label() }}</button>
+      @endforeach
+      <button type="button" class="{{ $availableNow ? 'on' : '' }}" aria-pressed="{{ $availableNow ? 'true' : 'false' }}" wire:click="$set('availableNow', {{ $availableNow ? 'false' : 'true' }})">Disponible maintenant</button>
+    </div>
+
+    @if ($totalCount > 0)
+      <x-slot:stats>
+        <div><b>{{ $totalCount }}</b><span>Lot{{ $totalCount > 1 ? 's' : '' }} disponible{{ $totalCount > 1 ? 's' : '' }}</span></div>
+        @if ($producersCount > 0)
+          <div><b>{{ $producersCount }}</b><span>Producteur{{ $producersCount > 1 ? 's' : '' }}</span></div>
+        @endif
+        @if ($zones->count() > 0)
+          <div><b>{{ $zones->count() }}</b><span>Zone{{ $zones->count() > 1 ? 's' : '' }} de production</span></div>
+        @endif
+      </x-slot:stats>
+    @endif
+  </x-page-hero>
+
+<div class="mkt mkt-embedded mkt-site">
 
   <section class="mkt-section">
     <div class="mkt-wrap mkt-cols-8-4">
@@ -63,14 +75,14 @@
                 $rating = $offer->producerProfile->averageRating();
               @endphp
               <article class="mkt-product-card" wire:key="offer-{{ $offer->id }}">
-                <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-product-photo">
+                <a href="{{ route('products.show', $offer) }}" class="mkt-product-photo">
                   <img loading="lazy" src="{{ $offer->photos->first() ? asset('storage/'.$offer->photos->first()->path) : asset('img/champ-manioc.jpg') }}" alt="{{ $offer->product_name }}">
                   @if ($offer->quality_grade)
                     <span class="mkt-badge success">{{ $offer->quality_grade }}</span>
                   @endif
                 </a>
                 <div class="mkt-product-body">
-                  <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-product-title">{{ $offer->product_name }}</a>
+                  <a href="{{ route('products.show', $offer) }}" class="mkt-product-title">{{ $offer->product_name }}</a>
                   <div class="mkt-product-meta">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                     {{ $offer->producerProfile->zone }}
@@ -94,7 +106,7 @@
                   </div>
                 </div>
                 <div class="mkt-product-actions">
-                  <a href="{{ route('products.show', $offer) }}" wire:navigate class="mkt-btn secondary sm">Voir le produit</a>
+                  <a href="{{ route('products.show', $offer) }}" class="mkt-btn secondary sm">Voir le produit</a>
                   <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn sm">Demander un devis</a>
                 </div>
               </article>
@@ -142,11 +154,13 @@
         <div class="mkt-card pad" style="margin-top:1.25rem;text-align:center">
           <h3 class="mkt-h2" style="font-size:1rem">Vous ne trouvez pas votre produit ?</h3>
           <p class="mkt-muted" style="font-size:.84rem;margin:.5rem 0 1rem">Publiez ce que vous recherchez — les producteurs pourront vous répondre directement.</p>
-          <a href="{{ route('needs.index') }}" wire:navigate class="mkt-btn block">Publier une demande</a>
+          <a href="{{ route('needs.index') }}" class="mkt-btn block">Publier une demande</a>
         </div>
       </aside>
 
     </div>
   </section>
+
+</div>
 
 </div>

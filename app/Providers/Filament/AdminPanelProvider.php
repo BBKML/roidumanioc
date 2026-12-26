@@ -78,6 +78,7 @@ class AdminPanelProvider extends PanelProvider
                 // Une entrée par section du site (SiteContentResource::getNavigationItems()),
                 // puis les listes (témoignages, distinctions, partenaires, événements…).
                 NavigationGroup::make(SiteContentResource::NAV_GROUPS['accueil']),
+                NavigationGroup::make(SiteContentResource::NAV_GROUPS['pages']),
                 NavigationGroup::make(SiteContentResource::NAV_GROUPS['general']),
                 NavigationGroup::make('Contenu du site · Listes'),
                 NavigationGroup::make('Campagnes'),

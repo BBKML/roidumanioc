@@ -15,11 +15,14 @@ la section « Panneau Filament Mon espace ») ; l'ancien espace Livewire reste s
 `vitrine.{css,js}` (site public), `admin.{css,js}` (back-office **et** espace apprenant),
 `auth.{css,js}` (connexion/inscription, layout `layouts/guest.blade.php` à 2 colonnes repris
 de la maquette). `app.{css,js}` (Tailwind Breeze) est résiduel et n'est plus chargé nulle part.
-Le monde vitrine reste 100 % `vitrine.{css,js}` — mais depuis la Phase 4, `components.public-
-layout` charge aussi `@livewireStyles`/`@livewireScripts` (+ meta `csrf-token`) car deux pages
-publiques (`/producteurs`, `/besoins`) sont des composants Livewire (recherche/filtres avec
-pagination, cf. plus bas) ; toutes les autres pages publiques restent des contrôleurs Blade
-classiques, ce n'est pas un changement d'architecture générale.
+**Un seul site public** (Phase « Site unifié », voir sa section) : TOUTES les pages publiques
+passent par `components.public-layout` (même en-tête, même pied de page), y compris le Marché
+(`/produits`, `/producteurs`, `/besoins`, fiches produit et producteur — composants Livewire
+`App\Livewire\Public\*`, `->layout('components.public-layout', [...])` dans `render()`).
+Ce layout charge `vitrine.{css,js}` **et** `marketplace.{css,js}` (le contenu `.mkt-*` du
+Marché) plus `@livewireStyles`/`@livewireScripts` (+ meta `csrf-token`). L'ancien
+`components/marketplace-layout.blade.php` (en-tête/pied propres au Marché) est supprimé — ne
+pas le recréer.
 
 ## Conventions
 
@@ -1573,6 +1576,10 @@ system) — introduit un **5ᵉ monde CSS/JS**, jusque-là absent de ce document
 en lecture seule exhaustif de tout le projet a identifié 19 constats (F01–F23, numérotation
 non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-dessous.
 
+- **⚠️ Obsolète en partie depuis la Phase « Site unifié »** : `marketplace-layout` n'existe
+  plus, les 5 écrans publics du Marché passent par `public-layout` et `.mkt.mkt-page` n'est
+  plus utilisé (contenu en `.mkt.mkt-embedded.mkt-site` sous un `<x-page-hero>`). Le reste
+  (variables `--mkt-*` scopées sous `.mkt`, usage embarqué dans le back-office) est inchangé.
 - **5 mondes CSS/JS, pas 4** : `resources/{css/marketplace.css,js/marketplace.js}`
   (nouveau) — catalogue produits B2B public (`/produits`, `/produits/{cropOffer}`),
   `/producteurs`, `/producteurs/{id}`, `/besoins`, servis par un layout dédié
@@ -1645,8 +1652,8 @@ non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-d
   `AppServiceProvider`) pour le reste du back-office/espace apprenant ;
   `vendor.pagination.vitrine` **supprimé** (F05, plus aucun appelant — toutes les pages qui
   l'utilisaient sont passées à `.marketplace`).
-- **`marketplace-layout` ne charge ni `admin.js` ni `<x-adm.confirm-dialog>`** — un
-  `data-confirm` posé un jour sur une des 5 pages publiques `.mkt-page` n'aurait aucun
+- **`public-layout` ne charge ni `admin.js` ni `<x-adm.confirm-dialog>`** — un
+  `data-confirm` posé un jour sur une page publique (Marché compris) n'aurait aucun
   gestionnaire (ni le dialogue maison, ni même le repli `window.confirm()`, puisque ce
   code vit dans `admin.js`, non chargé là). Vérifier ce point avant d'ajouter la moindre
   action destructive sur ces pages.
@@ -1738,10 +1745,11 @@ fonctionnement de **systeme.io** (sa préférence). Branche `feature/filament`.
   Acheteurs, Offres, Besoins, Demandes, Collaborations, Commandes producteur, Avis,
   Conversations), Boutique & marketplace (Boutique, Annonces marketplace), **Contenu du
   site · Accueil** (une entrée par section de la page d'accueil, dans l'ordre de la page :
-  bandeau principal, « Ils nous distinguent », raison d'être, chiffres clés, piliers, Placali,
-  sections Formations/Marketplace/Producteurs, communauté, distinctions, fondateur, appel à
-  l'action), **Contenu du site · Général** (SEO, en-tête & menu, page Événements, pied de
-  page & contact, mentions légales), **Contenu du site · Listes** (Témoignages, Distinctions,
+  bandeau principal, « Ils nous distinguent », les 4 portes, raison d'être, chiffres clés,
+  section Formations, section Le Marché, communauté & témoignages, appel à l'action),
+  **Contenu du site · Pages** (Pages du Marché, Boutique officielle, Placali, fondateur,
+  distinctions, page Événements, textes légaux), **Contenu du site · Général** (SEO, en-tête
+  & menu, pied de page & contact), **Contenu du site · Listes** (Témoignages, Distinctions,
   Partenaires, Événements, Communauté),
   Campagnes (Formulaires d'inscription, Prospects), Gestion (Membres, Infolettre, Journal
   d'activité, Paramètres de paiement). Les badges (paiements à vérifier, annonces en attente,
@@ -2030,6 +2038,73 @@ systeme.io. Analyse faite en rendant les pages réelles, puis tout corrigé.
 
 Tests : `tests/Feature/Espace/MemberMenuTest.php`, `tests/Feature/Espace/FormationAccessTest.php`.
 
+## Site public unifié — un seul site, un Marché, un accueil court (Phase « Site unifié »)
+
+Retour client : « si je vais sur marketplace j'ai l'impression d'avoir quitté le site », des
+héros tous différents (certaines pages sans héros), un accueil trop long alors qu'il doit
+présenter le site et renvoyer vers les vraies pages. Plan validé et appliqué tel quel
+(back-office, espace membre, données et règles métier hors périmètre).
+
+- **Un seul site** : `marketplace-layout` et `catalog-mode-tabs` supprimés ; les 5 écrans
+  du Marché utilisent `public-layout`. **Le Marché = une section à onglets** :
+  `<x-market-nav active="products|producers|needs|shop">` (Produits · Producteurs · Besoins
+  des acheteurs · Boutique officielle `/marketplace`), posé dans l'emplacement `top` du
+  bandeau des 4 pages, + bouton « Comment ça marche » qui ouvre une fenêtre (`#marketHowModal`,
+  `marketplace.js` : Échap, clic dehors, piège de focus, `aria-hidden`). Le lien « Marché »
+  de l'en-tête (`site.nav.connect`, `.nav-highlight`) reste allumé sur les quatre. Pied de
+  page : colonne « Le Marché » dédiée.
+- **Une famille de bandeaux** : `<x-page-hero>` (`resources/views/components/page-hero.blade.php`)
+  sur TOUTES les pages publiques sauf l'accueil (qui garde sa grande photo plein cadre).
+  Variantes `default` (pages principales : texte + photo encadrée + boutons + chiffres réels),
+  `search` (catalogues : barre de recherche à la place des boutons), `detail` (fiches
+  formation/produit/producteur), `compact` (Contact, textes légaux, 403/404 — sans photo).
+  Fil d'Ariane commun (« Accueil » ajouté d'office, `site.crumbs`). Emplacements `top`,
+  `heading` (titre HTML, ex. Événements), défaut, `actions`, `stats`, `after` (ex. compte à
+  rebours des événements), `media` (ex. galerie de la fiche produit, sceau Placali). La
+  section qui suit un bandeau prend `.section.after-hero` (padding réduit). Les anciens
+  héros propres à chaque page (`.mkt-hero`, `.events-hero`, `.contact-hero`, `.error-page`,
+  sections `.placali`/`.founder`) et leur CSS sont supprimés.
+- **Accueil en 8 blocs** (`HomeController` ne charge plus que 3 formations, 3 témoignages et
+  les 2 compteurs réels) : héros (boutons → `/formations` et `/produits`), bandeau
+  « Ils nous distinguent », les 4 portes (piliers CMS ; liens fixes dans la vue : Formations,
+  Le Marché `/produits`, Boutique officielle `/marketplace`, Placali), mission + chiffres +
+  lien vers le fondateur, 3 formations + « Voir toutes les formations », **Le Marché**
+  (`id="marche"`, fond sombre, compteurs §8.1, boutons Je suis producteur/acheteur, les 4
+  étapes `<x-market-steps>` lues dans `marche.steps` — plus de grille de produits), 3
+  témoignages + lien vers `/communaute`, appel final. Placali, fondateur, distinctions et
+  boutique ne sont plus sur l'accueil, ils gardent leurs pages.
+- **CMS** (`content-sections.php`) : nouvelle section **`marche`** (groupe **« Contenu du site ·
+  Pages »**, nouveau — `SiteContentResource::NAV_GROUPS['pages']`) : titres/accroches des
+  pages Produits/Producteurs/Besoins, titre/accroche de « Comment ça marche » et étapes
+  (répéteur libre). `producteurs_section` (section « Le Marché » de l'accueil) perd
+  `opportunities`/`relation_text`/`catalog_*` ; `marketplace_section` devient les titres de
+  la Boutique officielle (plus d'image) ; le bouton de `placali` mène désormais à Contact
+  depuis la page `/placali` (un ancien audit interdit d'y promettre une commande en ligne).
+  Migration `2026_12_28_000001_restructure_public_site_content` : crée `marche` si absente
+  et ne remplace un texte que s'il est encore la valeur d'origine (un texte personnalisé
+  par l'équipe est gardé), écriture par instance (`save()`) pour invalider le cache.
+  `placali.image_bg` n'est plus affichée nulle part (champ laissé en place).
+- **Textes structurels** (jamais en dur) : `lang/{fr,en}/site.php` → `crumbs`, `market.*`
+  (onglets, « Comment ça marche », compteurs `trans_choice`, badge « Producteur vérifié »),
+  `home.*`, `errors.*` (403/404), `legal.pending`, `founder.*`, `placali.contact_button`,
+  `footer.*`. Les pages 403/404 sont désormais traduites (repli FR si la route n'a pas
+  traversé `SetLocale`).
+- **Boutons** : même pilule partout sur le site public — `.btn` (vitrine) et
+  `.mkt-site .mkt-btn` (contenu du Marché, rayon 999px).
+- Corrigés au passage : cartes témoignages rétrécies par la marge par défaut de `<figure>`
+  (`.quote{margin:0}`) ; onglets du Marché en grille 2 × 2 sous 640px.
+- **Captures d'écran sans fenêtre** (outil de vérification, pas le site) : Chrome headless
+  impose une largeur minimale (~500px) — pour un rendu mobile 390px, capturer la page dans
+  une `<iframe>` de 390px ; un profil Chrome réutilisé peut garder une image corrompue en
+  cache (portrait vide) — utiliser un profil neuf.
+
+Tests : `tests/Feature/PublicPagesTest.php` (`test_the_market_pages_share_one_tab_bar`,
+`test_every_public_page_opens_with_the_shared_page_hero`, liens du héros et des 4 portes de
+l'accueil, bouton Placali → Contact), `tests/Feature/HomePageTest.php`
+(`test_home_is_trimmed_to_its_presentation_blocks` — ordre des 8 blocs, sections retirées,
+≤ 3 formations/témoignages, étapes du Marché), `tests/Feature/Public/ProductShowTest.php`
+(en-tête/pied de page communs), `tests/Feature/RestructureSiteContentMigrationTest.php`.
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.
@@ -2040,7 +2115,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 904 verts (fin de la Phase Accès aux formations). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 908 verts (fin de la Phase Site unifié). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

@@ -60,7 +60,7 @@ class SiteContentResourcesTest extends TestCase
     {
         $html = $this->actingAs($this->admin)->get(route('filament.admin.pages.dashboard'))->assertOk()->getContent();
 
-        foreach (['Contenu du site · Accueil', 'Contenu du site · Général', 'Contenu du site · Listes'] as $group) {
+        foreach (['Contenu du site · Accueil', 'Contenu du site · Pages', 'Contenu du site · Général', 'Contenu du site · Listes'] as $group) {
             $this->assertStringContainsString(e($group), $html);
         }
 

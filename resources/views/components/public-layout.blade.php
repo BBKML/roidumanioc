@@ -53,10 +53,9 @@
     // plus consommé ici. `$connectLink.active` réagit aussi à `/marketplace` pour que la nav
     // reste bien surlignée quand on y arrive.
     $connectLink = [
-        // Pointe désormais vers le catalogue produits refait à l'identique de l'écran
-        // Stitch "catalogue_produits_b2b" (nouveau design, header/footer dédiés) plutôt
-        // que vers l'ancien annuaire producteurs — c'est le vrai point d'entrée de la
-        // marketplace producteurs/acheteurs maintenant que ce parcours existe.
+        // « Marché » : une seule rubrique du site, à 4 onglets (Produits, Producteurs,
+        // Besoins des acheteurs, Boutique officielle — <x-market-nav>), tous servis par CE
+        // layout. Le lien mène aux produits et reste allumé sur les quatre.
         'url' => route('products.index'),
         'label' => __('site.nav.connect'),
         'active' => request()->routeIs('products.*') || request()->routeIs('producers.*') || request()->routeIs('needs.*') || request()->routeIs('marketplace.index'),
@@ -207,13 +206,19 @@
       </div>
       <div class="footer-col">
         <h4>{{ __('site.footer.explore') }}</h4>
-        <a href="{{ route('placali.show') }}">Placali du Roi</a>
-        <a href="{{ route('formations.index') }}">Formations</a>
-        <a href="{{ route('marketplace.index') }}">Marketplace</a>
-        <a href="{{ route('events.index') }}">Événements</a>
-        <a href="{{ route('producers.index') }}">Producteurs</a>
-        <a href="{{ route('needs.index') }}">Besoins des acheteurs</a>
-        <a href="{{ route('communaute.show') }}">Communauté</a>
+        <a href="{{ route('formations.index') }}">{{ __('site.footer.formations') }}</a>
+        <a href="{{ route('events.index') }}">{{ __('site.nav.events') }}</a>
+        <a href="{{ route('communaute.show') }}">{{ __('site.footer.community') }}</a>
+        <a href="{{ route('placali.show') }}">{{ __('site.footer.placali') }}</a>
+        <a href="{{ route('fondateur.show') }}">{{ __('site.footer.founder') }}</a>
+      </div>
+      {{-- Les 4 rubriques du Marché, dans le même ordre que ses onglets (<x-market-nav>). --}}
+      <div class="footer-col">
+        <h4>{{ __('site.footer.market') }}</h4>
+        <a href="{{ route('products.index') }}">{{ __('site.market.products') }}</a>
+        <a href="{{ route('producers.index') }}">{{ __('site.market.producers') }}</a>
+        <a href="{{ route('needs.index') }}">{{ __('site.market.needs') }}</a>
+        <a href="{{ route('marketplace.index') }}">{{ __('site.market.shop') }}</a>
       </div>
       <div class="footer-col">
         <h4>Contact</h4>

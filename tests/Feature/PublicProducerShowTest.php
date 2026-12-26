@@ -93,13 +93,13 @@ class PublicProducerShowTest extends TestCase
 
         $this->get(route('producers.show', $profile))
             ->assertOk()
-            ->assertDontSee('Vérifié');
+            ->assertDontSee('Producteur vérifié');
 
         $profile->forceFill(['verified_at' => now()])->save();
 
         $this->get(route('producers.show', $profile))
             ->assertOk()
-            ->assertSee('Vérifié');
+            ->assertSee('Producteur vérifié');
     }
 
     public function test_no_personal_contact_information_is_exposed_on_the_profile(): void

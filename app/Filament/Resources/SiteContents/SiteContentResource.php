@@ -61,6 +61,8 @@ class SiteContentResource extends Resource
     /** Groupes de menu des sections (déclarés dans cet ordre par AdminPanelProvider). */
     public const NAV_GROUPS = [
         'accueil' => 'Contenu du site · Accueil',
+        // Pages dédiées (Marché, Placali, fondateur, événements, textes légaux…).
+        'pages' => 'Contenu du site · Pages',
         'general' => 'Contenu du site · Général',
     ];
 

@@ -3,15 +3,14 @@
 <main id="main">
 <span id="top"></span>
 
-<section class="section">
-  <div class="section-head">
-    <h1>{{ $title }}</h1>
-  </div>
+<x-page-hero variant="compact" :title="$title" :crumbs="[[$title]]" />
+
+<section class="section after-hero">
   <div class="wrap">
     @if ($html)
       <div class="legal-content">{!! $html !!}</div>
     @else
-      <p class="lead">Cette page sera complétée prochainement par l'équipe du Roi du Manioc.</p>
+      <p class="lead">{{ __('site.legal.pending') }}</p>
     @endif
   </div>
 </section>

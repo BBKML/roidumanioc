@@ -4,8 +4,9 @@ namespace App\Livewire\Public;
 
 use App\Enums\ActivityType;
 use App\Models\CropOffer;
+use App\Models\ProducerProfile;
+use App\Models\SiteContent;
 use Illuminate\Database\Eloquent\Builder;
-use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -17,7 +18,6 @@ use Livewire\WithPagination;
  * Même schéma de filtres/pagination que Public\Producers/Admin\Members
  * (`#[Url]`/`updating{Prop}()`/`resetPage()`).
  */
-#[Layout('components.marketplace-layout', ['title' => 'Catalogue produits', 'description' => 'Le catalogue des produits agricoles publiés par les producteurs et coopératives vérifiés du Roi du Manioc.'])]
 class Catalogue extends Component
 {
     use WithPagination;
@@ -90,15 +90,22 @@ class Catalogue extends Component
             ->when($this->sort === 'recent', fn (Builder $q) => $q->latest())
             ->paginate(9);
 
+        $marche = SiteContent::section('marche', []);
+
         return view('livewire.public.catalogue', [
+            'marche' => $marche,
             'offers' => $offers,
             'activityTypes' => ActivityType::cases(),
-            'zones' => \App\Models\ProducerProfile::query()
+            'zones' => ProducerProfile::query()
                 ->active()
                 ->whereHas('cropOffers', fn (Builder $q) => $q->published())
                 ->whereNotNull('zone')->where('zone', '!=', '')
                 ->distinct()->orderBy('zone')->pluck('zone'),
             'totalCount' => CropOffer::published()->count(),
+            'producersCount' => ProducerProfile::query()->active()->whereHas('cropOffers', fn (Builder $q) => $q->published())->count(),
+        ])->layout('components.public-layout', [
+            'title' => filled($marche['products_title'] ?? null) ? $marche['products_title'] : 'Produits',
+            'description' => 'Le catalogue des produits agricoles publiés par les producteurs et coopératives vérifiés du Roi du Manioc.',
         ]);
     }
 }

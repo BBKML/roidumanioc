@@ -17,14 +17,17 @@
 <main id="main">
 <span id="top"></span>
 
-<section class="contact-hero">
-  <div class="wrap">
-    <div class="section-head reveal" style="margin-bottom:2.6rem">
-      <p class="eyebrow">{{ __('site.contact.eyebrow') }}</p>
-      <h1>{{ __('site.contact.heading') }}</h1>
-      <p class="lead">{!! __('site.contact.lead') !!}</p>
-    </div>
+<x-page-hero
+  variant="compact"
+  :eyebrow="__('site.contact.eyebrow')"
+  :title="__('site.contact.heading')"
+  :crumbs="[[__('site.contact.eyebrow')]]"
+>
+  <p class="lead">{!! __('site.contact.lead') !!}</p>
+</x-page-hero>
 
+<section class="section after-hero">
+  <div class="wrap">
     <div class="contact-grid">
       <div class="reveal">
         @if (session('contact_sent'))
