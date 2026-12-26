@@ -62,7 +62,7 @@ class AppServiceProvider extends ServiceProvider
                 return null;
             }
 
-            $collaborationPartyOnly = ['declarePayment', 'confirmPayment', 'contestPayment', 'markDeliveryStep', 'cancel'];
+            $collaborationPartyOnly = ['markReceived', 'cancel'];
             if (in_array($ability, $collaborationPartyOnly, true) && $subject instanceof Collaboration) {
                 return null;
             }

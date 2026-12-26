@@ -4,6 +4,7 @@ namespace Tests\Feature\CropOrder;
 
 use App\Actions\CreateCropOrder;
 use App\Enums\CollaborationPaymentStatus;
+use App\Enums\CropOrderStatus;
 use App\Events\CropOrderPaymentDeclared;
 use App\Mail\CropOrderPaymentDeclaredMail;
 use App\Models\BuyerProfile;
@@ -11,6 +12,7 @@ use App\Models\CropOffer;
 use App\Models\CropOrder;
 use App\Models\ProducerProfile;
 use App\Models\User;
+use App\Notifications\CropOrderPaymentDeclaredNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -132,7 +134,7 @@ class CropOrderPaymentTest extends TestCase
         $this->assertSame(CollaborationPaymentStatus::Conteste, $order->payments->first()->status);
         $this->assertSame('Montant insuffisant reçu', $order->payments->first()->note);
         // Aucun litige automatique — cf. Collaboration::contestPayment(), même doctrine.
-        $this->assertNotEquals(\App\Enums\CropOrderStatus::Litige, $order->status);
+        $this->assertNotEquals(CropOrderStatus::Litige, $order->status);
         $this->assertSame(0, $order->amountPaid());
 
         // L'acheteur peut redéclarer (paiement partiel, side channel).
@@ -173,7 +175,7 @@ class CropOrderPaymentTest extends TestCase
 
         $this->assertDatabaseHas('notifications', [
             'notifiable_id' => $this->producerUser->id,
-            'type' => \App\Notifications\CropOrderPaymentDeclaredNotification::class,
+            'type' => CropOrderPaymentDeclaredNotification::class,
         ]);
         Mail::assertNothingQueued();
         Mail::assertSent(CropOrderPaymentDeclaredMail::class);

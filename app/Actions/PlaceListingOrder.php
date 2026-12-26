@@ -11,6 +11,7 @@ use App\Models\MarketplaceListing;
 use App\Models\Order;
 use App\Models\PaymentSetting;
 use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
@@ -71,15 +72,9 @@ class PlaceListingOrder
     public static function sellerWhatsapp(MarketplaceListing $listing): ?string
     {
         $phone = $listing->seller?->phone ?: PaymentSetting::current()->whatsapp;
-        $number = preg_replace('/\D+/', '', (string) $phone);
-        if ($number === '') {
-            return null;
-        }
-        if (strlen($number) <= 10) {
-            $number = '225'.ltrim($number, '0');
-        }
 
-        return 'https://wa.me/'.$number.'?text='.rawurlencode(
+        return PhoneNumber::whatsappUrl(
+            $phone,
             "Bonjour, je suis intéressé(e) par votre annonce « {$listing->title} » sur Le Roi du Manioc."
         );
     }

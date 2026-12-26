@@ -87,7 +87,8 @@ class Dashboard extends BaseDashboard
 
         return MemberDashboard::data($user, fn (string $kind, $model): string => match ($kind) {
             'request' => ConnectionRequestDetail::getUrl(['connectionRequest' => $model]),
-            'collaboration' => CollaborationDetail::getUrl(['collaboration' => $model]),
+            // Un accord n'a plus de page à lui : tout se suit sur la page de l'affaire.
+            'collaboration' => ConnectionRequestDetail::getUrl(['connectionRequest' => $model->connection_request_id]),
         }) + ['user' => $user];
     }
 }

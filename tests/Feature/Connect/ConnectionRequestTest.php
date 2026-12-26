@@ -180,7 +180,7 @@ class ConnectionRequestTest extends TestCase
         $collaboration = Collaboration::where('connection_request_id', $cr->id)->firstOrFail();
         $this->assertSame(8.0, (float) $collaboration->agreed_quantity);
         $this->assertSame(120000, $collaboration->agreed_price_total);
-        $this->assertNotNull($collaboration->delivery);
+        $this->assertSame('en_cours', $collaboration->status->value);
     }
 
     /**

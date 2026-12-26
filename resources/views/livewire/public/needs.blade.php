@@ -7,6 +7,8 @@
       :eyebrow="$marche['eyebrow'] ?? null"
       :title="filled($marche['needs_title'] ?? null) ? $marche['needs_title'] : __('site.market.needs')"
       :lead="$marche['needs_lead'] ?? null"
+      :image="asset(data_get($marche, 'needs_image.src') ?: 'img/sol-billons.jpg')"
+      :image-alt="data_get($marche, 'needs_image.alt', '')"
       :crumbs="[[__('site.nav.connect'), route('products.index')], [__('site.market.needs')]]">
     <x-slot:top><x-market-nav active="needs" /></x-slot:top>
 

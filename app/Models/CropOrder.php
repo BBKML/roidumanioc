@@ -12,6 +12,7 @@ use App\Events\CropOrderPaymentDeclared;
 use App\Events\CropOrderPriceProposed;
 use App\Events\CropOrderPriceRefused;
 use App\Events\CropOrderRefused;
+use App\Support\PhoneNumber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -138,18 +139,10 @@ class CropOrder extends Model
      */
     public function whatsappLinkFor(User $viewer): ?string
     {
-        $other = $this->otherParty($viewer);
-
-        if (! $other->phone) {
-            return null;
-        }
-
-        $text = "Bonjour, à propos de la commande « {$this->product_name} » sur Le Roi du Manioc.";
-
-        // Même normalisation que App\Models\Order::whatsappLink() : `users.phone` garde le 0
-        // initial d'un numéro local (PhoneNumber::normalize() ne retire que 225/00225), donc
-        // il faut le retirer soi-même avant d'ajouter l'indicatif pour le lien wa.me.
-        return 'https://wa.me/225'.ltrim($other->phone, '0').'?text='.rawurlencode($text);
+        return PhoneNumber::whatsappUrl(
+            $this->otherParty($viewer)->phone,
+            "Bonjour, à propos de la commande « {$this->product_name} » sur Le Roi du Manioc."
+        );
     }
 
     /* ----------------------------------------------------------------
@@ -192,7 +185,7 @@ class CropOrder extends Model
         return $this->status === CropOrderStatus::PropositionEnvoyee && $this->isBuyer($user);
     }
 
-    /** Seul l'acheteur confirme avoir reçu la marchandise (même logique que CollaborationDeliveryStatus::Receptionnee). */
+    /** Seul l'acheteur confirme avoir reçu la marchandise (même logique que Collaboration::markReceived()). */
     public function canMarkDeliveredBy(User $user): bool
     {
         return $this->status === CropOrderStatus::CommandeConfirmee && $this->isBuyer($user);

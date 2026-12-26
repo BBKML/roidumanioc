@@ -7,6 +7,8 @@
       :eyebrow="$marche['eyebrow'] ?? null"
       :title="filled($marche['producers_title'] ?? null) ? $marche['producers_title'] : __('site.market.producers')"
       :lead="$marche['producers_lead'] ?? null"
+      :image="asset(data_get($marche, 'producers_image.src') ?: 'img/champ-manioc.jpg')"
+      :image-alt="data_get($marche, 'producers_image.alt', '')"
       :crumbs="[[__('site.nav.connect'), route('products.index')], [__('site.market.producers')]]">
     <x-slot:top><x-market-nav active="producers" /></x-slot:top>
 
@@ -145,11 +147,7 @@
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding-top:.8rem;border-top:1px solid var(--mkt-border)">
                   @if ($singleOffer)
                     <b style="color:var(--mkt-p700)">{{ $singleOffer->price_indicative ? number_format($singleOffer->price_indicative, 0, ',', ' ').' FCFA' : 'Prix à négocier' }}</b>
-                    @auth
-                      <a href="{{ \App\Filament\Espace\Pages\OrderOffer::getUrl(['offer' => $singleOffer]) }}" class="mkt-btn sm">Passer ma commande</a>
-                    @else
-                      <a href="{{ route('login') }}" class="mkt-btn sm">Passer ma commande</a>
-                    @endauth
+                    <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $singleOffer]) }}" class="mkt-btn sm">{{ __('site.market.order_button') }}</a>
                   @else
                     <span class="mkt-muted" style="font-size:.82rem">{{ $producer->cropOffers->count() }} offres publiées</span>
                     <a href="{{ route('producers.show', $producer) }}" class="mkt-btn secondary sm">Voir les offres</a>

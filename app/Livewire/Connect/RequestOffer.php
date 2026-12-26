@@ -35,7 +35,7 @@ class RequestOffer extends Component
         // Pré-rempli avec les valeurs de l'offre — l'acheteur les ajuste s'il négocie, ou
         // vide les champs pour simplement discuter d'abord sans proposer tout de suite.
         $this->quantity = (float) $offer->quantity;
-        $this->priceTotal = $offer->price_indicative;
+        $this->priceTotal = $offer->indicativeTotalFor((float) $offer->quantity);
     }
 
     public function send()

@@ -25,8 +25,8 @@ class ListCollaborations extends ListRecords
         ];
 
         foreach (CollaborationStatus::cases() as $status) {
-            if ($status === CollaborationStatus::Litige || $status === CollaborationStatus::LivraisonConfirmee) {
-                continue; // « livraison confirmée » n'est jamais persisté (cf. CLAUDE.md)
+            if ($status === CollaborationStatus::Litige) {
+                continue;
             }
             $tabs[$status->value] = Tab::make($status->label())
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', $status));

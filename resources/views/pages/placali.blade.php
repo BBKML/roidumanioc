@@ -10,14 +10,16 @@
   :eyebrow="$content['eyebrow'] ?? null"
   :title="$content['title'] ?? 'Placali du Roi'"
   :lead="$content['text'] ?? null"
+  :image="$img(data_get($content, 'image_bg.src'), 'img/placali-champ.jpg')"
+  :image-alt="data_get($content, 'image_bg.alt', '')"
   :crumbs="[[__('site.footer.placali')]]"
 >
-  <x-slot:media>
-    <figure class="page-hero-figure">
-      <img src="{{ $img(data_get($content, 'image_product.src'), 'img/placali-etal.jpg') }}" alt="{{ data_get($content, 'image_product.alt', '') }}" decoding="async" fetchpriority="high">
-      <div class="seal" aria-hidden="true">{!! __('site.placali.seal') !!}</div>
+  <x-slot:aside>
+    <figure class="page-hero-product">
+      <img src="{{ $img(data_get($content, 'image_product.src'), 'img/placali-etal.jpg') }}" alt="" decoding="async">
+      <div class="seal">{!! __('site.placali.seal') !!}</div>
     </figure>
-  </x-slot:media>
+  </x-slot:aside>
   @if (filled($content['atouts'] ?? []))
     <ul class="page-hero-meta">
       @foreach ($content['atouts'] as $atout)

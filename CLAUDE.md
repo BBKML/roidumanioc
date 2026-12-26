@@ -2150,6 +2150,86 @@ pré-rempli ; 419/429 dans le layout du site), `tests/Feature/PageHeroContentMig
 `SiteContentResourcesTest` (aperçu par page, pas de bouton « Voir sur le site » sur les pages
 d'erreur).
 
+## Mise en relation en 4 étapes + bandeaux façon accueil (Phase « Simple »)
+
+Retour client : « je trouve ça très sophistiqué et très long, rends-le facile et très
+simple » + « fais les héros pro, comme pour l'accueil — trop de héros différents, le site
+fait bizarre ». Option choisie par le client : **parcours en 4 étapes**.
+
+### Le parcours : Demande → Discussion → Accord → Reçu (+ avis)
+
+- **Un seul bouton « Commander »** sur chaque offre (`site.market.order_button` — fiche
+  produit, fiche producteur, catalogue, cartes d'offre de « Mon espace », ancien tableau de
+  bord) → `Espace\Pages\ContactOffer` (titre « Commander », bouton « Envoyer ma
+  commande »), qui ouvre une `ConnectionRequest` avec discussion. Les anciens « Demander un
+  devis » / « Passer une commande » / « Négocier » n'existent plus. `OrderOffer` (page) et
+  la route `learner.buyer.crop-orders.create` **redirigent** vers `ContactOffer`.
+- **Une seule page par affaire** : `Espace\Pages\ConnectionRequestDetail`. Stepper à 4
+  étapes (`ConnectionRequest::STAGES` + `stage()` → `['index', 'terminal']`, l'accord et sa
+  réception compris), une phrase « prochaine étape » (`nextStep()`), le chat, puis, une fois
+  l'accord conclu, un **bouton WhatsApp vers l'autre partie** (paiement et livraison se
+  règlent entre eux, hors du site), « J'ai bien reçu la marchandise » (acheteur), « Annuler
+  l'accord », l'avis une fois terminé. Admin : lecture seule + « Signaler un litige » (sur
+  l'accord). `CollaborationDetail` n'est plus qu'une **redirection** vers cette page (les
+  anciens liens d'e-mails/notifications continuent de marcher).
+- **`Collaboration` = « l'accord »** (le nom de table reste) : statuts réduits à
+  `en_cours` (« Accord conclu ») / `terminee` / `litige` / `annulee`. **Retirés** : la
+  déclaration/confirmation/contestation de paiement et les 4 étapes de livraison
+  (`CollaborationPayment`, `CollaborationDelivery`, `CollaborationDeliveryStatus`, leurs
+  events/listeners/notifications/mail `CollaborationPaymentDeclared*`/
+  `CollaborationDeliveryStepMarked*`). À la place : `Collaboration::markReceived(User)`
+  (acheteur seul, depuis `en_cours`) → `terminee` + `completed_at` + event
+  `CollaborationReceived` → `CollaborationReceivedNotification` (cloche du producteur, pas
+  d'e-mail) ; `whatsappLinkFor(User)` (partie seulement, pas une fois annulé).
+  `CollaborationPolicy::markReceived` ; `Gate::before` exclut `markReceived`/`cancel` sur un
+  accord (`$collaborationPartyOnly`). `CollaborationPaymentStatus` est **gardé** (utilisé par
+  `CropOrderPayment`). Migration `2026_12_28_000003_simplify_collaborations` : anciens
+  statuts → `en_cours` (livraison confirmée → `terminee`) ; tables
+  `collaboration_payments`/`collaboration_deliveries` **gardées en archive**, plus lues.
+  Les sections « Collaboration » et « Notifications » plus haut décrivent l'ancien parcours :
+  ce qui concerne paiement/livraison n'est plus vrai.
+- **`CropOrder` en sursis** : plus aucune commande structurée ne peut être créée
+  (formulaire supprimé, `CreateCropOrder` gardé pour les tests et les commandes
+  existantes). Les commandes déjà en cours restent consultables (`CropOrderDetail`, « Mes
+  commandes » — sections « Anciennes commandes » affichées seulement s'il y en a, tuile
+  « Anciennes commandes » du tableau de bord idem). À supprimer quand il n'y en a plus.
+- **Vocabulaire** : statuts de demande « En discussion », « Proposition à valider »,
+  « Accord conclu » ; tableau de bord « Accords en cours », « Mes affaires en cours » ;
+  back-office « Accords conclus » (`CollaborationResource`, lien « Ouvrir l'affaire »).
+- **Bugs corrigés au passage** : (1) liens WhatsApp — l'ancien code retirait le 0 initial,
+  or les numéros ivoiriens ont 10 chiffres depuis 2021 et gardent ce 0 à l'international
+  (+225 07…) : lien vers un mauvais numéro. Un seul helper `PhoneNumber::whatsappNumber()`/
+  `whatsappUrl()`, utilisé par `Order`, `PlaceListingOrder`, `ContactMessage`,
+  `RegistrationLead`, `CropOrder`, `Collaboration`. (2) « Commander » pré-remplissait le
+  prix UNITAIRE comme prix TOTAL : `CropOffer::indicativeTotalFor($qty)` (palier de prix
+  applicable, sinon prix indicatif × quantité).
+- **« Comment ça marche »** (`marche.steps`) : les 4 étapes Commandez / Discutez /
+  Mettez-vous d'accord / Confirmez la réception (seeder + migration
+  `2026_12_28_000004_update_market_steps`, qui ne remplace que des étapes jamais modifiées).
+
+### Tous les bandeaux dans le style de l'accueil
+
+- `<x-page-hero>` : **grande photo plein cadre + même voile sombre (`.hero-scrim`) + texte
+  clair ancré en bas**, sur TOUTES les pages (plus de photo encadrée ni de fond crème). La
+  variante ne change que la hauteur/la taille du titre (`default`, `detail`, `search`,
+  `compact`). Sans photo, une photo du site par défaut. Emplacements : `top`, `heading`,
+  défaut, `actions`, `stats`, `after`, **`background`** (remplace la photo — galerie de la
+  fiche produit, dont les vignettes dans `after` changent la photo de fond) et **`aside`**
+  (élément décoratif à droite, masqué sur mobile — sachet + sceau du Placali). L'ancien
+  emplacement `media` n'existe plus. Boutons `.btn.ghost`, pastilles de filtre, fil
+  d'Ariane, chiffres et infos clés ont leur version claire sous `.page-hero`.
+- **Nouvelles photos de fond modifiables** (Contenu du site · Pages) : `marche.products_image`
+  / `producers_image` / `needs_image`, `marketplace_section.image`, `contact.image`,
+  `legal.image` (les 3 pages), `erreurs.image` ; `placali.image_bg` est de nouveau affichée
+  (fond du bandeau), `image_product` = le sachet à droite. Photos par défaut dans le seeder
+  et la migration `2026_12_28_000005_add_page_hero_images` (seulement si le champ est vide).
+
+Tests : `tests/Feature/Espace/FourStepJourneyTest.php` (étapes, WhatsApp après l'accord,
+prix total pré-rempli, paliers), `tests/Feature/Connect/CollaborationTest.php` (réécrit :
+réception, WhatsApp, admin jamais à la place d'une partie), `tests/Unit/PhoneNumberTest.php`
+(format WhatsApp), `tests/Feature/MarketStepsMigrationTest.php`,
+`tests/Feature/PageHeroImagesTest.php`.
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.
@@ -2160,7 +2240,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 950 verts (fin de la Phase Bandeaux). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 961 verts (fin de la Phase « Simple » : mise en relation en 4 étapes + bandeaux façon accueil). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

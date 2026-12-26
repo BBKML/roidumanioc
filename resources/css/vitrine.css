@@ -279,92 +279,112 @@ p{margin:0;}
 }
 
 /* ---------- bandeaux de page (composant <x-page-hero>) ----------
-   UN seul langage pour le haut de toutes les pages publiques sauf l'accueil (qui garde sa
-   grande photo plein cadre) : même fond crème légèrement éclairé, même fil d'Ariane, même
-   typographie. 4 variantes : default (page principale — texte + photo encadrée), search
-   (catalogue du Marché — barre de recherche, pas de photo), detail (fiche formation/produit/
-   producteur — titre plus petit, infos clés, image), compact (contact, textes légaux,
-   erreurs — sans photo). Le padding haut dégage l'en-tête fixe (88px : logo 56px + 2rem). */
+   LE MÊME langage que le hero de l'accueil sur toutes les pages publiques (demande client :
+   « des héros différents d'une page à l'autre, le site fait bizarre ») : grande photo plein
+   cadre, même voile sombre (.hero-scrim), texte clair ancré en bas à gauche, mêmes boutons.
+   La variante ne change que la hauteur et la taille du titre : default (pages principales),
+   detail (fiches formation/produit/producteur), search (catalogues du Marché, barre de
+   recherche), compact (contact, textes légaux, erreurs). La photo passe sous l'en-tête fixe,
+   comme sur l'accueil ; le padding haut dégage cet en-tête (88px : logo 56px + 2rem). */
 .page-hero{
-  position:relative;
-  padding-top:calc(88px + clamp(1.3rem,3vw,2.1rem));
-  padding-bottom:clamp(3rem,6vw,4.6rem);
-  background:
-    radial-gradient(58rem 28rem at 100% 0%,rgba(198,149,47,.13),transparent 62%),
-    radial-gradient(42rem 24rem at 0% 100%,rgba(47,122,65,.08),transparent 60%),
-    var(--cream);
-  border-bottom:1px solid var(--sand);
+  position:relative;display:flex;align-items:flex-end;overflow:hidden;
+  min-height:min(560px,76vh);background:var(--soil);color:var(--cream);
 }
-.page-hero .wrap{display:grid;grid-template-columns:minmax(0,1fr);column-gap:clamp(2rem,5vw,4rem);align-items:center;}
-.page-hero.has-media .wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);}
-.page-hero-text{min-width:0;}
-.page-hero h1{font-size:clamp(2.2rem,4.6vw,3.5rem);margin:0 0 1.1rem;}
-.page-hero h1 em{font-style:normal;color:var(--leaf);}
-.page-hero .lead{margin-bottom:1.6rem;}
+.page-hero-bg{position:absolute;inset:0;z-index:0;}
+.page-hero-bg img{width:100%;height:100%;object-fit:cover;}
+.page-hero>.wrap{
+  position:relative;z-index:2;width:100%;
+  padding-top:calc(88px + clamp(1.4rem,3.5vw,2.4rem));padding-bottom:clamp(2.8rem,6vw,4.4rem);
+  display:grid;grid-template-columns:minmax(0,1fr);column-gap:clamp(2rem,5vw,4rem);align-items:end;
+}
+.page-hero.has-aside>.wrap{grid-template-columns:minmax(0,1fr) auto;}
+.page-hero-text{min-width:0;max-width:700px;}
+.page-hero h1{
+  color:var(--paper);font-size:clamp(2.3rem,5vw,3.9rem);font-weight:500;
+  line-height:1.02;letter-spacing:-.03em;margin:0 0 1.1rem;
+}
+.page-hero h1 em{font-style:italic;color:var(--gold-soft);}
+.page-hero .lead{color:rgba(246,242,230,.85);margin-bottom:1.7rem;}
 .page-hero-text>:last-child{margin-bottom:0;}
-.page-hero-actions{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;}
+.page-hero-actions{display:flex;flex-wrap:wrap;gap:.9rem;align-items:center;}
 .page-hero-actions form{margin:0;}
-.page-hero-stats{display:flex;flex-wrap:wrap;gap:1.6rem;margin-top:1.8rem;padding-top:1.5rem;border-top:1px solid var(--sand);}
+/* Boutons « fantômes » toujours en version claire sur la photo (comme .btn.on-dark.ghost). */
+.page-hero .btn.ghost{--fg:var(--cream);--bd:rgba(246,242,230,.32);}
+.page-hero .btn.ghost:hover{--bd:var(--cream);}
+.page-hero .btn.ghost .spinner{border-color:rgba(246,242,230,.3);border-top-color:var(--fg);}
+.page-hero-stats{display:flex;flex-wrap:wrap;gap:1.8rem;margin-top:1.9rem;padding-top:1.4rem;border-top:1px solid rgba(246,242,230,.2);}
 .page-hero-stats div{display:flex;flex-direction:column;}
-.page-hero-stats b{font-family:"Plus Jakarta Sans",sans-serif;font-weight:600;font-size:1.65rem;color:var(--soil);line-height:1;font-variant-numeric:tabular-nums;}
-.page-hero-stats span{font-size:.78rem;color:var(--ink-soft);margin-top:.35rem;}
-.page-hero-media{min-width:0;}
-.page-hero-figure{position:relative;margin:0;border-radius:28px;overflow:hidden;aspect-ratio:5/4;box-shadow:var(--shadow);border:1px solid var(--sand);background:var(--sand-2);}
-.page-hero-figure img{width:100%;height:100%;object-fit:cover;}
-/* Texte d'accompagnement plus long qu'un lead (description d'une fiche, citation…). */
-.page-hero-desc{color:var(--ink-soft);max-width:60ch;margin:0 0 1.4rem;line-height:1.65;}
-/* Infos clés d'une fiche : pastilles sur fond papier. */
+.page-hero-stats b{font-family:"Plus Jakarta Sans",sans-serif;font-weight:600;font-size:1.7rem;color:var(--paper);line-height:1;font-variant-numeric:tabular-nums;}
+.page-hero-stats span{font-size:.78rem;color:rgba(246,242,230,.72);margin-top:.35rem;}
+/* Texte d'accompagnement plus long qu'un lead (description d'une fiche). */
+.page-hero-desc{color:rgba(246,242,230,.82);max-width:62ch;margin:0 0 1.4rem;line-height:1.65;}
+.page-hero-desc a{color:var(--gold-soft);font-weight:700;}
+.page-hero-desc a:hover{text-decoration:underline;}
+/* Infos clés d'une fiche : pastilles translucides sur la photo. */
 .page-hero-meta{list-style:none;margin:0 0 1.6rem;padding:0;display:flex;flex-wrap:wrap;gap:.5rem;}
-.page-hero-meta li{display:inline-flex;align-items:center;gap:.4rem;padding:.42rem .85rem;border-radius:999px;background:var(--paper);border:1px solid var(--sand);font-size:.8rem;font-weight:700;color:var(--ink);line-height:1.2;}
-.page-hero-meta svg{width:15px;height:15px;flex:none;color:var(--leaf);}
-.page-hero-meta .is-verified{background:#e8f2eb;border-color:#cbe6d4;color:var(--leaf);}
+.page-hero-meta li{display:inline-flex;align-items:center;gap:.4rem;padding:.42rem .85rem;border-radius:999px;background:rgba(246,242,230,.12);border:1px solid rgba(246,242,230,.24);backdrop-filter:blur(6px);font-size:.8rem;font-weight:700;color:var(--cream);line-height:1.2;}
+.page-hero-meta svg{width:15px;height:15px;flex:none;color:var(--gold-soft);}
+.page-hero-meta .is-verified{background:rgba(59,154,79,.45);border-color:rgba(140,210,160,.5);color:#fff;}
+.page-hero-meta .is-verified svg{color:#fff;}
 .page-hero-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:.4rem;margin:0 0 1.5rem;}
-.page-hero-price b{font-size:1.7rem;font-weight:700;color:var(--soil);font-variant-numeric:tabular-nums;line-height:1;}
-.page-hero-price span{font-size:.86rem;color:var(--ink-soft);}
+.page-hero-price b{font-size:1.8rem;font-weight:700;color:var(--paper);font-variant-numeric:tabular-nums;line-height:1;}
+.page-hero-price span{font-size:.86rem;color:rgba(246,242,230,.75);}
 
 /* Logo d'un producteur, au-dessus du sur-titre de sa fiche. */
-.page-hero-logo{display:grid;place-content:center;width:64px;height:64px;margin-bottom:1rem;border-radius:18px;overflow:hidden;background:var(--paper);border:1px solid var(--sand);font-weight:800;font-size:1.2rem;color:var(--leaf);}
+.page-hero-logo{display:grid;place-content:center;width:64px;height:64px;margin-bottom:1rem;border-radius:18px;overflow:hidden;background:var(--paper);border:2px solid rgba(246,242,230,.6);font-weight:800;font-size:1.2rem;color:var(--leaf);}
 .page-hero-logo img{width:100%;height:100%;object-fit:cover;}
-/* Galerie d'une fiche produit (vignettes sous la photo principale). */
-.hero-gallery-thumbs{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem;}
-.hero-gallery-thumbs button{width:76px;height:58px;padding:0;border-radius:12px;overflow:hidden;border:2px solid transparent;background:var(--sand-2);opacity:.72;cursor:pointer;transition:opacity .15s ease,border-color .15s ease;}
+/* Galerie d'une fiche produit : les vignettes changent la photo de fond. */
+.hero-gallery-thumbs{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem;}
+.hero-gallery-thumbs button{width:76px;height:58px;padding:0;border-radius:12px;overflow:hidden;border:2px solid rgba(246,242,230,.35);background:rgba(246,242,230,.1);opacity:.75;cursor:pointer;transition:opacity .15s ease,border-color .15s ease;}
 .hero-gallery-thumbs button.on,.hero-gallery-thumbs button:hover{opacity:1;}
-.hero-gallery-thumbs button.on{border-color:var(--leaf);}
+.hero-gallery-thumbs button.on{border-color:var(--gold);}
+.hero-gallery-thumbs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
 .hero-gallery-thumbs img{width:100%;height:100%;object-fit:cover;}
 /* Première section de contenu juste sous un bandeau de page : pas besoin du grand
    espacement des sections de l'accueil, le bandeau sépare déjà. */
 .section.after-hero{padding-top:clamp(2rem,4.5vw,3.25rem);}
 .section.after-hero[id]{scroll-margin-top:6rem;}
 
-/* Citation (page du fondateur) et portrait en hauteur. */
-.page-hero-quote{margin:0 0 1.6rem;padding-left:1.1rem;border-left:3px solid var(--gold);font-size:clamp(1.05rem,1.6vw,1.22rem);line-height:1.55;font-style:italic;color:var(--ink);max-width:56ch;}
-.page-hero--portrait .page-hero-figure{aspect-ratio:4/5;max-height:620px;}
-.page-hero--portrait .page-hero-figure img{object-position:center 15%;}
+/* Citation (page du fondateur). */
+.page-hero-quote{margin:0 0 1.6rem;padding-left:1.1rem;border-left:3px solid var(--gold);font-size:clamp(1.05rem,1.6vw,1.22rem);line-height:1.55;font-style:italic;color:var(--paper);max-width:56ch;}
+
+/* Élément décoratif à droite (ex. sceau du Placali) — masqué sur mobile. */
+.page-hero-aside{align-self:center;}
 
 /* Fil d'Ariane */
 .crumbs{grid-column:1/-1;margin-bottom:clamp(1.3rem,3vw,2rem);}
-.crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .55rem;font-size:.8rem;font-weight:600;color:var(--ink-soft);}
+.crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .55rem;font-size:.8rem;font-weight:600;color:rgba(246,242,230,.7);}
 .crumbs li{display:inline-flex;align-items:center;gap:.55rem;min-width:0;}
 .crumbs li+li::before{content:"";width:5px;height:5px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);opacity:.55;flex:none;}
-.crumbs a{color:var(--leaf);}
+.crumbs a{color:var(--gold-soft);}
 .crumbs a:hover{text-decoration:underline;}
-.crumbs [aria-current]{color:var(--ink);max-width:42ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.crumbs a:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+.crumbs [aria-current]{color:var(--paper);max-width:42ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 
-/* Variantes */
-.page-hero--search,.page-hero--compact{padding-bottom:clamp(2.2rem,4.5vw,3.2rem);}
-.page-hero--search h1,.page-hero--compact h1{font-size:clamp(2rem,4vw,2.9rem);margin-bottom:.8rem;}
+/* Variantes : seules la hauteur et la taille du titre changent. */
+.page-hero--search{min-height:0;}
+.page-hero--compact{min-height:min(420px,62vh);}
+.page-hero--search h1,.page-hero--compact h1{font-size:clamp(2.1rem,4.4vw,3.2rem);margin-bottom:.8rem;}
 .page-hero--search .lead{max-width:64ch;margin-bottom:1.5rem;}
-.page-hero--compact .page-hero-text{max-width:780px;}
-.page-hero--detail h1{font-size:clamp(1.9rem,3.6vw,2.8rem);margin-bottom:.8rem;}
-.page-hero--detail .page-hero-figure{aspect-ratio:4/3;}
+.page-hero--search .page-hero-text{max-width:860px;}
+.page-hero--detail h1{font-size:clamp(2rem,4.2vw,3.2rem);margin-bottom:.8rem;}
 @media (max-width:860px){
-  .page-hero{padding-top:calc(88px + 1.1rem);}
-  .page-hero.has-media .wrap{grid-template-columns:minmax(0,1fr);}
-  .page-hero-media{order:-1;margin-bottom:1.6rem;}
-  .crumbs{order:-2;}
-  .page-hero-figure{max-width:560px;aspect-ratio:16/10;}
-  .page-hero--detail .page-hero-figure{aspect-ratio:4/3;}
+  .page-hero{min-height:min(520px,82vh);}
+  .page-hero--search{min-height:0;}
+  .page-hero--compact{min-height:min(380px,60vh);}
+  .page-hero>.wrap{padding-top:calc(88px + 1.2rem);}
+  .page-hero.has-aside>.wrap{grid-template-columns:minmax(0,1fr);}
+  .page-hero-aside{display:none;}
 }
+
+/* Sur la photo du bandeau : onglets du Marché, lien « Comment ça marche » et pastilles de
+   filtre passent en version claire (la barre de recherche reste une pilule blanche). */
+.page-hero .market-how{color:var(--gold-soft);}
+.page-hero .market-tabs a:focus-visible,.page-hero .market-how:focus-visible{outline-color:var(--gold);}
+.page-hero .hero-chips button,.page-hero .hero-chips a{background:rgba(246,242,230,.1);border-color:rgba(246,242,230,.26);color:var(--cream);backdrop-filter:blur(6px);}
+.page-hero .hero-chips button:hover,.page-hero .hero-chips a:hover{border-color:var(--cream);color:#fff;}
+.page-hero .hero-chips .on,.page-hero .hero-chips .on:hover{background:var(--paper);border-color:var(--paper);color:var(--soil);}
+.page-hero .hero-chips button:focus-visible,.page-hero .hero-chips a:focus-visible{outline-color:var(--gold);}
 
 /* ---------- Le Marché : rubriques (composant <x-market-nav>) ---------- */
 .market-nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem 1.4rem;margin:0 0 1.8rem;}
@@ -534,11 +554,14 @@ p{margin:0;}
 @media (max-width:560px){.pillars{grid-template-columns:1fr;}}
 
 /* Sceau « Qualité royale » posé sur la photo du bandeau de la page Placali. */
-.page-hero-figure .seal{
-  position:absolute;right:1rem;top:1rem;width:92px;height:92px;border-radius:50%;
+/* Placali : photo du sachet + sceau, à droite du bandeau (ordinateur uniquement). */
+.page-hero-product{position:relative;margin:0;width:min(290px,24vw);}
+.page-hero-product img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:24px;border:4px solid rgba(246,242,230,.85);box-shadow:0 26px 50px -20px rgba(0,0,0,.6);}
+.page-hero-product .seal{
+  position:absolute;right:-1.2rem;top:-1.2rem;width:104px;height:104px;border-radius:50%;
   background:var(--gold);color:var(--soil);display:grid;place-content:center;text-align:center;
-  font-size:.78rem;font-weight:700;line-height:1.15;
-  box-shadow:0 12px 26px -8px rgba(0,0,0,.45);transform:rotate(8deg);
+  font-size:.8rem;font-weight:700;line-height:1.15;
+  box-shadow:0 14px 30px -8px rgba(0,0,0,.55);transform:rotate(8deg);
 }
 
 /* ---------- mise en relation producteurs/acheteurs (accueil, §14) ---------- */
@@ -860,7 +883,7 @@ p{margin:0;}
 }
 
 /* ---------- compte à rebours du prochain événement (bandeau de la page /evenements,
-   <x-page-hero>) — encart papier posé sur le fond crème du bandeau. ---------- */
+   <x-page-hero>) — encart papier posé sur la photo du bandeau. ---------- */
 .event-countdown{display:flex;gap:.6rem;}
 .event-countdown div{display:flex;flex-direction:column;align-items:center;flex:1;}
 .event-countdown b{font-family:"Plus Jakarta Sans",sans-serif;font-weight:600;font-size:1.15rem;color:var(--soil);font-variant-numeric:tabular-nums;line-height:1;}
@@ -946,9 +969,8 @@ p{margin:0;}
 @media (max-width:480px){.floating-actions{right:.8rem;bottom:.8rem;}.fab{width:46px;height:46px;}.fab svg{width:21px;height:21px;}}
 
 /* ---------- page d'erreur (404 & co) ---------- */
-/* Pages d'erreur : bandeau compact, un peu plus haut pour ne pas finir en page « tronquée ». */
-.page-hero--error{padding-bottom:clamp(4rem,12vh,8rem);}
-.page-hero--error .page-hero-text{min-height:min(42vh,360px);}
+/* Pages d'erreur : bandeau un peu plus haut pour ne pas finir en page « tronquée ». */
+.page-hero--error{min-height:min(620px,86vh);}
 
 /* ==========================================================================
    Page de vente d'une formation (/formations/{slug}) — façon systeme.io
@@ -956,7 +978,7 @@ p{margin:0;}
    ========================================================================== */
 .fs-section{padding-top:0;}
 .page-hero+.fs-section{padding-top:clamp(2rem,4.5vw,3.25rem);}
-.page-hero-actions .fs-cta-note{flex-basis:100%;margin:0;}
+.page-hero-actions .fs-cta-note{flex-basis:100%;margin:0;color:rgba(246,242,230,.8);}
 .fs-narrow{max-width:860px;}
 .fs-h2{font-size:clamp(1.35rem,2.6vw,1.8rem);margin:0 0 .6rem;letter-spacing:-.01em;}
 .fs-muted{color:var(--ink-soft);margin:0 0 1rem;}

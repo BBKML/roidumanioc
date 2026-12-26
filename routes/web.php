@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Espace\Pages\ContactOffer;
 use App\Http\Controllers\AccountRedirectController;
 use App\Http\Controllers\Admin\NewsletterExportController;
 use App\Http\Controllers\Admin\RegistrationLeadExportController;
@@ -47,7 +48,6 @@ use App\Livewire\Admin\RegistrationForms as AdminRegistrationForms;
 use App\Livewire\Admin\RegistrationLeads as AdminRegistrationLeads;
 use App\Livewire\Admin\Reviews as AdminReviews;
 use App\Livewire\Admin\ShopProducts;
-use App\Livewire\Buyer\CropOrderForm as BuyerCropOrderForm;
 use App\Livewire\Buyer\Favorites as BuyerFavorites;
 use App\Livewire\Buyer\NeedForm as BuyerNeedForm;
 use App\Livewire\Buyer\NeedQuotes as BuyerNeedQuotes;
@@ -78,6 +78,7 @@ use App\Livewire\Public\Needs as PublicNeeds;
 use App\Livewire\Public\Producers as PublicProducers;
 use App\Livewire\Public\ProducerShow as PublicProducerShow;
 use App\Livewire\Public\ProductShow as PublicProductShow;
+use App\Models\CropOffer;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Route;
 
@@ -218,10 +219,10 @@ Route::middleware(['auth', 'active'])->prefix('mon-espace-ancien')->name('learne
         Route::get('/offres/{offer}/contacter', ConnectRequestOffer::class)
             ->middleware('throttle:10,1')->name('offers.contact');
         Route::get('/demandes', BuyerRequests::class)->name('requests');
-        // Parcours de commande structuré (§1/§2) — distinct de la mise en relation par chat
-        // ci-dessus : formulaire de commande, jamais acceptée automatiquement.
-        Route::get('/offres/{offer}/commander', BuyerCropOrderForm::class)
-            ->middleware('throttle:10,1')->name('crop-orders.create');
+        // Ancienne commande directe : un seul bouton « Commander » ouvre désormais une
+        // demande (parcours Demande → Discussion → Accord → Reçu) — l'adresse y renvoie.
+        Route::get('/offres/{offer}/commander', fn (CropOffer $offer) => redirect()->to(ContactOffer::getUrl(['offer' => $offer])))
+            ->name('crop-orders.create');
     });
 
     // Détail d'une demande de mise en relation — partagé, gardé par ConnectionRequestPolicy

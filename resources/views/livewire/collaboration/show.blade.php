@@ -59,9 +59,9 @@
     </div>
   </div>
 
-  <div class="grid g-3">
+  <div class="grid">
 
-    {{-- Bloc 1 : Accord — résumé de commande façon document plutôt qu'un simple
+    {{-- Accord — résumé de commande façon document plutôt qu'un simple
          paragraphe (imprimable : c'est l'écran qui fait foi une fois la collaboration
          confirmée). --}}
     <div class="mkt-card pad-lg">
@@ -81,9 +81,17 @@
         <p style="font-size:.86rem;white-space:pre-line">{{ $c->terms_note }}</p>
       @endif
 
-      @if ($canCancel)
-        <button class="mkt-btn danger" style="margin-top:1rem" wire:click="cancel" data-confirm="Annuler cette collaboration ?">Annuler</button>
-      @endif
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
+        @if ($whatsappUrl)
+          <a class="mkt-btn" href="{{ $whatsappUrl }}" target="_blank" rel="noopener">Écrire sur WhatsApp (paiement et livraison)</a>
+        @endif
+        @if ($canMarkReceived)
+          <button class="mkt-btn" wire:click="markReceived" data-confirm="Confirmez-vous avoir bien reçu la marchandise ?">J'ai bien reçu la marchandise</button>
+        @endif
+        @if ($canCancel)
+          <button class="mkt-btn danger" wire:click="cancel" data-confirm="Annuler cet accord ?">Annuler l'accord</button>
+        @endif
+      </div>
 
       @if ($isViewerAdmin && $canDispute)
         <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
@@ -100,102 +108,6 @@
           @endif
         </div>
       @endif
-    </div>
-
-    {{-- Bloc 2 : Paiement --}}
-    <div class="mkt-card pad-lg">
-      <div class="mkt-card-head"><h3>Paiement</h3></div>
-
-      @if ($latestPayment)
-        <p style="font-size:.86rem;margin:0 0 .3rem">
-          {{ number_format($latestPayment->amount_declared, 0, ',', ' ') }} FCFA · {{ $latestPayment->method }}
-        </p>
-        <x-adm.pill :status="$latestPayment->status" />
-        @if ($latestPayment->note)
-          <p class="muted" style="font-size:.82rem;margin-top:.6rem;white-space:pre-line">{{ $latestPayment->note }}</p>
-        @endif
-      @else
-        <p class="muted" style="font-size:.84rem">Aucun paiement déclaré pour l'instant.</p>
-      @endif
-
-      @if ($canDeclarePayment)
-        <form wire:submit="declarePayment" style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
-          <div class="field">
-            <label>Montant payé (FCFA)</label>
-            <input type="number" min="1" wire:model="amountDeclared">
-            @error('amountDeclared') <span class="inline-err">{{ $message }}</span> @enderror
-          </div>
-          <div class="field">
-            <label>Moyen de paiement</label>
-            <input type="text" wire:model="method" placeholder="Ex. Mobile Money, espèces, virement">
-            @error('method') <span class="inline-err">{{ $message }}</span> @enderror
-          </div>
-          <div class="field">
-            <label>Précisions <span class="muted">(facultatif)</span></label>
-            <textarea wire:model="paymentNote" rows="2" placeholder="Référence de transaction, contexte…"></textarea>
-            @error('paymentNote') <span class="inline-err">{{ $message }}</span> @enderror
-          </div>
-          <p class="muted" style="font-size:.76rem">
-            Cette déclaration ne constitue pas une preuve bancaire automatique — c'est au producteur de vérifier la réception réelle avant de confirmer.
-          </p>
-          <button type="submit" class="mkt-btn">Déclarer le paiement</button>
-        </form>
-      @endif
-
-      @if ($canRespondToPayment)
-        <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--sand)">
-          <p class="muted" style="font-size:.76rem;font-weight:700">
-            ⚠️ Cette confirmation ne constitue pas une preuve bancaire automatique. Vérifiez la réception réelle des fonds avant de confirmer.
-          </p>
-          <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.6rem">
-            <button class="mkt-btn" wire:click="confirmPayment" data-confirm="Confirmez-vous avoir bien reçu ce paiement ?">J'ai vérifié, confirmer</button>
-            @if (! $showContestForm)
-              <button type="button" class="mkt-btn danger" wire:click="$set('showContestForm', true)">Contester</button>
-            @endif
-          </div>
-          @if ($showContestForm)
-            <div class="field" style="margin-top:.8rem">
-              <label>Pourquoi contestez-vous cette déclaration ?</label>
-              <textarea wire:model="contestReason" rows="3"></textarea>
-              @error('contestReason') <span class="inline-err">{{ $message }}</span> @enderror
-            </div>
-            <button class="mkt-btn danger" wire:click="contestPayment">Confirmer la contestation</button>
-            <button type="button" class="mkt-btn secondary" wire:click="$set('showContestForm', false)">Annuler</button>
-          @endif
-        </div>
-      @endif
-    </div>
-
-    {{-- Bloc 3 : Livraison --}}
-    <div class="mkt-card pad-lg">
-      <div class="mkt-card-head"><h3>Livraison</h3></div>
-
-      @php $deliveryStatus = $c->delivery?->status; @endphp
-      <div class="stepper">
-        @foreach ($deliverySteps as $i => $step)
-          @php
-            $dIndex = $deliveryStatus ? array_search($deliveryStatus, $deliverySteps, true) : 0;
-            $dState = $i < $dIndex ? 'is-done' : ($i === $dIndex ? 'is-current' : 'upcoming');
-          @endphp
-          <div class="step {{ $dState }}">
-            <div class="step-dot">{{ $dState === 'is-done' ? '✓' : $i + 1 }}</div>
-            <div class="step-line"></div>
-            <div class="step-body"><b>{{ $step->label() }}</b></div>
-          </div>
-        @endforeach
-      </div>
-
-      <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
-        @if ($canMarkEnCours)
-          <button class="mkt-btn" wire:click="markDeliveryStep('en_cours')">Marquer « en cours »</button>
-        @endif
-        @if ($canMarkEffectuee)
-          <button class="mkt-btn" wire:click="markDeliveryStep('effectuee')">Marquer « effectuée »</button>
-        @endif
-        @if ($canMarkReceptionnee)
-          <button class="mkt-btn" wire:click="markDeliveryStep('receptionnee')" data-confirm="Confirmez-vous avoir bien reçu la marchandise ?">J'ai reçu, confirmer</button>
-        @endif
-      </div>
     </div>
 
   </div>

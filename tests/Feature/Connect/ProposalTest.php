@@ -182,7 +182,7 @@ class ProposalTest extends TestCase
         $this->assertSame('collaboration_confirmee', $this->connectionRequest->status->value);
 
         $collaboration = Collaboration::where('connection_request_id', $this->connectionRequest->id)->firstOrFail();
-        $this->assertNotNull($collaboration->delivery);
+        $this->assertSame('en_cours', $collaboration->status->value);
     }
 
     /**
@@ -232,7 +232,7 @@ class ProposalTest extends TestCase
     public function test_the_parent_screen_reflects_the_status_change_made_from_the_chat(): void
     {
         Livewire::actingAs($this->producerUser)->test(ConnectShow::class, ['connectionRequest' => $this->connectionRequest])
-            ->assertSee('Négociation');
+            ->assertSee('En discussion');
 
         $this->connectionRequest->propose($this->producerUser);
 

@@ -28,6 +28,8 @@
   :eyebrow="$heroText('eyebrow', 'site.contact.eyebrow')"
   :title="$heroText('title', 'site.contact.heading')"
   :lead="$heroText('lead', 'site.contact.lead')"
+  :image="asset(data_get($page, 'image.src') ?: 'img/intrant-bidon.jpg')"
+  :image-alt="data_get($page, 'image.alt', '')"
   :crumbs="[[__('site.contact.eyebrow')]]"
 />
 

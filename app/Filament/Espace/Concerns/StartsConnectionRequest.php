@@ -40,7 +40,7 @@ trait StartsConnectionRequest
         return $schema
             ->statePath('data')
             ->components([
-                Text::make('Pré-rempli avec les valeurs annoncées — ajustez si vous négociez, ou videz ces champs pour simplement discuter d\'abord.'),
+                Text::make('Pré-rempli avec les valeurs annoncées : ajustez-les, ou videz-les pour d\'abord discuter.'),
                 Grid::make(['default' => 1, 'sm' => 2])->schema([
                     TextInput::make('quantity')
                         ->label('Quantité souhaitée ('.$this->unitLabel().')')
@@ -49,7 +49,7 @@ trait StartsConnectionRequest
                         ->maxValue(99999999.99)
                         ->requiredWith('price_total'),
                     TextInput::make('price_total')
-                        ->label('Prix proposé (facultatif)')
+                        ->label('Prix total proposé (facultatif)')
                         ->integer()
                         ->minValue(1)
                         ->suffix('FCFA'),

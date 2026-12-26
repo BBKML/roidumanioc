@@ -10,7 +10,7 @@ use Livewire\Component;
  * grille tarifaire dégressive, fiche technique, producteur, avis, produits associés,
  * simulateur de quantité. Aucune coordonnée personnelle (§8.2, même garde que le reste du
  * catalogue) : les CTA renvoient vers les vrais parcours existants (devis via
- * Connect\RequestOffer, commande directe via Buyer\CropOrderForm) — jamais un nouveau
+ * Connect\RequestOffer / ContactOffer — un seul bouton « Commander ») — jamais un nouveau
  * circuit de contact parallèle.
  */
 class ProductShow extends Component

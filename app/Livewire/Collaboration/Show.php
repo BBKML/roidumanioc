@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Collaboration;
 
-use App\Enums\CollaborationDeliveryStatus;
 use App\Enums\CollaborationStatus;
 use App\Models\Collaboration;
 use Illuminate\Support\Facades\Auth;
@@ -10,23 +9,14 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * « Ma collaboration » — 3 blocs (Accord / Paiement / Livraison), même langage visuel
- * de stepper que Connect\Show (Phase 5).
+ * « Ma collaboration » de l'ancien espace (en sursis, cf. CLAUDE.md) — l'accord, le lien
+ * WhatsApp et « J'ai bien reçu » (parcours simplifié : paiement et livraison se règlent
+ * directement entre les deux parties).
  */
 #[Layout('components.layouts.learner')]
 class Show extends Component
 {
     public Collaboration $collaboration;
-
-    public string $amountDeclared = '';
-
-    public string $method = '';
-
-    public string $paymentNote = '';
-
-    public string $contestReason = '';
-
-    public bool $showContestForm = false;
 
     public string $disputeReason = '';
 
@@ -39,58 +29,12 @@ class Show extends Component
         $this->collaboration = $collaboration;
     }
 
-    public function declarePayment(): void
+    public function markReceived(): void
     {
-        $this->authorize('declarePayment', $this->collaboration);
+        $this->authorize('markReceived', $this->collaboration);
 
-        $this->validate([
-            'amountDeclared' => ['required', 'integer', 'min:1'],
-            'method' => ['required', 'string', 'max:60'],
-            'paymentNote' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        if ($this->collaboration->declarePayment(Auth::user(), (int) $this->amountDeclared, $this->method, $this->paymentNote ?: null)) {
-            $this->reset('amountDeclared', 'method', 'paymentNote');
-            $this->dispatch('notify', message: 'Paiement déclaré.');
-        }
-
-        $this->collaboration->refresh();
-    }
-
-    public function confirmPayment(): void
-    {
-        $this->authorize('confirmPayment', $this->collaboration);
-
-        if ($this->collaboration->confirmPayment(Auth::user())) {
-            $this->dispatch('notify', message: 'Paiement confirmé.');
-        }
-
-        $this->collaboration->refresh();
-    }
-
-    public function contestPayment(): void
-    {
-        $this->authorize('contestPayment', $this->collaboration);
-
-        $this->validate(['contestReason' => ['required', 'string', 'max:500']]);
-
-        if ($this->collaboration->contestPayment(Auth::user(), $this->contestReason)) {
-            $this->reset('contestReason');
-            $this->showContestForm = false;
-            $this->dispatch('notify', message: 'Paiement contesté — l\'acheteur peut redéclarer.');
-        }
-
-        $this->collaboration->refresh();
-    }
-
-    public function markDeliveryStep(string $to): void
-    {
-        $status = CollaborationDeliveryStatus::from($to);
-
-        $this->authorize('markDeliveryStep', [$this->collaboration, $status]);
-
-        if ($this->collaboration->markDeliveryStep(Auth::user(), $status)) {
-            $this->dispatch('notify', message: 'Étape de livraison mise à jour.');
+        if ($this->collaboration->markReceived(Auth::user())) {
+            $this->dispatch('notify', message: 'Merci ! Affaire terminée.');
         }
 
         $this->collaboration->refresh();
@@ -132,14 +76,8 @@ class Show extends Component
             'currentIndex' => in_array($c->status, CollaborationStatus::happyPath(), true)
                 ? array_search($c->status, CollaborationStatus::happyPath(), true)
                 : null,
-            'deliverySteps' => CollaborationDeliveryStatus::steps(),
-            'payments' => $c->payments()->latest()->get(),
-            'latestPayment' => $c->payments()->latest()->first(),
-            'canDeclarePayment' => $c->canDeclarePaymentBy($user),
-            'canRespondToPayment' => $c->canRespondToPaymentBy($user),
-            'canMarkEnCours' => $c->canMarkDeliveryStepBy($user, CollaborationDeliveryStatus::EnCours),
-            'canMarkEffectuee' => $c->canMarkDeliveryStepBy($user, CollaborationDeliveryStatus::Effectuee),
-            'canMarkReceptionnee' => $c->canMarkDeliveryStepBy($user, CollaborationDeliveryStatus::Receptionnee),
+            'canMarkReceived' => $c->canMarkReceivedBy($user),
+            'whatsappUrl' => $c->status === CollaborationStatus::EnCours ? $c->whatsappLinkFor($user) : null,
             'canCancel' => $c->canBeCancelledBy($user),
             'canDispute' => $c->canBeDisputedBy($user),
             'isViewerAdmin' => $user->isAdmin() && ! $c->isParty($user),

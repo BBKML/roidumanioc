@@ -198,10 +198,13 @@ return [
             ['eyebrow', 'text', 'Bandeau — sur-titre commun aux pages du Marché'],
             ['products_title', 'text', 'Bandeau de la page Produits — titre'],
             ['products_lead', 'textarea', 'Bandeau de la page Produits — texte'],
+            ['products_image', 'image', 'Bandeau de la page Produits — photo de fond'],
             ['producers_title', 'text', 'Bandeau de la page Producteurs — titre'],
             ['producers_lead', 'textarea', 'Bandeau de la page Producteurs — texte'],
+            ['producers_image', 'image', 'Bandeau de la page Producteurs — photo de fond'],
             ['needs_title', 'text', 'Bandeau de la page Besoins des acheteurs — titre'],
             ['needs_lead', 'textarea', 'Bandeau de la page Besoins des acheteurs — texte'],
+            ['needs_image', 'image', 'Bandeau de la page Besoins des acheteurs — photo de fond'],
             ['how_title', 'text', '« Comment ça marche » — titre'],
             ['how_lead', 'textarea', '« Comment ça marche » — texte d\'intro'],
         ],
@@ -218,6 +221,7 @@ return [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
             ['title', 'text', 'Bandeau — titre'],
             ['lead', 'textarea', "Bandeau — texte d'intro"],
+            ['image', 'image', 'Bandeau — photo de fond'],
         ],
     ],
     'communaute_page' => [
@@ -262,8 +266,8 @@ return [
             ['price', 'text', 'Bandeau — prix'],
             ['price_detail', 'text', 'Bandeau — détail du prix'],
             ['button', 'text', 'Bandeau — texte du bouton (mène à la page Contact)'],
-            ['image_product', 'image', 'Bandeau — photo du sachet'],
-            ['image_bg', 'image', 'Image de fond (plus affichée sur le site)'],
+            ['image_product', 'image', 'Bandeau — photo du sachet (à droite, sur ordinateur)'],
+            ['image_bg', 'image', 'Bandeau — photo de fond'],
         ],
     ],
     'fondateur' => [
@@ -297,6 +301,7 @@ return [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
             ['title', 'text', 'Bandeau — titre'],
             ['lead', 'textarea', "Bandeau — texte d'intro"],
+            ['image', 'image', 'Bandeau — photo de fond'],
         ],
     ],
     'legal' => [
@@ -304,6 +309,7 @@ return [
         'nav' => ['group' => 'pages', 'label' => 'Textes légaux', 'icon' => 'heroicon-o-scale', 'preview' => 'legal.notice'],
         'hint' => 'les 3 pages légales : bandeau (titre + texte court) puis le texte fourni par Le Roi du Manioc — à coller tel quel, jamais rédigé ici',
         'fields' => [
+            ['image', 'image', 'Bandeau des trois pages — photo de fond'],
             ['notice_title', 'text', 'Mentions légales — bandeau : titre'],
             ['notice_lead', 'textarea', 'Mentions légales — bandeau : texte court (facultatif)'],
             ['mentions_legales', 'html', 'Mentions légales / CGU — HTML autorisé', ['editor' => 'rich', 'max' => 100000]],
@@ -323,6 +329,7 @@ return [
         'nav' => ['group' => 'pages', 'label' => "Pages d'erreur", 'icon' => 'heroicon-o-exclamation-triangle', 'preview' => null],
         'hint' => 'bandeau des pages affichées en cas de lien cassé (404), d\'accès refusé (403), de page expirée (419) ou de trop nombreuses tentatives (429)',
         'fields' => [
+            ['image', 'image', 'Bandeau des pages d\'erreur — photo de fond'],
             ['not_found_title', 'text', 'Page introuvable (404) — titre'],
             ['not_found_lead', 'textarea', 'Page introuvable (404) — texte'],
             ['forbidden_title', 'text', 'Accès refusé (403) — titre'],

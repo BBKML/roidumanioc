@@ -20,6 +20,8 @@
   :eyebrow="__('site.errors.eyebrow', ['code' => $code])"
   :title="$title"
   :lead="$errorText($kind.'_lead')"
+  :image="asset(data_get($erreurs, 'image.src') ?: 'img/sol-billons.jpg')"
+  :image-alt="data_get($erreurs, 'image.alt', '')"
   :crumbs="[[__('site.errors.eyebrow', ['code' => $code])]]"
 >
   <x-slot:actions>

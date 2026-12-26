@@ -19,6 +19,8 @@ return [
     ],
     'crumbs' => 'Breadcrumb',
     'market' => [
+        'order_button' => 'Order',
+        'order_hint' => 'Quantity and price are confirmed with the producer before you agree. No payment on the site.',
         'tabs_label' => 'Market sections',
         'products' => 'Products',
         'producers' => 'Producers',

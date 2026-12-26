@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrderPaymentMode;
 use App\Enums\OrderStatus;
+use App\Support\PhoneNumber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -109,20 +110,15 @@ class Order extends Model
     /** Lien wa.me pré-rempli pour prévenir le client (gratuit, sans API). */
     public function whatsappLink(): ?string
     {
-        $number = preg_replace('/\D+/', '', (string) $this->contact_phone);
-        if ($number === '') {
+        if (PhoneNumber::whatsappNumber($this->contact_phone) === null) {
             return null;
-        }
-        // Numéro local ivoirien -> préfixe 225.
-        if (strlen($number) <= 10) {
-            $number = '225'.ltrim($number, '0');
         }
 
         $status = $this->status->label();
         $text = "Bonjour, votre commande *{$this->reference}* ({$this->item_label}) : {$status}."
             .($this->isPayOnDelivery() ? ' Montant à préparer : '.number_format($this->total(), 0, ',', ' ').' FCFA.' : '');
 
-        return 'https://wa.me/'.$number.'?text='.rawurlencode($text);
+        return PhoneNumber::whatsappUrl($this->contact_phone, $text);
     }
 
     private function adjustStock(int $delta): void

@@ -20,7 +20,7 @@ class ContactOffer extends EspacePage
 
     protected static ?string $slug = 'acheteur/offres/{offer}/contacter';
 
-    protected static ?string $title = 'Demander un devis';
+    protected static ?string $title = 'Commander';
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -39,13 +39,13 @@ class ContactOffer extends EspacePage
 
         $this->form->fill([
             'quantity' => (float) $offer->quantity,
-            'price_total' => $offer->price_indicative,
+            'price_total' => $offer->indicativeTotalFor((float) $offer->quantity),
         ]);
     }
 
     public function getSubheading(): ?string
     {
-        return 'La mise en relation se fait via la plateforme — vos coordonnées personnelles ne sont jamais partagées automatiquement.';
+        return 'Indiquez la quantité et le prix total que vous proposez. Si le producteur accepte, l\'accord est conclu ; sinon, vous en discutez avec lui. Aucun paiement sur le site.';
     }
 
     protected function requesterRole(): string
@@ -60,7 +60,7 @@ class ContactOffer extends EspacePage
 
     protected function sentNotificationTitle(): string
     {
-        return 'Demande envoyée.';
+        return 'Commande envoyée au producteur.';
     }
 
     protected function unitLabel(): string
@@ -77,7 +77,7 @@ class ContactOffer extends EspacePage
         $qty = rtrim(rtrim(number_format((float) $offer->quantity, 2, ',', ' '), '0'), ',');
 
         return [
-            'submitLabel' => 'Envoyer la demande',
+            'submitLabel' => 'Envoyer ma commande',
             'summary' => [
                 'title' => $offer->product_name,
                 'subtitle' => $offer->producerProfile->business_name.' · '.$offer->location,

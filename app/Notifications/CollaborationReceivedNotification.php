@@ -6,13 +6,8 @@ use App\Filament\Espace\Pages\CollaborationDetail;
 use App\Models\Collaboration;
 use Illuminate\Notifications\Notification;
 
-/**
- * Phase 9 (§24) — in-app via ce canal ; l'e-mail associé (fort enjeu) est envoyé
- * séparément par App\Listeners\SendPaymentDeclaredMail (classe Mail dédiée). Toujours
- * l'acheteur qui déclare, toujours le producteur qui est notifié (cf.
- * Collaboration::canDeclarePaymentBy).
- */
-class CollaborationPaymentDeclaredNotification extends Notification
+/** In-app uniquement (pas un événement à fort enjeu : l'affaire est close, rien à faire d'urgent). */
+class CollaborationReceivedNotification extends Notification
 {
     public function __construct(public Collaboration $collaboration) {}
 
@@ -26,10 +21,10 @@ class CollaborationPaymentDeclaredNotification extends Notification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'type' => 'collaboration_payment_declared',
-            'title' => 'Paiement déclaré',
+            'type' => 'collaboration_received',
+            'title' => 'Marchandise reçue',
             'message' => sprintf(
-                "L'acheteur a déclaré un paiement pour « %s ». Vérifiez et confirmez la réception.",
+                "L'acheteur a confirmé la réception de « %s ». Vous pouvez lui laisser un avis.",
                 $this->collaboration->agreed_product,
             ),
             'url' => CollaborationDetail::getUrl(['collaboration' => $this->collaboration]),

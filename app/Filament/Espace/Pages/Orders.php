@@ -94,8 +94,11 @@ class Orders extends EspacePage
         $data = [
             'payments' => $user->payments()->whereNotNull('order_id')->latest('submitted_at')->get(),
             'orders' => $user->orders()->latest('ordered_at')->get(),
-            'isProducer' => $user->isProducer(),
-            'isBuyer' => $user->isBuyer(),
+            // Commandes directes (CropOrder) : plus aucune nouvelle n'est créée (un seul bouton
+            // « Commander » ouvre une demande, suivie dans « Mes demandes ») — la section ne
+            // s'affiche que pour qui en a encore.
+            'isProducer' => $user->isProducer() && $user->producerProfile->cropOrders()->exists(),
+            'isBuyer' => $user->isBuyer() && $user->buyerProfile->cropOrders()->exists(),
         ];
 
         if ($data['isProducer']) {

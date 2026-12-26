@@ -55,6 +55,24 @@ class CropOffer extends Model
         return $this->hasMany(CropOrder::class);
     }
 
+    /**
+     * Prix TOTAL indicatif pour une quantité : prix unitaire du palier dégressif atteint (le
+     * plus haut `min_quantity` ≤ quantité), sinon `price_indicative` — qui est un prix PAR
+     * UNITÉ. Null si aucun prix n'est annoncé (« à convenir »). Sert à pré-remplir le prix
+     * total d'une commande (avant : le prix unitaire y était recopié tel quel).
+     */
+    public function indicativeTotalFor(float $quantity): ?int
+    {
+        $tier = $this->priceTiers
+            ->filter(fn (CropOfferPriceTier $t) => (float) $t->min_quantity <= $quantity)
+            ->sortByDesc(fn (CropOfferPriceTier $t) => (float) $t->min_quantity)
+            ->first();
+
+        $unitPrice = $tier?->price ?? $this->price_indicative;
+
+        return $unitPrice ? (int) round($unitPrice * $quantity) : null;
+    }
+
     /** Visible publiquement : statut publiée, en stock, propriétaire actif (pas suspendu). */
     public function scopePublished(Builder $query): Builder
     {

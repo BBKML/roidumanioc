@@ -7,6 +7,8 @@
       :eyebrow="$marche['eyebrow'] ?? null"
       :title="filled($marche['products_title'] ?? null) ? $marche['products_title'] : __('site.market.products')"
       :lead="$marche['products_lead'] ?? null"
+      :image="asset(data_get($marche, 'products_image.src') ?: 'img/recolte-village.jpg')"
+      :image-alt="data_get($marche, 'products_image.alt', '')"
       :crumbs="[[__('site.nav.connect'), route('products.index')], [__('site.market.products')]]">
     <x-slot:top><x-market-nav active="products" /></x-slot:top>
 
@@ -107,7 +109,7 @@
                 </div>
                 <div class="mkt-product-actions">
                   <a href="{{ route('products.show', $offer) }}" class="mkt-btn secondary sm">Voir le produit</a>
-                  <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn sm">Demander un devis</a>
+                  <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn sm">{{ __('site.market.order_button') }}</a>
                 </div>
               </article>
             @endforeach

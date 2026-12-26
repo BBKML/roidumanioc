@@ -1,32 +1,44 @@
 @props([
-    // default : page principale (texte + photo encadrée) · search : page de catalogue (barre de
-    // recherche à la place des boutons, sans photo) · detail : fiche (formation, produit,
-    // producteur) · compact : page utilitaire (contact, textes légaux, erreurs), sans photo.
+    // Même style pour toutes les pages ; la variante ne change que la hauteur et la taille
+    // du titre. default : page principale · search : catalogue (barre de recherche) ·
+    // detail : fiche (formation, produit, producteur) · compact : contact, textes légaux,
+    // erreurs.
     'variant' => 'default',
     'eyebrow' => null,
     'title' => null,
     'lead' => null,
-    // URL complète de la photo (asset()/Storage déjà appliqué par l'appelant).
+    // URL complète de la photo de fond (asset()/Storage déjà appliqué par l'appelant).
+    // Sans photo, une photo du site par défaut : aucun bandeau ne reste sans image.
     'image' => null,
     'imageAlt' => '',
     // Fil d'Ariane après « Accueil » (ajouté d'office) : [['Libellé', url], …, ['Page courante']].
     'crumbs' => [],
 ])
 {{--
-    Bandeau de haut de page commun à TOUT le site public, sauf l'accueil (qui garde sa grande
-    photo plein cadre). Même fond, même typographie, même fil d'Ariane partout ; seules la
-    présence d'une photo et la densité changent selon la variante.
+    Bandeau de haut de page commun à TOUT le site public : le même langage que le hero de
+    l'accueil (grande photo plein cadre, voile sombre, texte clair ancré en bas à gauche),
+    pour que toutes les pages se ressemblent.
     Emplacements facultatifs : `top` (au-dessus du sur-titre — ex. onglets du Marché),
     `heading` (titre en HTML au lieu de `title`), le contenu par défaut (sous le texte :
     barre de recherche, infos clés…), `actions` (boutons), `stats` (chiffres réels), `after`
-    (sous les boutons — ex. compte à rebours) et `media` (remplace la photo — ex. galerie
-    d'une fiche produit).
+    (sous les boutons — ex. compte à rebours, vignettes d'une galerie), `background`
+    (remplace la photo de fond — ex. galerie d'une fiche produit) et `aside` (petit élément
+    décoratif à droite, masqué sur mobile — ex. sceau du Placali).
 --}}
 @php
     $trail = [[__('site.nav.home'), route('home')], ...$crumbs];
-    $hasMedia = isset($media) || filled($image);
+    $bgImage = filled($image) ? $image : asset('img/champ-manioc.jpg');
 @endphp
-<section {{ $attributes->class(['page-hero', 'page-hero--'.$variant, 'has-media' => $hasMedia]) }}>
+<section {{ $attributes->class(['page-hero', 'page-hero--'.$variant, 'has-aside' => isset($aside)]) }}>
+  <div class="page-hero-bg">
+    @isset($background)
+      {{ $background }}
+    @else
+      <img src="{{ $bgImage }}" alt="{{ $imageAlt }}" decoding="async" fetchpriority="high">
+    @endisset
+  </div>
+  <div class="hero-scrim" aria-hidden="true"></div>
+
   <div class="wrap">
     <nav class="crumbs" aria-label="{{ __('site.crumbs') }}">
       <ol>
@@ -61,16 +73,8 @@
       {{ $after ?? '' }}
     </div>
 
-    @if ($hasMedia)
-      <div class="page-hero-media">
-        @isset($media)
-          {{ $media }}
-        @else
-          <figure class="page-hero-figure">
-            <img src="{{ $image }}" alt="{{ $imageAlt }}" decoding="async" fetchpriority="high">
-          </figure>
-        @endisset
-      </div>
-    @endif
+    @isset($aside)
+      <div class="page-hero-aside" aria-hidden="true">{{ $aside }}</div>
+    @endisset
   </div>
 </section>

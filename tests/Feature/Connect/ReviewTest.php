@@ -3,7 +3,6 @@
 namespace Tests\Feature\Connect;
 
 use App\Actions\CreateConnectionRequest;
-use App\Enums\CollaborationDeliveryStatus;
 use App\Livewire\Connect\ReviewForm;
 use App\Livewire\Connect\Show as ConnectShow;
 use App\Livewire\Public\Producers;
@@ -64,11 +63,7 @@ class ReviewTest extends TestCase
 
     protected function completeCollaboration(): void
     {
-        $this->collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-        $this->collaboration->confirmPayment($this->producerUser);
-        $this->collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours);
-        $this->collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::Effectuee);
-        $this->collaboration->markDeliveryStep($this->buyerUser, CollaborationDeliveryStatus::Receptionnee);
+        $this->collaboration->markReceived($this->buyerUser);
         $this->collaboration->refresh();
     }
 

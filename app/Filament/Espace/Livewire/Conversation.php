@@ -132,13 +132,13 @@ class Conversation extends Component implements HasActions, HasSchemas
             ->visible(fn (): bool => $this->connectionRequest->canConfirmCollaborationBy(Auth::user()))
             ->requiresConfirmation()
             ->modalHeading('Accepter cette proposition ?')
-            ->modalDescription('La collaboration est confirmée avec ces termes.')
-            ->modalSubmitActionLabel('Accepter et confirmer')
+            ->modalDescription("L'accord est conclu avec ces termes. Vous pourrez ensuite vous écrire sur WhatsApp pour le paiement et la livraison.")
+            ->modalSubmitActionLabel('Accepter')
             ->action(function (): void {
                 $this->authorize('confirmCollaboration', $this->connectionRequest);
 
                 if ($this->connectionRequest->confirmCollaboration(Auth::user())) {
-                    Notification::make()->title('Collaboration confirmée !')->success()->send();
+                    Notification::make()->title('Accord conclu !')->success()->send();
                 }
 
                 $this->connectionRequest->refresh();

@@ -13,7 +13,6 @@
   :image="$img(data_get($content, 'image.src'), 'img/fondateur-conference.jpg')"
   :image-alt="data_get($content, 'image.alt', '')"
   :crumbs="[[__('site.footer.founder')]]"
-  class="page-hero--portrait"
 >
   @if (filled($content['quote'] ?? null))
     <blockquote class="page-hero-quote">« {{ $content['quote'] }} »</blockquote>

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Espace\Pages\BuyerProfileSettings;
+use App\Filament\Espace\Pages\ContactOffer;
 use App\Filament\Espace\Pages\OrderOffer;
 use App\Models\BuyerProfile;
 use App\Models\CropOffer;
@@ -137,47 +137,28 @@ class PublicProducerShowTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ *
-     |  Bouton « Passer une commande » (§1) — ajouté à côté de « Négocier »,
-     |  sans jamais le remplacer (parcours de commande structuré, distinct
-     |  de la mise en relation par chat).
+     |  Un seul bouton « Commander » par offre (parcours en 4 étapes) — le
+     |  même pour tout le monde : un invité passe par la connexion, un compte
+     |  sans espace acheteur est invité à l'activer en arrivant sur la page.
      * ------------------------------------------------------------------ */
 
-    public function test_a_guest_is_invited_to_log_in_instead_of_seeing_the_order_button(): void
-    {
-        $profile = $this->producer();
-        $offer = $this->offer($profile);
-
-        $this->get(route('producers.show', $profile))
-            ->assertOk()
-            ->assertSee('Négocier')
-            ->assertDontSee(OrderOffer::getUrl(['offer' => $offer]), false)
-            ->assertSee(route('login'), false);
-    }
-
-    public function test_a_logged_in_buyer_sees_the_order_button_next_to_negotiate(): void
+    public function test_every_visitor_sees_one_order_button_per_offer(): void
     {
         $profile = $this->producer();
         $offer = $this->offer($profile);
         $buyerUser = User::factory()->create();
         BuyerProfile::create(['user_id' => $buyerUser->id, 'buyer_type' => 'transformateur', 'zone' => 'Abidjan']);
 
-        $this->actingAs($buyerUser)->get(route('producers.show', $profile))
-            ->assertOk()
-            ->assertSee('Négocier')
-            ->assertSee('Passer une commande')
-            ->assertSee(OrderOffer::getUrl(['offer' => $offer]), false);
-    }
+        foreach ([null, $buyerUser, User::factory()->create()] as $visitor) {
+            $visitor ? $this->actingAs($visitor) : auth()->logout();
 
-    public function test_a_logged_in_user_without_a_buyer_profile_is_invited_to_activate_it(): void
-    {
-        $profile = $this->producer();
-        $this->offer($profile);
-        $plainUser = User::factory()->create();
-
-        $this->actingAs($plainUser)->get(route('producers.show', $profile))
-            ->assertOk()
-            ->assertSee('Négocier')
-            ->assertDontSee('Passer une commande')
-            ->assertSee(BuyerProfileSettings::getUrl(), false);
+            $this->get(route('producers.show', $profile))
+                ->assertOk()
+                ->assertSee('Commander')
+                ->assertSee(ContactOffer::getUrl(['offer' => $offer]), false)
+                ->assertDontSee(OrderOffer::getUrl(['offer' => $offer]), false)
+                ->assertDontSee('Passer une commande')
+                ->assertDontSee('Négocier');
+        }
     }
 }

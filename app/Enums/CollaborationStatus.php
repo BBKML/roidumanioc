@@ -7,30 +7,24 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Cycle de vie d'une collaboration, ouverte automatiquement dès qu'une
- * ConnectionRequest atteint collaboration_confirmee (App\Livewire\Connect\Show).
+ * Cycle de vie d'une collaboration, ouverte automatiquement dès qu'une ConnectionRequest
+ * atteint `collaboration_confirmee` (l'« Accord » du parcours en 4 étapes : Demande →
+ * Discussion → Accord → Reçu).
  *
- * Chemin nominal (happyPath()) : en_cours -> paiement_declare -> paiement_confirme ->
- * livraison_en_cours -> livraison_confirmee -> terminee. En pratique, le dernier maillon
- * (receptionnee du sous-statut de livraison) fait passer directement à `terminee` — voir
- * Collaboration::markDeliveryStep() — `livraison_confirmee` n'est donc jamais une valeur
- * persistée, seulement une étape du chemin nominal affichée « acquise » par le stepper
- * dès que `terminee` est atteint (même logique que ConnectionRequestStatus::happyPath()).
+ * Chemin nominal : `en_cours` (accord conclu — paiement et livraison s'organisent
+ * directement entre les deux parties, par WhatsApp) → `terminee` (l'acheteur confirme la
+ * réception, Collaboration::markReceived()). Les anciennes étapes de paiement déclaré /
+ * confirmé et de livraison ont été retirées (simplification demandée par le client) ; la
+ * migration `2026_12_28_000003_simplify_collaborations` a remappé les valeurs existantes.
  *
- * `litige` (déclenché exclusivement par l'admin via markDisputed() — jamais
- * automatiquement : contestPayment() ramène au contraire à `en_cours` pour que l'acheteur
- * redéclare, voir Collaboration::contestPayment()) et `annulee` (par l'une des parties,
- * `en_cours` uniquement) gèlent les transitions normales.
+ * `litige` (pouvoir admin exclusif, markDisputed()) et `annulee` (une des parties, depuis
+ * `en_cours`) gèlent la collaboration.
  */
 enum CollaborationStatus: string implements HasColor, HasLabel
 {
     use HasFilamentPresentation;
 
     case EnCours = 'en_cours';
-    case PaiementDeclare = 'paiement_declare';
-    case PaiementConfirme = 'paiement_confirme';
-    case LivraisonEnCours = 'livraison_en_cours';
-    case LivraisonConfirmee = 'livraison_confirmee';
     case Terminee = 'terminee';
     case Litige = 'litige';
     case Annulee = 'annulee';
@@ -38,11 +32,7 @@ enum CollaborationStatus: string implements HasColor, HasLabel
     public function label(): string
     {
         return match ($this) {
-            self::EnCours => 'En cours',
-            self::PaiementDeclare => 'Paiement déclaré',
-            self::PaiementConfirme => 'Paiement confirmé',
-            self::LivraisonEnCours => 'Livraison en cours',
-            self::LivraisonConfirmee => 'Livraison confirmée',
+            self::EnCours => 'Accord conclu',
             self::Terminee => 'Terminée',
             self::Litige => 'Litige',
             self::Annulee => 'Annulée',
@@ -52,9 +42,6 @@ enum CollaborationStatus: string implements HasColor, HasLabel
     /** @return array<int, self> */
     public static function happyPath(): array
     {
-        return [
-            self::EnCours, self::PaiementDeclare, self::PaiementConfirme,
-            self::LivraisonEnCours, self::LivraisonConfirmee, self::Terminee,
-        ];
+        return [self::EnCours, self::Terminee];
     }
 }

@@ -28,6 +28,8 @@ return [
     // Rubriques du Marché (composant <x-market-nav>) : structure de navigation, pas du
     // contenu éditorial — les titres et textes des pages viennent du CMS (section `marche`).
     'market' => [
+        'order_button' => 'Commander',
+        'order_hint' => "La quantité et le prix sont confirmés avec le producteur avant l'accord. Aucun paiement sur le site.",
         'tabs_label' => 'Rubriques du marché',
         'products' => 'Produits',
         'producers' => 'Producteurs',

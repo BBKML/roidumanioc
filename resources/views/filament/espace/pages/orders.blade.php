@@ -36,7 +36,7 @@
     @endif
 
     @if ($payments->isEmpty() && $orders->isEmpty() && ! $isProducer && ! $isBuyer)
-        <x-espace::empty icon="heroicon-o-shopping-cart" heading="Aucune commande pour l'instant." />
+        <x-espace::empty icon="heroicon-o-shopping-cart" heading="Aucun achat pour l'instant." />
     @endif
 
     @foreach (array_filter(['producer' => $isProducer, 'buyer' => $isBuyer]) as $side => $_)
@@ -47,7 +47,7 @@
             $list = $isProducerSide ? $producerOrders : $buyerOrders;
             $tabs = $isProducerSide ? Orders::GROUP_LABELS : ['tous' => 'Toutes'] + Orders::GROUP_LABELS;
         @endphp
-        <x-filament::section :heading="$isProducerSide ? 'Commandes reçues (producteur)' : 'Commandes passées aux producteurs (acheteur)'" :icon="$isProducerSide ? 'heroicon-o-inbox-arrow-down' : 'heroicon-o-truck'">
+        <x-filament::section :heading="$isProducerSide ? 'Anciennes commandes reçues (producteur)' : 'Anciennes commandes aux producteurs (acheteur)'" :icon="$isProducerSide ? 'heroicon-o-inbox-arrow-down' : 'heroicon-o-truck'">
             <div class="flex flex-col gap-4">
                 <x-filament::tabs :label="$isProducerSide ? 'Commandes reçues' : 'Commandes passées'">
                     @foreach ($tabs as $value => $label)

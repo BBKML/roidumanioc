@@ -12,6 +12,8 @@
     :eyebrow="$section['eyebrow'] ?? null"
     :title="filled($section['title'] ?? null) ? $section['title'] : __('site.market.shop')"
     :lead="$section['lead'] ?? null"
+    :image="asset(data_get($section, 'image.src') ?: 'img/boutique-distinctions.jpg')"
+    :image-alt="data_get($section, 'image.alt', '')"
     :crumbs="[[__('site.nav.connect'), route('products.index')], [__('site.market.shop')]]">
   <x-slot:top><x-market-nav active="shop" /></x-slot:top>
 

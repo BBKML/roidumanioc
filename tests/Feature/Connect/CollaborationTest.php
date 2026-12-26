@@ -3,7 +3,6 @@
 namespace Tests\Feature\Connect;
 
 use App\Actions\CreateConnectionRequest;
-use App\Enums\CollaborationDeliveryStatus;
 use App\Livewire\Collaboration\Show as CollaborationShow;
 use App\Livewire\Connect\Show as ConnectShow;
 use App\Models\BuyerProfile;
@@ -13,7 +12,9 @@ use App\Models\Conversation;
 use App\Models\CropOffer;
 use App\Models\ProducerProfile;
 use App\Models\User;
+use App\Notifications\CollaborationReceivedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -65,7 +66,7 @@ class CollaborationTest extends TestCase
      |  Création
      * ------------------------------------------------------------------ */
 
-    public function test_confirming_the_connection_request_creates_the_collaboration_and_its_delivery(): void
+    public function test_confirming_the_connection_request_creates_the_agreement(): void
     {
         $collaboration = $this->confirmAndGetCollaboration();
 
@@ -73,8 +74,6 @@ class CollaborationTest extends TestCase
         $this->assertSame('kg', $collaboration->agreed_unit);
         $this->assertSame('en_cours', $collaboration->status->value);
         $this->assertNotNull($collaboration->started_at);
-        $this->assertNotNull($collaboration->delivery);
-        $this->assertSame('prevue', $collaboration->delivery->status->value);
     }
 
     /**
@@ -116,179 +115,92 @@ class CollaborationTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ *
-     |  Cycle complet — chemin nominal
+     |  Accord conclu → marchandise reçue (parcours en 4 étapes)
      * ------------------------------------------------------------------ */
 
-    public function test_a_collaboration_travels_from_en_cours_to_terminee(): void
+    public function test_the_buyer_marks_the_goods_received_and_the_agreement_is_done(): void
     {
+        Notification::fake();
         $collaboration = $this->confirmAndGetCollaboration();
 
-        $this->assertTrue($collaboration->declarePayment($this->buyerUser, 150000, 'Mobile Money', 'Payé via Orange Money.'));
-        $this->assertSame('paiement_declare', $collaboration->fresh()->status->value);
+        $this->assertTrue($collaboration->markReceived($this->buyerUser));
 
-        $this->assertTrue($collaboration->confirmPayment($this->producerUser));
-        $this->assertSame('paiement_confirme', $collaboration->fresh()->status->value);
-
-        $this->assertTrue($collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours));
-        $this->assertSame('livraison_en_cours', $collaboration->fresh()->status->value);
-
-        $this->assertTrue($collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::Effectuee));
-        $this->assertSame('livraison_en_cours', $collaboration->fresh()->status->value);
-        $this->assertSame('effectuee', $collaboration->fresh()->delivery->status->value);
-
-        $this->assertTrue($collaboration->markDeliveryStep($this->buyerUser, CollaborationDeliveryStatus::Receptionnee));
         $fresh = $collaboration->fresh();
         $this->assertSame('terminee', $fresh->status->value);
-        $this->assertSame('receptionnee', $fresh->delivery->status->value);
         $this->assertNotNull($fresh->completed_at);
+        Notification::assertSentTo($this->producerUser, CollaborationReceivedNotification::class);
+        Notification::assertNotSentTo($this->buyerUser, CollaborationReceivedNotification::class);
+    }
 
-        $this->assertSame(1, $collaboration->payments()->count());
-        $this->assertSame('confirme', $collaboration->payments()->first()->status->value);
+    public function test_only_the_buyer_can_mark_the_goods_received(): void
+    {
+        $collaboration = $this->confirmAndGetCollaboration();
+        $admin = User::factory()->admin()->create();
+
+        $this->assertFalse($collaboration->markReceived($this->producerUser));
+        $this->assertFalse($collaboration->markReceived(User::factory()->create()));
+        $this->assertFalse($collaboration->markReceived($admin));
+        $this->assertSame('en_cours', $collaboration->fresh()->status->value);
+    }
+
+    public function test_marking_the_goods_received_twice_is_a_no_op(): void
+    {
+        $collaboration = $this->confirmAndGetCollaboration();
+        $collaboration->markReceived($this->buyerUser);
+
+        $this->assertFalse($collaboration->fresh()->markReceived($this->buyerUser));
+    }
+
+    public function test_a_cancelled_agreement_cannot_be_marked_received(): void
+    {
+        $collaboration = $this->confirmAndGetCollaboration();
+        $collaboration->cancel($this->producerUser);
+
+        $this->assertFalse($collaboration->fresh()->markReceived($this->buyerUser));
+        $this->assertSame('annulee', $collaboration->fresh()->status->value);
     }
 
     /**
      * Régression (bug signalé en usage réel, même défaut que CropOrder\Show) : une fois
      * `terminee` atteint, la dernière étape du stepper doit s'afficher comme ACQUISE
-     * (coche verte), jamais comme "étape actuelle" (cercle vide) — la collaboration est
-     * terminée, pas "en cours".
+     * (coche verte), jamais comme "étape actuelle" (cercle vide).
      */
     public function test_the_last_stepper_step_shows_as_done_once_terminee(): void
     {
         $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 150000, 'Mobile Money');
-        $collaboration->confirmPayment($this->producerUser);
-        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours);
-        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::Effectuee);
-        $collaboration->markDeliveryStep($this->buyerUser, CollaborationDeliveryStatus::Receptionnee);
+        $collaboration->markReceived($this->buyerUser);
 
         Livewire::actingAs($this->buyerUser)->test(CollaborationShow::class, ['collaboration' => $collaboration->fresh()])
             ->assertDontSee('Étape actuelle');
     }
 
     /* ------------------------------------------------------------------ *
-     |  declarePayment()
+     |  WhatsApp après l'accord
      * ------------------------------------------------------------------ */
 
-    public function test_only_the_buyer_can_declare_a_payment(): void
+    public function test_each_party_gets_a_whatsapp_link_to_the_other_once_agreed(): void
     {
+        $this->producerUser->update(['phone' => '0700000055']);
+        $this->buyerUser->update(['phone' => '0500000044']);
         $collaboration = $this->confirmAndGetCollaboration();
 
-        $this->assertFalse($collaboration->declarePayment($this->producerUser, 100000, 'Espèces'));
-        $this->assertSame('en_cours', $collaboration->fresh()->status->value);
+        // Numéro ivoirien à 10 chiffres : le 0 initial fait partie du numéro (+225 07…).
+        $this->assertStringStartsWith('https://wa.me/2250700000055?text=', $collaboration->whatsappLinkFor($this->buyerUser));
+        $this->assertStringStartsWith('https://wa.me/2250500000044?text=', $collaboration->whatsappLinkFor($this->producerUser));
+        $this->assertNull($collaboration->whatsappLinkFor(User::factory()->create()));
+        $this->assertNull($collaboration->whatsappLinkFor(User::factory()->admin()->create()));
     }
 
-    public function test_a_third_party_cannot_declare_a_payment(): void
+    public function test_there_is_no_whatsapp_link_without_a_phone_or_once_cancelled(): void
     {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $intruder = User::factory()->create();
-
-        $this->assertFalse($collaboration->declarePayment($intruder, 100000, 'Espèces'));
-    }
-
-    public function test_payment_cannot_be_declared_twice_without_a_response(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-
-        $this->assertFalse($collaboration->declarePayment($this->buyerUser, 100000, 'Espèces'));
-        $this->assertSame(1, $collaboration->payments()->count());
-    }
-
-    /* ------------------------------------------------------------------ *
-     |  confirmPayment() / contestPayment()
-     * ------------------------------------------------------------------ */
-
-    public function test_only_the_producer_can_confirm_a_payment(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-
-        $this->assertFalse($collaboration->confirmPayment($this->buyerUser));
-        $this->assertSame('paiement_declare', $collaboration->fresh()->status->value);
-    }
-
-    public function test_payment_cannot_be_confirmed_before_it_is_declared(): void
-    {
+        $this->producerUser->update(['phone' => null]);
+        $this->buyerUser->update(['phone' => '0500000044']);
         $collaboration = $this->confirmAndGetCollaboration();
 
-        $this->assertFalse($collaboration->confirmPayment($this->producerUser));
-    }
+        $this->assertNull($collaboration->whatsappLinkFor($this->buyerUser));
 
-    public function test_producer_contests_a_payment_and_the_buyer_can_redeclare(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-
-        $this->assertTrue($collaboration->contestPayment($this->producerUser, "Je n'ai rien reçu."));
-
-        $fresh = $collaboration->fresh();
-        $this->assertSame('en_cours', $fresh->status->value); // pas litige : retour en_cours
-        $this->assertSame('conteste', $fresh->payments()->latest()->first()->status->value);
-        $this->assertSame("Je n'ai rien reçu.", $fresh->payments()->latest()->first()->note);
-
-        $this->assertTrue($fresh->declarePayment($this->buyerUser, 100000, 'Mobile Money'));
-        $this->assertSame(2, $fresh->payments()->count());
-    }
-
-    public function test_only_the_producer_can_contest_a_payment(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-
-        $this->assertFalse($collaboration->contestPayment($this->buyerUser, 'Motif quelconque.'));
-    }
-
-    public function test_a_payment_cannot_be_contested_before_it_is_declared(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-
-        $this->assertFalse($collaboration->contestPayment($this->producerUser, 'Rien à contester.'));
-        $this->assertSame('en_cours', $collaboration->fresh()->status->value);
-    }
-
-    /* ------------------------------------------------------------------ *
-     |  markDeliveryStep()
-     * ------------------------------------------------------------------ */
-
-    public function test_delivery_cannot_start_before_payment_is_confirmed(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-
-        $this->assertFalse($collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours));
-    }
-
-    public function test_only_the_producer_can_mark_delivery_steps_en_cours_and_effectuee(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-        $collaboration->confirmPayment($this->producerUser);
-
-        $this->assertFalse($collaboration->markDeliveryStep($this->buyerUser, CollaborationDeliveryStatus::EnCours));
-
-        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours);
-        $this->assertFalse($collaboration->fresh()->markDeliveryStep($this->buyerUser, CollaborationDeliveryStatus::Effectuee));
-    }
-
-    public function test_only_the_buyer_can_confirm_reception(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-        $collaboration->confirmPayment($this->producerUser);
-        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours);
-        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::Effectuee);
-
-        $this->assertFalse($collaboration->fresh()->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::Receptionnee));
-    }
-
-    public function test_delivery_steps_cannot_be_skipped(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-        $collaboration->confirmPayment($this->producerUser);
-
-        // Depuis "prévue", on ne peut pas sauter directement à "effectuée" ou "réceptionnée".
-        $this->assertFalse($collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::Effectuee));
-        $this->assertFalse($collaboration->markDeliveryStep($this->buyerUser, CollaborationDeliveryStatus::Receptionnee));
+        $collaboration->cancel($this->buyerUser);
+        $this->assertNull($collaboration->fresh()->whatsappLinkFor($this->producerUser));
     }
 
     /* ------------------------------------------------------------------ *
@@ -303,12 +215,13 @@ class CollaborationTest extends TestCase
         $this->assertSame('annulee', $collaboration->fresh()->status->value);
     }
 
-    public function test_a_collaboration_cannot_be_cancelled_once_payment_is_declared(): void
+    public function test_an_agreement_cannot_be_cancelled_once_the_goods_are_received(): void
     {
         $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
+        $collaboration->markReceived($this->buyerUser);
 
-        $this->assertFalse($collaboration->cancel($this->buyerUser));
+        $this->assertFalse($collaboration->fresh()->cancel($this->buyerUser));
+        $this->assertSame('terminee', $collaboration->fresh()->status->value);
     }
 
     public function test_a_third_party_cannot_cancel_a_collaboration(): void
@@ -365,21 +278,19 @@ class CollaborationTest extends TestCase
      |  Le contournement admin (Gate::before) est exclu sur les actions pair-à-pair
      * ------------------------------------------------------------------ */
 
-    public function test_admin_can_view_but_never_declare_confirm_or_cancel_on_behalf_of_a_party(): void
+    public function test_admin_can_view_but_never_mark_received_or_cancel_on_behalf_of_a_party(): void
     {
         $collaboration = $this->confirmAndGetCollaboration();
         $admin = User::factory()->admin()->create();
 
         Livewire::actingAs($admin)->test(CollaborationShow::class, ['collaboration' => $collaboration])
             ->assertOk()
-            ->assertSet('canDeclarePayment', false)
-            ->assertSet('canCancel', false)
-            ->set('amountDeclared', 100000)
-            ->set('method', 'Espèces')
-            ->call('declarePayment')
+            ->assertViewHas('canMarkReceived', false)
+            ->assertViewHas('canCancel', false)
+            ->call('markReceived')
             ->assertForbidden();
 
-        $this->assertSame(0, $collaboration->payments()->count());
+        $this->assertSame('en_cours', $collaboration->fresh()->status->value);
     }
 
     /* ------------------------------------------------------------------ *
@@ -402,25 +313,20 @@ class CollaborationTest extends TestCase
         Livewire::actingAs($intruder)->test(CollaborationShow::class, ['collaboration' => $collaboration])->assertForbidden();
     }
 
-    public function test_the_legal_warning_is_shown_when_confirming_a_payment(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-
-        Livewire::actingAs($this->producerUser)->test(CollaborationShow::class, ['collaboration' => $collaboration])
-            ->assertSee('ne constitue pas une preuve bancaire automatique');
-    }
-
-    public function test_no_personal_contact_information_is_exposed_on_the_collaboration_screen(): void
+    /**
+     * Avant l'accord, aucune coordonnée (§8.2). Après l'accord, seul le numéro de l'AUTRE
+     * partie apparaît, et seulement dans le lien WhatsApp — jamais un e-mail.
+     */
+    public function test_only_the_other_partys_whatsapp_number_is_shown_after_the_agreement(): void
     {
         $this->producerUser->update(['phone' => '0700000055', 'email' => 'secret-producer@example.com']);
-        $this->buyerUser->update(['phone' => '0700000044', 'email' => 'secret-buyer@example.com']);
+        $this->buyerUser->update(['phone' => '0500000044', 'email' => 'secret-buyer@example.com']);
         $collaboration = $this->confirmAndGetCollaboration();
 
         Livewire::actingAs($this->buyerUser)->test(CollaborationShow::class, ['collaboration' => $collaboration])
-            ->assertDontSee('0700000055')
+            ->assertSee('wa.me/2250700000055', false)
             ->assertDontSee('secret-producer@example.com')
-            ->assertDontSee('0700000044')
+            ->assertDontSee('0500000044')
             ->assertDontSee('secret-buyer@example.com');
     }
 }

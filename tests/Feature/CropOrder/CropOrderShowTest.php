@@ -185,7 +185,7 @@ class CropOrderShowTest extends TestCase
         $order = $this->confirmedOrder();
 
         Livewire::actingAs($this->buyerUser)->test(Show::class, ['cropOrder' => $order])
-            ->assertViewHas('whatsappLink', fn ($link) => $link !== null && str_contains($link, 'wa.me/225102030405'));
+            ->assertViewHas('whatsappLink', fn ($link) => $link !== null && str_contains($link, 'wa.me/2250102030405'));
     }
 
     public function test_the_refuse_button_is_not_shown_once_accepted(): void

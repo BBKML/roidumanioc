@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\Auth;
  */
 class CropOrderDetail extends EspacePage
 {
+    public const PAYMENT_DISCLAIMER = 'Cette déclaration ne constitue pas une preuve bancaire automatique : c\'est au producteur de vérifier la réception réelle des fonds avant de confirmer.';
+
     use AuthorizesRequests;
 
     protected static ?string $slug = 'commandes-produits/{cropOrder}';
@@ -211,7 +213,7 @@ class CropOrderDetail extends EspacePage
             ->icon('heroicon-m-banknotes')
             ->visible(fn (): bool => $this->cropOrder->canDeclarePaymentBy(Auth::user()))
             ->modalHeading('Déclarer un paiement')
-            ->modalDescription(CollaborationDetail::PAYMENT_DISCLAIMER)
+            ->modalDescription(self::PAYMENT_DISCLAIMER)
             ->modalSubmitActionLabel('Déclarer le paiement')
             ->fillForm(fn (): array => ['amount' => $this->cropOrder->amountRemaining()])
             ->schema([
@@ -234,7 +236,7 @@ class CropOrderDetail extends EspacePage
     {
         return $this->modelTransitionAction('confirmPayment', 'J\'ai vérifié, confirmer', 'confirmPayment', 'Paiement confirmé.', 'success', 'Confirmez-vous avoir bien reçu ce paiement ?', 'heroicon-m-check-badge')
             ->visible(fn (): bool => $this->cropOrder->canRespondToPaymentBy(Auth::user()))
-            ->modalDescription('⚠️ '.CollaborationDetail::PAYMENT_DISCLAIMER);
+            ->modalDescription('⚠️ '.self::PAYMENT_DISCLAIMER);
     }
 
     public function contestPaymentAction(): Action

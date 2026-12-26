@@ -104,6 +104,8 @@ class PageController extends Controller
             'title' => filled($legal[$prefix.'_title'] ?? null) ? $legal[$prefix.'_title'] : __($fallbackTitleKey),
             'lead' => $legal[$prefix.'_lead'] ?? null,
             'html' => $legal[$field] ?? null,
+            'image' => asset(data_get($legal, 'image.src') ?: 'img/champ-manioc.jpg'),
+            'imageAlt' => data_get($legal, 'image.alt', ''),
         ]);
     }
 }

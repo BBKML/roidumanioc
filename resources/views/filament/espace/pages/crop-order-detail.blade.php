@@ -132,7 +132,7 @@
                 </div>
 
                 @if ($this->confirmPaymentAction->isVisible())
-                    <p class="mt-4 rounded-lg bg-warning-50 px-3 py-2 text-xs font-medium text-warning-800 dark:bg-warning-500/10 dark:text-warning-300">⚠️ {{ \App\Filament\Espace\Pages\CollaborationDetail::PAYMENT_DISCLAIMER }}</p>
+                    <p class="mt-4 rounded-lg bg-warning-50 px-3 py-2 text-xs font-medium text-warning-800 dark:bg-warning-500/10 dark:text-warning-300">⚠️ {{ \App\Filament\Espace\Pages\CropOrderDetail::PAYMENT_DISCLAIMER }}</p>
                 @endif
 
                 <div class="mt-4 flex flex-wrap gap-2">

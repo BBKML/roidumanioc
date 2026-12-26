@@ -29,7 +29,7 @@
       :crumbs="[[__('site.nav.connect'), route('products.index')], [$producer->business_name, route('producers.show', $producer)], [$offer->product_name]]">
     <p class="page-hero-desc">
       @if ($offer->variety)Variété {{ $offer->variety }} — @endif
-      proposé par <a href="{{ route('producers.show', $producer) }}" style="color:var(--leaf);font-weight:700">{{ $producer->business_name }}</a>@if ($producer->isVerified()), producteur vérifié par l'équipe @endif.
+      proposé par <a href="{{ route('producers.show', $producer) }}">{{ $producer->business_name }}</a>{{ $producer->isVerified() ? ", producteur vérifié par l'équipe" : '' }}.
     </p>
     <ul class="page-hero-meta">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>{{ $offer->location }}</li>
@@ -50,20 +50,20 @@
       @endif
     </p>
     <x-slot:actions>
-      <a href="{{ \App\Filament\Espace\Pages\OrderOffer::getUrl(['offer' => $offer]) }}" class="btn gold">Commander ce lot</a>
-      <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="btn ghost">Demander un devis</a>
+      <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="btn gold">{{ __('site.market.order_button') }}</a>
     </x-slot:actions>
-    <x-slot:media>
-      <figure class="page-hero-figure">
-        @if ($photos->isNotEmpty())
-          @foreach ($photos as $i => $photo)
-            <img x-show="mainImage === {{ $i }}" @if (! $loop->first) style="display:none" @endif src="{{ asset('storage/'.$photo->path) }}" alt="{{ $offer->product_name }}" decoding="async" @if ($loop->first) fetchpriority="high" @endif>
-          @endforeach
-        @else
-          <img src="{{ asset('img/champ-manioc.jpg') }}" alt="{{ $offer->product_name }}" decoding="async" fetchpriority="high">
-        @endif
-      </figure>
-      @if ($photos->count() > 1)
+    {{-- Photo(s) du lot en fond du bandeau ; les vignettes changent la photo affichée. --}}
+    <x-slot:background>
+      @if ($photos->isNotEmpty())
+        @foreach ($photos as $i => $photo)
+          <img x-show="mainImage === {{ $i }}" @if (! $loop->first) style="display:none" @endif src="{{ asset('storage/'.$photo->path) }}" alt="{{ $offer->product_name }}" decoding="async" @if ($loop->first) fetchpriority="high" @endif>
+        @endforeach
+      @else
+        <img src="{{ asset('img/manioc-frais.jpg') }}" alt="{{ $offer->product_name }}" decoding="async" fetchpriority="high">
+      @endif
+    </x-slot:background>
+    @if ($photos->count() > 1)
+      <x-slot:after>
         <div class="hero-gallery-thumbs">
           @foreach ($photos as $i => $photo)
             <button type="button" :class="{ on: mainImage === {{ $i }} }" @click="mainImage = {{ $i }}" aria-label="Photo {{ $i + 1 }}">
@@ -71,8 +71,8 @@
             </button>
           @endforeach
         </div>
-      @endif
-    </x-slot:media>
+      </x-slot:after>
+    @endif
   </x-page-hero>
 
 <div class="mkt mkt-embedded mkt-site">
@@ -114,10 +114,9 @@
             <dt><b>Total indicatif</b></dt><dd><b x-text="total().toLocaleString('fr-FR') + ' FCFA'"></b></dd>
           </div>
           <div style="display:flex;gap:.7rem;margin-top:1.2rem;flex-wrap:wrap">
-            <a href="{{ \App\Filament\Espace\Pages\OrderOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn lg">Commander ce lot</a>
-            <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn secondary lg">Demander un devis</a>
+            <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn lg">{{ __('site.market.order_button') }}</a>
           </div>
-          <p class="mkt-subtle" style="margin-top:.8rem">Estimation indicative — la quantité et le prix final sont confirmés avec le producteur avant validation.</p>
+          <p class="mkt-subtle" style="margin-top:.8rem">{{ __('site.market.order_hint') }}</p>
         </div>
       </div>
 

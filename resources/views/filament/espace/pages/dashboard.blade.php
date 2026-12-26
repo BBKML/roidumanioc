@@ -164,12 +164,15 @@
                         <h2 class="text-lg font-semibold text-gray-950 dark:text-white">Espace producteur — {{ $producerProfile->business_name }}</h2>
                         <x-filament::button size="sm" color="gray" tag="a" :href="CropOfferResource::getUrl()" icon="heroicon-m-cube">Mes offres</x-filament::button>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <x-espace::stat label="Produits publiés" :value="$producerOffersPublishedCount" :hint="$producerOffersTotalCount.' au total'" icon="heroicon-o-cube" :href="CropOfferResource::getUrl()" />
                         <x-espace::stat label="Demandes reçues" :value="$producerRequestsReceivedCount" :hint="$producerRequestsPendingCount.' en attente'" icon="heroicon-o-link" color="info" :href="ProducerRequests::getUrl()" />
-                        <x-espace::stat label="Collaborations" :value="$producerCollaborationsOngoing" :hint="$producerCollaborationsDone.' terminée(s)'" icon="heroicon-o-hand-raised" color="purple" />
+                        <x-espace::stat label="Accords en cours" :value="$producerCollaborationsOngoing" :hint="$producerCollaborationsDone.' terminé(s)'" icon="heroicon-o-hand-raised" color="purple" />
                         <x-espace::stat label="Note moyenne" :value="$producerAverageRating ? number_format((float) $producerAverageRating, 1, ',', ' ').'/5' : '—'" :hint="$producerReviewsCount.' avis'" icon="heroicon-o-star" color="warning" />
-                        <x-espace::stat label="Commandes" :value="$producerCropOrdersActiveCount" :hint="$producerCropOrdersPendingCount.' en attente de réponse'" icon="heroicon-o-shopping-cart" color="danger" :href="Orders::getUrl()" />
+                        {{-- Anciennes commandes (avant le parcours en 4 étapes) : seulement s'il en reste. --}}
+                        @if ($producerCropOrdersActiveCount > 0)
+                            <x-espace::stat label="Anciennes commandes" :value="$producerCropOrdersActiveCount" :hint="$producerCropOrdersPendingCount.' en attente de réponse'" icon="heroicon-o-shopping-cart" color="danger" :href="Orders::getUrl()" />
+                        @endif
                     </div>
 
                     @if ($producerReceivedRequests->isNotEmpty())
@@ -195,7 +198,7 @@
                     @if ($producerCropOrdersActive->isNotEmpty())
                         <div class="flex flex-col gap-2">
                             <div class="flex items-center justify-between">
-                                <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Commandes en cours</h3>
+                                <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Anciennes commandes en cours</h3>
                                 <x-filament::link :href="Orders::getUrl()" size="sm">Toutes les commandes</x-filament::link>
                             </div>
                             <x-espace::table :headers="['Produit', 'Quantité', 'Acheteur', 'Statut', 'Date', '']">
@@ -215,7 +218,7 @@
 
                     @if ($producerActiveItems->isNotEmpty())
                         <div class="flex flex-col gap-2">
-                            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Négociations et collaborations en cours</h3>
+                            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Mes affaires en cours</h3>
                             <x-espace::table :headers="['Produit', 'Partenaire', 'Statut', '']">
                                 @foreach ($producerActiveItems as $item)
                                     <tr wire:key="dash-producer-{{ $item['url'] }}">
@@ -244,14 +247,14 @@
                     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <x-espace::stat label="Besoins publiés" :value="$buyerNeedsOpenCount" :hint="$buyerNeedsTotalCount.' au total'" icon="heroicon-o-clipboard-document-list" :href="BuyerNeedResource::getUrl()" />
                         <x-espace::stat label="Demandes reçues" :value="$buyerRequestsReceivedCount" :hint="$buyerRequestsPendingCount.' en attente'" icon="heroicon-o-link" color="info" :href="BuyerRequests::getUrl()" />
-                        <x-espace::stat label="Collaborations" :value="$buyerCollaborationsOngoing" :hint="$buyerCollaborationsDone.' terminée(s)'" icon="heroicon-o-hand-raised" color="purple" />
+                        <x-espace::stat label="Accords en cours" :value="$buyerCollaborationsOngoing" :hint="$buyerCollaborationsDone.' terminé(s)'" icon="heroicon-o-hand-raised" color="purple" />
                         <x-espace::stat label="Producteurs favoris" :value="$buyerFavoritesCount" icon="heroicon-o-heart" color="warning" :href="Favorites::getUrl()" />
                     </div>
 
                     @if ($buyerCropOrdersActive->isNotEmpty())
                         <div class="flex flex-col gap-2">
                             <div class="flex items-center justify-between">
-                                <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Mes commandes en cours</h3>
+                                <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Mes anciennes commandes en cours</h3>
                                 <x-filament::link :href="Orders::getUrl()" size="sm">Toutes mes commandes</x-filament::link>
                             </div>
                             <x-espace::table :headers="['Produit', 'Quantité', 'Producteur', 'Statut', 'Date', '']">
@@ -271,7 +274,7 @@
 
                     @if ($buyerActiveItems->isNotEmpty())
                         <div class="flex flex-col gap-2">
-                            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Négociations et collaborations en cours</h3>
+                            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Mes affaires en cours</h3>
                             <x-espace::table :headers="['Produit', 'Partenaire', 'Statut', '']">
                                 @foreach ($buyerActiveItems as $item)
                                     <tr wire:key="dash-buyer-{{ $item['url'] }}">

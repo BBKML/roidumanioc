@@ -40,7 +40,7 @@
                     'block text-sm font-semibold',
                     'text-gray-950 dark:text-white' => $state !== 'upcoming',
                     'text-gray-500 dark:text-gray-400' => $state === 'upcoming',
-                ])>{{ $step->label() }}</span>
+                ])>{{ is_string($step) ? $step : $step->label() }}</span>
                 @if ($state === 'current')
                     <span class="block text-xs font-medium text-primary-600 dark:text-primary-400">Étape actuelle</span>
                 @endif

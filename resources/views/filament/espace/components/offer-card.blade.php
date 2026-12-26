@@ -34,9 +34,8 @@
         </p>
     </div>
     @if ($actions)
-        <div class="grid grid-cols-2 gap-2 border-t border-gray-100 p-3 dark:border-white/5">
-            <x-filament::button size="sm" color="gray" outlined tag="a" :href="\App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer])">Demander un devis</x-filament::button>
-            <x-filament::button size="sm" tag="a" :href="\App\Filament\Espace\Pages\OrderOffer::getUrl(['offer' => $offer])">Commander</x-filament::button>
+        <div class="border-t border-gray-100 p-3 dark:border-white/5">
+            <x-filament::button size="sm" tag="a" class="w-full" :href="\App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer])">Commander</x-filament::button>
         </div>
     @endif
 </article>

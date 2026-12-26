@@ -1,18 +1,18 @@
 <x-mail::message>
-# Collaboration confirmée
+# Accord conclu
 
 Bonjour,
 
-Votre collaboration pour **{{ $connectionRequest->productLabel() }}** est désormais confirmée.
-Les prochaines étapes (paiement puis livraison) se suivent depuis la plateforme.
+Vous êtes d'accord pour **{{ $connectionRequest->productLabel() }}**.
 
 <x-mail::panel>
-Toute la suite — déclaration de paiement, confirmation, suivi de livraison — se passe sur la
-plateforme. Vos coordonnées ne sont jamais partagées automatiquement.
+Prochaine étape : organisez le paiement et la livraison directement entre vous — un bouton
+WhatsApp vous attend sur la page de l'affaire. Une fois la marchandise reçue, l'acheteur le
+confirme sur la plateforme et chacun peut laisser un avis.
 </x-mail::panel>
 
 <x-mail::button :url="\App\Filament\Espace\Pages\ConnectionRequestDetail::getUrl(['connectionRequest' => $connectionRequest])">
-Suivre la collaboration
+Voir l'affaire
 </x-mail::button>
 
 Merci,<br>

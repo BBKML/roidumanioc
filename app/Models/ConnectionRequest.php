@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CollaborationStatus;
 use App\Enums\ConnectionRequestStatus;
 use App\Events\ConnectionRequestAccepted;
 use App\Events\ConnectionRequestCancelled;
@@ -326,7 +327,7 @@ class ConnectionRequest extends Model
         $target = $this->crop_offer_id ? $this->cropOffer : $this->buyerNeed;
         $terms = $this->latestProposal()?->proposal_terms ?? [];
 
-        $collaboration = Collaboration::firstOrCreate(
+        Collaboration::firstOrCreate(
             ['connection_request_id' => $this->id],
             [
                 'producer_profile_id' => $this->producer_profile_id,
@@ -339,8 +340,41 @@ class ConnectionRequest extends Model
                 'started_at' => now(),
             ],
         );
+    }
 
-        $collaboration->delivery()->firstOrCreate([]);
+    /** Les 4 étapes simples montrées aux membres, du premier contact à la réception. */
+    public const STAGES = ['Demande', 'Discussion', 'Accord', 'Reçu'];
+
+    /**
+     * Où en est l'affaire sur les 4 étapes simples (STAGES) : `index` = étape atteinte,
+     * `terminal` = libellé d'une issue qui arrête le parcours (refus, annulation, litige),
+     * sinon null. Une demande refusée avant toute réponse reste à « Demande » ; refusée
+     * pendant la discussion, à « Discussion ».
+     *
+     * @return array{index: int, terminal: ?string}
+     */
+    public function stage(): array
+    {
+        $collaboration = $this->collaboration;
+
+        if ($collaboration) {
+            return match ($collaboration->status) {
+                CollaborationStatus::Terminee => ['index' => 3, 'terminal' => null],
+                CollaborationStatus::Annulee => ['index' => 2, 'terminal' => 'Accord annulé'],
+                CollaborationStatus::Litige => ['index' => 2, 'terminal' => 'Litige en cours'],
+                default => ['index' => 2, 'terminal' => null],
+            };
+        }
+
+        return match ($this->status) {
+            ConnectionRequestStatus::EnAttente => ['index' => 0, 'terminal' => null],
+            ConnectionRequestStatus::CollaborationConfirmee => ['index' => 2, 'terminal' => null],
+            ConnectionRequestStatus::Refusee, ConnectionRequestStatus::Annulee => [
+                'index' => min(1, $this->furthestHappyPathIndex() ?? 0),
+                'terminal' => $this->status->label(),
+            ],
+            default => ['index' => 1, 'terminal' => null],
+        };
     }
 
     /**

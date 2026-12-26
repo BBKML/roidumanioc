@@ -69,17 +69,17 @@ class ConnectStats extends StatsOverviewWidget
                 ->description(ConnectionRequest::count().' demandes au total')
                 ->descriptionIcon('heroicon-m-link')
                 ->url(ConnectionRequestResource::getUrl()),
-            Stat::make('Collaborations', Collaboration::whereNotIn('status', ['terminee', 'annulee', 'litige'])->count().' en cours')
-                ->description(Collaboration::where('status', 'terminee')->count().' terminées')
+            Stat::make('Accords conclus', Collaboration::whereNotIn('status', ['terminee', 'annulee', 'litige'])->count().' en cours')
+                ->description(Collaboration::where('status', 'terminee')->count().' terminés')
                 ->descriptionIcon('heroicon-m-hand-raised')
                 ->url(CollaborationResource::getUrl()),
             Stat::make('Litiges ouverts', $disputes + $cropDisputes)
-                ->description($disputes.' collaboration(s) · '.$cropDisputes.' commande(s)')
+                ->description($disputes.' accord(s) · '.$cropDisputes.' ancienne(s) commande(s)')
                 ->descriptionIcon($disputes + $cropDisputes ? 'heroicon-m-exclamation-triangle' : 'heroicon-m-check-circle')
                 ->color($disputes + $cropDisputes ? 'danger' : 'success')
                 ->url($cropDisputes && ! $disputes ? CropOrderResource::getUrl() : CollaborationResource::getUrl()),
             Stat::make('Volume des échanges', Money::fcfa($volume + (int) CropOrder::where('status', CropOrderStatus::Livree)->sum('total_amount')))
-                ->description('Collaborations (estimé) + commandes livrées')
+                ->description('Accords (estimé) + anciennes commandes livrées')
                 ->descriptionIcon('heroicon-m-arrow-trending-up')
                 ->color('success')
                 ->url(CropOrderResource::getUrl()),

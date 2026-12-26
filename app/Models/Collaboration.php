@@ -2,30 +2,30 @@
 
 namespace App\Models;
 
-use App\Enums\CollaborationDeliveryStatus;
-use App\Enums\CollaborationPaymentStatus;
 use App\Enums\CollaborationStatus;
-use App\Events\CollaborationDeliveryStepMarked;
-use App\Events\CollaborationPaymentDeclared;
+use App\Events\CollaborationReceived;
+use App\Support\PhoneNumber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
- * Agrège l'accord (Accord/Paiement/Livraison, §18) une fois une ConnectionRequest
- * confirmée. `CollaborationPayment`/`CollaborationDelivery` sont des entités enfants
- * pilotées exclusivement à travers ce modèle (pas d'API propre sur les enfants) : c'est
- * lui qui décide des garde-fous et fait avancer `status` en conséquence.
+ * L'« Accord » du parcours de mise en relation en 4 étapes (Demande → Discussion → Accord →
+ * Reçu), ouvert automatiquement quand une ConnectionRequest est confirmée. Le Roi du Manioc
+ * ne touche pas l'argent : une fois d'accord, les deux parties règlent paiement et livraison
+ * directement entre elles (lien WhatsApp, `whatsappLinkFor()`), puis l'acheteur confirme la
+ * réception (`markReceived()`) et chacun peut laisser un avis.
  *
- * Mêmes conventions que ConnectionRequest (Phase 5) : chaque transition a un prédicat
- * `canXxxBy()` réutilisé par CollaborationPolicy et par la méthode elle-même, chaque
- * transition est idempotente (renvoie false plutôt que lever une exception), aucun
- * contournement admin sur les actions réservées aux parties (cf. AppServiceProvider —
- * seul `markDisputed()` reste un pouvoir admin).
+ * Mêmes conventions que ConnectionRequest : chaque transition a un prédicat `canXxxBy()`
+ * réutilisé par CollaborationPolicy et par la méthode elle-même, chaque transition est
+ * idempotente (renvoie false plutôt que lever une exception), aucun contournement admin sur
+ * les actions réservées aux parties (cf. AppServiceProvider — seuls `markDisputed()` /
+ * `resolveDispute()` restent des pouvoirs admin).
+ *
+ * Les tables `collaboration_payments` / `collaboration_deliveries` de l'ancien suivi
+ * (paiement déclaré/confirmé, 4 étapes de livraison) sont conservées en archive, sans modèle.
  */
 class Collaboration extends Model
 {
@@ -76,16 +76,6 @@ class Collaboration extends Model
         return $this->belongsTo(BuyerProfile::class);
     }
 
-    public function payments(): HasMany
-    {
-        return $this->hasMany(CollaborationPayment::class);
-    }
-
-    public function delivery(): HasOne
-    {
-        return $this->hasOne(CollaborationDelivery::class);
-    }
-
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
@@ -116,35 +106,31 @@ class Collaboration extends Model
         return $this->isProducer($actor) ? $this->buyerProfile->user : $this->producerProfile->user;
     }
 
+    /**
+     * Lien WhatsApp vers l'AUTRE partie, une fois l'accord conclu — c'est là qu'ils règlent
+     * paiement et livraison. Jamais avant l'accord (§8.2 : aucune coordonnée personnelle tant
+     * qu'il n'y a pas d'accord réel) ; null si l'autre partie n'a pas de téléphone.
+     */
+    public function whatsappLinkFor(User $viewer): ?string
+    {
+        if (! $this->isParty($viewer) || $this->status === CollaborationStatus::Annulee) {
+            return null;
+        }
+
+        return PhoneNumber::whatsappUrl(
+            $this->otherParty($viewer)->phone,
+            "Bonjour, je vous écris au sujet de notre accord « {$this->agreed_product} » sur Le Roi du Manioc."
+        );
+    }
+
     /* ----------------------------------------------------------------
      |  Prédicats de garde
      |---------------------------------------------------------------- */
 
-    public function canDeclarePaymentBy(User $user): bool
+    /** Seul l'acheteur confirme avoir reçu la marchandise — c'est ce qui termine l'affaire. */
+    public function canMarkReceivedBy(User $user): bool
     {
         return $this->status === CollaborationStatus::EnCours && $this->isBuyer($user);
-    }
-
-    /** Même garde pour confirmer ou contester : c'est la réponse du producteur à une même déclaration. */
-    public function canRespondToPaymentBy(User $user): bool
-    {
-        return $this->status === CollaborationStatus::PaiementDeclare && $this->isProducer($user);
-    }
-
-    public function canMarkDeliveryStepBy(User $user, CollaborationDeliveryStatus $to): bool
-    {
-        if (! in_array($this->status, [CollaborationStatus::PaiementConfirme, CollaborationStatus::LivraisonEnCours], true)) {
-            return false;
-        }
-
-        $current = $this->delivery?->status ?? CollaborationDeliveryStatus::Prevue;
-
-        return match (true) {
-            $to === CollaborationDeliveryStatus::EnCours && $current === CollaborationDeliveryStatus::Prevue => $this->isProducer($user),
-            $to === CollaborationDeliveryStatus::Effectuee && $current === CollaborationDeliveryStatus::EnCours => $this->isProducer($user),
-            $to === CollaborationDeliveryStatus::Receptionnee && $current === CollaborationDeliveryStatus::Effectuee => $this->isBuyer($user),
-            default => false,
-        };
     }
 
     public function canBeCancelledBy(User $user): bool
@@ -176,96 +162,15 @@ class Collaboration extends Model
      |  Transitions
      |---------------------------------------------------------------- */
 
-    public function declarePayment(User $buyer, int $amountDeclared, string $method, ?string $note = null): bool
+    public function markReceived(User $buyer): bool
     {
-        if (! $this->canDeclarePaymentBy($buyer)) {
+        if (! $this->canMarkReceivedBy($buyer)) {
             return false;
         }
 
-        DB::transaction(function () use ($buyer, $amountDeclared, $method, $note) {
-            $this->payments()->create([
-                'declared_by' => $buyer->id,
-                'amount_declared' => $amountDeclared,
-                'method' => $method,
-                'note' => $note,
-                'declared_at' => now(),
-                'status' => CollaborationPaymentStatus::Declare,
-            ]);
-            $this->update(['status' => CollaborationStatus::PaiementDeclare]);
-        });
+        $this->update(['status' => CollaborationStatus::Terminee, 'completed_at' => now()]);
 
-        event(new CollaborationPaymentDeclared($this));
-
-        return true;
-    }
-
-    public function confirmPayment(User $producer): bool
-    {
-        if (! $this->canRespondToPaymentBy($producer)) {
-            return false;
-        }
-
-        DB::transaction(function () use ($producer) {
-            $this->payments()->latest()->first()?->update([
-                'status' => CollaborationPaymentStatus::Confirme,
-                'confirmed_by' => $producer->id,
-                'confirmed_at' => now(),
-            ]);
-            $this->update(['status' => CollaborationStatus::PaiementConfirme]);
-        });
-
-        return true;
-    }
-
-    /**
-     * Le producteur n'a pas reçu ce qui a été déclaré : on ne bascule PAS en litige
-     * (réservé à l'admin) — juste retour à `en_cours` pour que l'acheteur redéclare.
-     */
-    public function contestPayment(User $producer, string $reason): bool
-    {
-        if (! $this->canRespondToPaymentBy($producer)) {
-            return false;
-        }
-
-        DB::transaction(function () use ($producer, $reason) {
-            $this->payments()->latest()->first()?->update([
-                'status' => CollaborationPaymentStatus::Conteste,
-                'confirmed_by' => $producer->id,
-                'confirmed_at' => now(),
-                'note' => $reason,
-            ]);
-            $this->update(['status' => CollaborationStatus::EnCours]);
-        });
-
-        return true;
-    }
-
-    /**
-     * Réceptionnée fait directement passer à `terminee` (rien d'autre ne distingue
-     * `livraison_confirmee` de `terminee` dans cette V1 — voir CollaborationStatus).
-     */
-    public function markDeliveryStep(User $actor, CollaborationDeliveryStatus $to): bool
-    {
-        if (! $this->canMarkDeliveryStepBy($actor, $to)) {
-            return false;
-        }
-
-        DB::transaction(function () use ($actor, $to) {
-            $this->delivery?->update(['status' => $to, 'updated_by' => $actor->id]);
-
-            $newStatus = match ($to) {
-                CollaborationDeliveryStatus::EnCours, CollaborationDeliveryStatus::Effectuee => CollaborationStatus::LivraisonEnCours,
-                CollaborationDeliveryStatus::Receptionnee => CollaborationStatus::Terminee,
-                default => $this->status,
-            };
-
-            $this->update([
-                'status' => $newStatus,
-                'completed_at' => $to === CollaborationDeliveryStatus::Receptionnee ? now() : $this->completed_at,
-            ]);
-        });
-
-        event(new CollaborationDeliveryStepMarked($this, $actor));
+        event(new CollaborationReceived($this));
 
         return true;
     }
@@ -323,11 +228,9 @@ class Collaboration extends Model
     }
 
     /**
-     * Le prix négocié final (`agreed_price_total`) n'est renseigné par aucun écran de
-     * cette V1 — la négociation reste dans la messagerie (Phase 6) — donc toujours `null`
-     * en pratique. Pour les statistiques (§37, « volume ESTIMÉ »), on retombe sur le prix
-     * indicatif de l'offre/besoin d'origine : c'est précisément pourquoi ce chiffre est un
-     * estimé, jamais un montant réellement réconcilié.
+     * Le prix de la proposition acceptée (`agreed_price_total`) quand il y en a un ; sinon,
+     * pour les statistiques (§37, « volume ESTIMÉ »), le prix indicatif de l'offre / le budget
+     * du besoin d'origine — d'où « estimé ».
      */
     public function estimatedValue(): int
     {

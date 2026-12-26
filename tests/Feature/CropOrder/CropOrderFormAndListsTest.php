@@ -3,7 +3,7 @@
 namespace Tests\Feature\CropOrder;
 
 use App\Actions\CreateCropOrder;
-use App\Livewire\Buyer\CropOrderForm;
+use App\Filament\Espace\Pages\ContactOffer;
 use App\Livewire\Learner\Orders as LearnerOrders;
 use App\Models\BuyerProfile;
 use App\Models\CropOffer;
@@ -45,48 +45,17 @@ class CropOrderFormAndListsTest extends TestCase
         BuyerProfile::create(['user_id' => $this->buyerUser->id, 'buyer_type' => 'transformateur', 'zone' => 'Abidjan']);
     }
 
-    public function test_a_buyer_can_submit_the_order_form(): void
-    {
-        Livewire::actingAs($this->buyerUser)->test(CropOrderForm::class, ['offer' => $this->offer])
-            ->set('quantity', 15)
-            ->set('unit', 'kg')
-            ->set('deliveryLocation', 'Cocody, Abidjan')
-            ->set('paymentMethod', 'Espèces à la livraison')
-            ->call('send')
-            ->assertHasNoErrors()
-            ->assertRedirect();
-
-        $this->assertDatabaseHas('crop_orders', [
-            'crop_offer_id' => $this->offer->id,
-            'delivery_location' => 'Cocody, Abidjan',
-            'payment_method' => 'Espèces à la livraison',
-            'status' => 'en_attente_producteur',
-        ]);
-    }
-
-    public function test_the_other_payment_method_requires_free_text(): void
-    {
-        Livewire::actingAs($this->buyerUser)->test(CropOrderForm::class, ['offer' => $this->offer])
-            ->set('quantity', 15)
-            ->set('unit', 'kg')
-            ->set('deliveryLocation', 'Cocody, Abidjan')
-            ->set('paymentMethod', 'Autre')
-            ->call('send')
-            ->assertHasErrors(['paymentMethodOther' => 'required_if']);
-    }
-
-    public function test_a_producer_cannot_open_the_form_for_their_own_offer(): void
-    {
-        Livewire::actingAs($this->producerUser)->test(CropOrderForm::class, ['offer' => $this->offer])
-            ->assertForbidden();
-    }
-
     /**
-     * Les listes producteur/acheteur des commandes structurées vivent désormais comme
-     * sections de la page unique « Mes commandes » (App\Livewire\Learner\Orders) — un seul
-     * onglet « commande » par compte, plus de composants Producer\CropOrders/Buyer\CropOrders
-     * séparés (fusion demandée en usage réel, même principe que les Phases 15/16).
+     * Parcours en 4 étapes : le formulaire de commande structurée n'existe plus — l'ancienne
+     * adresse renvoie vers « Commander », qui ouvre une demande avec discussion.
      */
+    public function test_the_old_order_form_address_now_opens_the_single_order_page(): void
+    {
+        $this->actingAs($this->buyerUser)
+            ->get(route('learner.buyer.crop-orders.create', $this->offer))
+            ->assertRedirect(ContactOffer::getUrl(['offer' => $this->offer]));
+    }
+
     public function test_producer_section_filters_new_orders_by_default(): void
     {
         app(CreateCropOrder::class)->handle(

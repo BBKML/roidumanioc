@@ -6,7 +6,6 @@ use App\Filament\Espace\Pages\Account;
 use App\Filament\Espace\Pages\BuyerProfileSettings;
 use App\Filament\Espace\Pages\BuyerRequests;
 use App\Filament\Espace\Pages\Catalog;
-use App\Filament\Espace\Pages\CollaborationDetail;
 use App\Filament\Espace\Pages\Community;
 use App\Filament\Espace\Pages\ConnectionRequestDetail;
 use App\Filament\Espace\Pages\ContactOffer;
@@ -26,7 +25,6 @@ use App\Filament\Espace\Pages\RespondToNeed;
 use App\Filament\Espace\Pages\ShopCheckout;
 use App\Filament\Espace\Resources\BuyerNeeds\BuyerNeedResource;
 use App\Filament\Espace\Resources\CropOffers\CropOfferResource;
-use App\Models\Collaboration;
 use App\Models\MarketplaceListing;
 
 /** Chaque écran de « Mon espace » s'ouvre pour le bon profil — et seulement pour lui. */
@@ -105,7 +103,8 @@ class PagesRenderTest extends EspaceTestCase
         $this->get(BuyerRequests::getUrl())->assertOk();
         $this->get(Favorites::getUrl())->assertOk();
         $this->get(ContactOffer::getUrl(['offer' => $this->offer]))->assertOk()->assertSee('Manioc frais');
-        $this->get(OrderOffer::getUrl(['offer' => $this->offer]))->assertOk()->assertSee('Manioc frais');
+        // Un seul bouton « Commander » : l'ancienne page de commande renvoie vers la demande.
+        $this->get(OrderOffer::getUrl(['offer' => $this->offer]))->assertRedirect(ContactOffer::getUrl(['offer' => $this->offer]));
     }
 
     public function test_the_tracking_screens_open_for_both_parties(): void
@@ -127,24 +126,26 @@ class PagesRenderTest extends EspaceTestCase
         }
     }
 
-    public function test_the_collaboration_screen_opens_once_confirmed(): void
+    public function test_the_deal_page_shows_the_agreement_once_confirmed(): void
     {
         $request = $this->connectionRequest();
         $request->accept($this->producerUser);
         $request->moveToNegotiation($this->buyerUser);
         $request->propose($this->producerUser);
         $request->confirmCollaboration($this->buyerUser);
-        $collaboration = Collaboration::where('connection_request_id', $request->id)->firstOrFail();
 
         $this->actingAs($this->buyerUser)
-            ->get(CollaborationDetail::getUrl(['collaboration' => $collaboration]))
+            ->get(ConnectionRequestDetail::getUrl(['connectionRequest' => $request]))
             ->assertOk()
-            ->assertSee('Déclarer un paiement');
+            ->assertSee('Votre accord')
+            ->assertSee('reçu la marchandise')
+            ->assertDontSee('Déclarer un paiement');
 
         $this->actingAs($this->producerUser)
-            ->get(CollaborationDetail::getUrl(['collaboration' => $collaboration]))
+            ->get(ConnectionRequestDetail::getUrl(['connectionRequest' => $request]))
             ->assertOk()
-            ->assertDontSee('Déclarer un paiement');
+            ->assertSee('Votre accord')
+            ->assertDontSee('reçu la marchandise');
     }
 
     public function test_a_third_party_cannot_open_someone_elses_tracking_screens(): void

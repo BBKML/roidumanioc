@@ -91,22 +91,26 @@ class SiteContentSeeder extends Seeder
                 'eyebrow' => 'Le Marché',
                 'title' => 'Boutique officielle & annonces',
                 'lead' => 'Boutures, intrants, produits du Roi du Manioc et annonces de nos producteurs, à commander directement.',
+                'image' => ['src' => 'img/boutique-distinctions.jpg', 'alt' => 'Produits du Roi du Manioc présentés lors d\'une remise de distinctions'],
             ]],
             'marche' => ['label' => 'Pages du Marché', 'data' => [
                 'eyebrow' => 'Le Marché',
                 'products_title' => 'Les produits de nos producteurs',
-                'products_lead' => 'Récoltes, boutures, produits transformés, intrants et élevage : parcourez les lots publiés et demandez un devis directement au producteur.',
+                'products_lead' => 'Récoltes, boutures, produits transformés, intrants et élevage : choisissez un lot et commandez directement au producteur.',
+                'products_image' => ['src' => 'img/recolte-village.jpg', 'alt' => 'Récolte de manioc dans un village'],
                 'producers_title' => 'Producteurs & coopératives',
                 'producers_lead' => "Les exploitations qui vendent sur Le Roi du Manioc : leur zone, leurs offres et l'avis de leurs acheteurs.",
+                'producers_image' => ['src' => 'img/champ-manioc.jpg', 'alt' => 'Champ de manioc'],
                 'needs_title' => 'Ce que les acheteurs recherchent',
                 'needs_lead' => "Producteurs, ces besoins sont peut-être les vôtres à combler. Répondez depuis la plateforme — aucune coordonnée personnelle n'est affichée.",
+                'needs_image' => ['src' => 'img/sol-billons.jpg', 'alt' => 'Champ labouré prêt pour la plantation'],
                 'how_title' => 'Comment ça marche',
                 'how_lead' => 'Le Roi du Manioc met directement en relation producteurs et acheteurs — aucune commission, aucun intermédiaire sur la transaction.',
                 'steps' => [
-                    ['title' => 'Trouvez une offre ou un besoin', 'text' => 'Parcourez les produits et les producteurs, ou publiez ce que vous recherchez, par produit et par zone.'],
-                    ['title' => 'Entrez en contact', 'text' => "Envoyez une demande et échangez directement avec l'autre partie dans la messagerie intégrée."],
-                    ['title' => 'Négociez et confirmez', 'text' => 'Recevez une proposition de prix et de quantité, puis confirmez pour valider la collaboration.'],
-                    ['title' => 'Échangez en direct', 'text' => "Organisez la livraison et le paiement entre vous — la plateforme ne touche jamais l'argent."],
+                    ['title' => 'Commandez', 'text' => 'Choisissez un produit et envoyez votre commande au producteur, ou publiez ce que vous recherchez.'],
+                    ['title' => 'Discutez', 'text' => 'Échangez dans la messagerie du site : quantité, prix, date. Le producteur vous fait une proposition.'],
+                    ['title' => "Mettez-vous d'accord", 'text' => "Acceptez la proposition, puis réglez le paiement et la livraison entre vous sur WhatsApp. Le site ne touche jamais l'argent."],
+                    ['title' => 'Confirmez la réception', 'text' => "Marchandise reçue ? L'acheteur le confirme et chacun laisse un avis."],
                 ],
             ]],
             'evenements_section' => ['label' => 'Page Événements', 'data' => [
@@ -169,9 +173,14 @@ class SiteContentSeeder extends Seeder
             ]],
             // Texte fourni par Le Roi du Manioc — volontairement vide au seed, jamais rédigé ici (§44).
             // Bandeau de la page /contact : entièrement tiré des fichiers de langue (LANG_DEFAULTS).
-            'contact' => ['label' => 'Page Contact', 'data' => []],
-            'erreurs' => ['label' => "Pages d'erreur", 'data' => []],
+            'contact' => ['label' => 'Page Contact', 'data' => [
+                'image' => ['src' => 'img/intrant-bidon.jpg', 'alt' => "L'équipe du Roi du Manioc avec des productrices"],
+            ]],
+            'erreurs' => ['label' => "Pages d'erreur", 'data' => [
+                'image' => ['src' => 'img/sol-billons.jpg', 'alt' => 'Champ labouré'],
+            ]],
             'legal' => ['label' => 'Textes légaux', 'data' => [
+                'image' => ['src' => 'img/champ-manioc.jpg', 'alt' => 'Champ de manioc'],
                 'mentions_legales' => '',
                 'politique_confidentialite' => '',
                 'charte_utilisation' => '',

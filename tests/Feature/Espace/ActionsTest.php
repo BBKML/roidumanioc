@@ -244,7 +244,7 @@ class ActionsTest extends EspaceTestCase
 
     /* ---------------- Collaboration ---------------- */
 
-    public function test_the_buyer_declares_and_the_producer_confirms_a_payment(): void
+    public function test_the_buyer_confirms_receipt_on_the_deal_page(): void
     {
         $request = $this->connectionRequest();
         $request->accept($this->producerUser);
@@ -253,23 +253,38 @@ class ActionsTest extends EspaceTestCase
         $request->confirmCollaboration($this->buyerUser);
         $collaboration = Collaboration::where('connection_request_id', $request->id)->firstOrFail();
 
-        Livewire::actingAs($this->producerUser)->test(CollaborationDetail::class, ['collaboration' => $collaboration])
-            ->assertActionHidden('declarePayment');
+        Livewire::actingAs($this->producerUser)->test(ConnectionRequestDetail::class, ['connectionRequest' => $request->fresh()])
+            ->assertActionHidden('markReceived')
+            ->assertActionVisible('cancelAgreement');
 
-        Livewire::actingAs($this->buyerUser)->test(CollaborationDetail::class, ['collaboration' => $collaboration])
-            ->callAction('declarePayment', ['amount' => 15000, 'method' => 'Wave'])
+        Livewire::actingAs($this->admin)->test(ConnectionRequestDetail::class, ['connectionRequest' => $request->fresh()])
+            ->assertActionHidden('markReceived')
+            ->assertActionHidden('cancelAgreement')
+            ->assertActionVisible('markDisputed');
+
+        Livewire::actingAs($this->buyerUser)->test(ConnectionRequestDetail::class, ['connectionRequest' => $request->fresh()])
+            ->assertSee('sur WhatsApp')
+            ->callAction('markReceived')
             ->assertHasNoErrors();
 
-        $this->assertSame(CollaborationStatus::PaiementDeclare, $collaboration->fresh()->status);
+        $this->assertSame(CollaborationStatus::Terminee, $collaboration->fresh()->status);
 
-        Livewire::actingAs($this->producerUser)->test(CollaborationDetail::class, ['collaboration' => $collaboration->fresh()])
-            ->callAction('confirmPayment');
+        Livewire::actingAs($this->admin)->test(ConnectionRequestDetail::class, ['connectionRequest' => $request->fresh()])
+            ->assertActionHidden('markDisputed');
+    }
 
-        $this->assertSame(CollaborationStatus::PaiementConfirme, $collaboration->fresh()->status);
+    public function test_the_old_collaboration_address_opens_the_deal_page(): void
+    {
+        $request = $this->connectionRequest();
+        $request->accept($this->producerUser);
+        $request->moveToNegotiation($this->buyerUser);
+        $request->propose($this->producerUser);
+        $request->confirmCollaboration($this->buyerUser);
+        $collaboration = Collaboration::where('connection_request_id', $request->id)->firstOrFail();
 
-        Livewire::actingAs($this->admin)->test(CollaborationDetail::class, ['collaboration' => $collaboration->fresh()])
-            ->assertActionHidden('markDeliveryInProgress')
-            ->assertActionVisible('markDisputed');
+        $this->actingAs($this->buyerUser)
+            ->get(CollaborationDetail::getUrl(['collaboration' => $collaboration]))
+            ->assertRedirect(ConnectionRequestDetail::getUrl(['connectionRequest' => $request]));
     }
 
     /* ---------------- Compte ---------------- */

@@ -117,23 +117,8 @@
                 </div>
                 <div class="mkt-product-actions" style="flex-wrap:wrap">
                   <a href="{{ route('products.show', $offer) }}" class="mkt-btn secondary sm">Voir fiche</a>
-                  <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn sm">Négocier</a>
+                  <a href="{{ \App\Filament\Espace\Pages\ContactOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn sm">{{ __('site.market.order_button') }}</a>
                 </div>
-                @auth
-                  @if (auth()->user()->isBuyer())
-                    <div style="padding:0 1.1rem 1.1rem">
-                      <a href="{{ \App\Filament\Espace\Pages\OrderOffer::getUrl(['offer' => $offer]) }}" class="mkt-btn sm block">Passer une commande</a>
-                    </div>
-                  @else
-                    <div style="padding:0 1.1rem 1.1rem">
-                      <a href="{{ \App\Filament\Espace\Pages\BuyerProfileSettings::getUrl() }}" class="mkt-btn secondary sm block">Activer mon espace acheteur pour commander</a>
-                    </div>
-                  @endif
-                @else
-                  <div style="padding:0 1.1rem 1.1rem">
-                    <a href="{{ route('login') }}" class="mkt-btn secondary sm block">Se connecter pour commander</a>
-                  </div>
-                @endauth
               </article>
             @endforeach
           </div>

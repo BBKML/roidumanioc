@@ -63,7 +63,7 @@ class HomePageTest extends TestCase
         $this->assertAppearInOrder($html, ['class="hero"', 'class="press"', 'id="piliers"', 'id="mission"', 'id="formations"', 'id="marche"', 'id="communaute"', 'id="rejoindre"']);
         $this->assertLessThanOrEqual(3, substr_count($html, 'class="course"'));
         $this->assertLessThanOrEqual(3, substr_count($html, '<figure class="quote">'));
-        $this->assertStringContainsString('Trouvez une offre ou un besoin', $html); // étapes du Marché (CMS)
+        $this->assertStringContainsString('Confirmez la réception', $html); // étapes du Marché (CMS)
     }
 
     private function assertAppearInOrder(string $html, array $needles): void

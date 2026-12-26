@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Collaborations;
 
 use App\Enums\CollaborationStatus;
-use App\Filament\Espace\Pages\CollaborationDetail;
 use App\Filament\Espace\Pages\ConnectionRequestDetail;
 use App\Filament\Resources\Collaborations\Pages\ListCollaborations;
 use App\Filament\Support\DisputeActions;
@@ -21,9 +20,9 @@ use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 /**
- * Collaborations (accords formalisés) : vue d'ensemble + résolution des litiges. Le détail
- * est l'écran partagé `learner.collaborations.show` (lecture seule pour l'admin, c'est aussi
- * là qu'il signale un litige).
+ * Accords conclus (table `collaborations`) : vue d'ensemble + résolution des litiges. Le
+ * détail est la page de l'affaire dans « Mon espace » (lecture seule pour l'admin, c'est
+ * aussi là qu'il signale un litige).
  */
 class CollaborationResource extends Resource
 {
@@ -31,11 +30,11 @@ class CollaborationResource extends Resource
 
     protected static ?string $slug = 'collaborations';
 
-    protected static ?string $modelLabel = 'collaboration';
+    protected static ?string $modelLabel = 'accord';
 
-    protected static ?string $pluralModelLabel = 'collaborations';
+    protected static ?string $pluralModelLabel = 'accords';
 
-    protected static ?string $navigationLabel = 'Collaborations';
+    protected static ?string $navigationLabel = 'Accords conclus';
 
     protected static string|UnitEnum|null $navigationGroup = 'Mise en relation';
 
@@ -82,15 +81,13 @@ class CollaborationResource extends Resource
                 TextColumn::make('created_at')->label('Confirmée le')->date('d/m/Y')->sortable(),
             ])
             ->recordActions([
-                DisputeActions::resolve('Litige résolu — la collaboration repasse en cours.'),
+                DisputeActions::resolve("Litige résolu — l'accord repasse en cours."),
                 ActionGroup::make([
-                    Action::make('open')->label('Ouvrir la collaboration')->icon('heroicon-m-arrow-top-right-on-square')
-                        ->url(fn (Collaboration $record): string => CollaborationDetail::getUrl(['collaboration' => $record])),
-                    Action::make('request')->label('Voir la demande d\'origine')->icon('heroicon-m-arrows-right-left')
-                        ->url(fn (Collaboration $record): ?string => $record->connection_request_id ? ConnectionRequestDetail::getUrl(['connectionRequest' => $record->connection_request_id]) : null),
+                    Action::make('open')->label("Ouvrir l'affaire")->icon('heroicon-m-arrow-top-right-on-square')
+                        ->url(fn (Collaboration $record): string => ConnectionRequestDetail::getUrl(['connectionRequest' => $record->connection_request_id])),
                 ]),
             ])
-            ->emptyStateHeading('Aucune collaboration')
+            ->emptyStateHeading('Aucun accord')
             ->emptyStateIcon('heroicon-o-hand-raised');
     }
 
