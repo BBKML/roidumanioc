@@ -24,12 +24,18 @@ $maxKb = max(
 
 return [
     'temporary_file_upload' => [
-        'disk' => env('LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK'),
+        // Disque PRIVÉ, jamais le disque par défaut (FILESYSTEM_DISK=public) : un fichier en
+        // cours d'envoi — capture de paiement, vidéo de leçon payante — serait sinon lisible
+        // à /storage/livewire-tmp/… jusqu'à son enregistrement (ou 24 h s'il est abandonné).
+        // Les aperçus passent par la route signée de Livewire.
+        'disk' => env('LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK', 'local'),
         'rules' => ['required', 'file', 'max:'.$maxKb],
         'directory' => null,
         'middleware' => null,
+        // Pas de « svg » (présent par défaut chez Livewire) : une image SVG peut contenir
+        // du script, qui s'exécuterait sur le domaine du site à l'ouverture de son aperçu.
         'preview_mimes' => [
-            'png', 'gif', 'bmp', 'svg', 'wav', 'mp4',
+            'png', 'gif', 'bmp', 'wav', 'mp4',
             'mov', 'avi', 'wmv', 'mp3', 'm4a',
             'jpg', 'jpeg', 'mpga', 'webp', 'wma',
         ],

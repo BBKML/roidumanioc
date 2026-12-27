@@ -113,4 +113,20 @@ class GoogleLoginTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_google_cannot_skip_the_login_code_of_a_protected_account(): void
+    {
+        // Google ne vérifie pas le code de l'application : passage obligé par la page de
+        // connexion, qui le demande.
+        $admin = User::factory()->admin()->create(['email' => 'admin@example.ci']);
+        $admin->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
+
+        $this->fakeGoogle(['sub' => 'g-3', 'email' => 'admin@example.ci', 'email_verified' => true, 'name' => 'Admin']);
+
+        $this->callbackWithState()
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
 }

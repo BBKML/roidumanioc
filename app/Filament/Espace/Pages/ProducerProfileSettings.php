@@ -6,6 +6,7 @@ use App\Enums\ActivityType;
 use App\Filament\Espace\Support\EspacePage;
 use App\Models\ProducerProfile;
 use App\Support\MemberSpaces;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\FileUpload;
@@ -157,14 +158,14 @@ class ProducerProfileSettings extends EspacePage
                     ->schema([
                         FileUpload::make('logo_path')
                             ->label('Logo (facultatif)')
-                            ->image()
+                            ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)
                             ->disk('public')
                             ->directory('producer-profiles')
                             ->maxSize(4096),
                         FileUpload::make('cover_image_path')
                             ->label('Photo de couverture (facultatif)')
                             ->helperText('Bannière de votre fiche publique.')
-                            ->image()
+                            ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)
                             ->disk('public')
                             ->directory('producer-profiles')
                             ->maxSize(4096),

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Support\Uploads;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
@@ -37,11 +38,11 @@ trait ManagesPublicFiles
         foreach ($this->publicFileFields() as $field) {
             $path = $data[$field] ?? null;
 
-            if (is_string($path) && str_starts_with($path, 'img/') && is_file(public_path($path))) {
+            if (is_string($path) && $bundled = Uploads::bundledImage($path)) {
                 // Nom propre à l'enregistrement : deux éléments d'exemple peuvent partager la même photo.
                 $copy = $this->seedCopyDirectory().'/seed-'.$this->getRecord()->getKey().'-'.basename($path);
                 if (! Storage::disk('public')->exists($copy)) {
-                    Storage::disk('public')->put($copy, file_get_contents(public_path($path)));
+                    Storage::disk('public')->put($copy, file_get_contents($bundled));
                 }
                 $data[$field] = $copy;
             }

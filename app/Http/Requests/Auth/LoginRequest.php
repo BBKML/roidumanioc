@@ -45,7 +45,7 @@ class LoginRequest extends FormRequest
 
         $credentials = $this->resolveCredentials();
 
-        if (! $credentials || ! Auth::attempt($credentials, $this->boolean('remember'))) {
+        if (! $credentials || ! Auth::validate($credentials)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -54,6 +54,17 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        // Compte protégé par la connexion en deux étapes : seule la page de connexion de
+        // « Mon espace » demande le code — jamais de connexion sans lui par ce formulaire.
+        $user = Auth::getLastAttempted();
+        if ($user->hasTwoFactorLogin()) {
+            throw ValidationException::withMessages([
+                'login' => 'Ce compte est protégé par un code de connexion : connectez-vous depuis la page de connexion du site.',
+            ]);
+        }
+
+        Auth::login($user, $this->boolean('remember'));
     }
 
     /**

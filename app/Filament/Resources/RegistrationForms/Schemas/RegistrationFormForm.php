@@ -4,6 +4,7 @@ namespace App\Filament\Resources\RegistrationForms\Schemas;
 
 use App\Enums\RegistrationFormStatus;
 use App\Support\RegistrationFormItems;
+use App\Support\Uploads;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -67,7 +68,7 @@ class RegistrationFormForm
                                     ->helperText('Évitez de le changer une fois le lien partagé.'),
                                 TextInput::make('whatsapp_number')->label('Numéro WhatsApp de contact')->maxLength(40)->tel(),
                                 FileUpload::make('cover_image_path')->label('Affiche')
-                                    ->image()->imageEditor()->disk('public')->directory('registration-forms')
+                                    ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->imageEditor()->disk('public')->directory('registration-forms')
                                     ->maxSize(4096)->imagePreviewHeight('180'),
                             ]),
                         ]),

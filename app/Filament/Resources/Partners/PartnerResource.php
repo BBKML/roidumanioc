@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Partners;
 use App\Filament\Resources\Partners\Pages\ManagePartners;
 use App\Filament\Support\ManagesPublicFiles;
 use App\Models\Partner;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -45,7 +46,7 @@ class PartnerResource extends Resource
         return $schema->columns(1)->components([
             TextInput::make('name')->label('Nom')->required()->maxLength(120),
             FileUpload::make('logo_path')->label('Logo')
-                ->image()->disk('public')->directory('partners')->maxSize(2048)->imagePreviewHeight('100'),
+                ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->disk('public')->directory('partners')->maxSize(2048)->imagePreviewHeight('100'),
             Toggle::make('is_published')->label('Affiché sur le site')->default(true),
         ]);
     }

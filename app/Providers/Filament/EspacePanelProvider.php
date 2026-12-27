@@ -15,6 +15,7 @@ use App\Http\Middleware\SecurityHeaders;
 use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -84,6 +85,12 @@ class EspacePanelProvider extends PanelProvider
             ->passwordResetRequestRouteSlug('oublie')
             ->passwordResetRouteSlug('nouveau')
             ->revealablePasswords()
+            // Connexion en deux étapes (application d'authentification), facultative, que les
+            // administrateurs activent dans « Mon compte ». Déclarée sur les DEUX panneaux : la
+            // connexion se fait toujours par la page de « Mon espace », qui demande alors le code.
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable()->brandName('Le Roi du Manioc'),
+            ])
             ->brandName('Le Roi du Manioc')
             ->brandLogo(fn () => view('filament.brand', ['tag' => 'Mon espace']))
             ->brandLogoHeight('2.5rem')

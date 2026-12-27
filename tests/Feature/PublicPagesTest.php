@@ -275,7 +275,9 @@ class PublicPagesTest extends TestCase
 
         $this->get(route('legal.notice'))->assertOk()->assertSee('Texte officiel des mentions légales.', false);
         $this->get(route('legal.privacy'))->assertOk()->assertSee('Texte officiel de la politique de confidentialité.', false);
-        $this->get(route('legal.charter'))->assertOk()->assertSee("Texte officiel de la charte d'utilisation.", false);
+        // Le HTML est nettoyé à l'affichage : l'apostrophe y est encodée (&#039;), d'où
+        // l'assertion échappée (même rendu dans le navigateur).
+        $this->get(route('legal.charter'))->assertOk()->assertSee("Texte officiel de la charte d'utilisation.");
     }
 
     public function test_footer_links_to_the_legal_pages(): void

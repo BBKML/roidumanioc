@@ -5,20 +5,25 @@ namespace App\Filament\Espace\Pages;
 use App\Filament\Espace\Support\EspacePage;
 use App\Models\User;
 use App\Support\PhoneNumber;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Auth\MultiFactor\Contracts\MultiFactorAuthenticationProvider;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
 /**
@@ -91,7 +96,7 @@ class Account extends EspacePage
                     ->schema([
                         FileUpload::make('avatar_path')
                             ->label('Photo de profil')
-                            ->image()
+                            ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)
                             ->avatar()
                             ->imageEditor()
                             ->disk('public')
@@ -176,6 +181,31 @@ class Account extends EspacePage
             ]);
     }
 
+    /**
+     * Connexion en deux étapes — proposée aux administrateurs seulement (le compte qui
+     * confirme les paiements et gère les membres), jamais imposée. Activer / désactiver /
+     * nouveaux codes de secours = les actions de Filament (code vérifié avant activation).
+     */
+    public function twoFactorForm(Schema $schema): Schema
+    {
+        $user = Auth::user();
+
+        if (! $user->isAdmin() || ! Filament::hasMultiFactorAuthentication()) {
+            return $schema->components([]);
+        }
+
+        return $schema->components([
+            Section::make('Connexion en deux étapes')
+                ->description('Après le mot de passe, la connexion demande un code à 6 chiffres affiché par une application de votre téléphone (Google Authenticator, Microsoft Authenticator…). Même si quelqu\'un découvre votre mot de passe, il ne peut pas entrer dans l\'administration. Gardez les codes de secours en lieu sûr : ils remplacent le téléphone s\'il est perdu.')
+                ->aside()
+                ->schema(collect(Filament::getMultiFactorAuthenticationProviders())
+                    ->map(fn (MultiFactorAuthenticationProvider $provider): Group => Group::make($provider->getManagementSchemaComponents())
+                        ->statePath($provider->getId()))
+                    ->values()
+                    ->all()),
+        ]);
+    }
+
     public function saveProfile(): void
     {
         $user = Auth::user();
@@ -206,6 +236,17 @@ class Account extends EspacePage
     public function savePassword(): void
     {
         $user = Auth::user();
+
+        // Le mot de passe actuel est vérifié ici : pas d'essais en rafale depuis une session
+        // laissée ouverte.
+        $key = 'account-password:'.$user->id;
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages([
+                'passwordData.current_password' => 'Trop de tentatives — réessayez dans une minute.',
+            ]);
+        }
+        RateLimiter::hit($key, 60);
+
         $data = $this->passwordForm->getState();
 
         $user->forceFill([

@@ -64,10 +64,6 @@ pas le recréer.
   via `Http::`), `Auth\GoogleController`. `state` anti-CSRF, `email_verified` obligatoire,
   liaison par e-mail vérifié, compte créé = apprenant actif (jamais admin), compte suspendu
   refusé. Désactivé si `GOOGLE_CLIENT_ID` vide (bouton masqué + routes 404).
-- **Google Sign-In** : `App\Services\GoogleOAuth` (OAuth2 « authorization code » sans dépendance,
-  via `Http::`), `Auth\GoogleController`. `state` anti-CSRF, `email_verified` obligatoire,
-  liaison par e-mail vérifié, compte créé = apprenant actif (jamais admin), compte suspendu
-  refusé. Désactivé si `GOOGLE_CLIENT_ID` vide (bouton masqué + routes 404).
 - **Vitrine 100 % base de données** : `SiteContent` (CMS, 1 ligne/section), `Testimonial`,
   `Award`, + les modèles catalogue. Rien en dur dans les vues. Layout unique
   `resources/views/components/public-layout.blade.php` (en-tête/pied + SEO/OG dynamiques) ;
@@ -751,7 +747,8 @@ pas le recréer.
 - `SecurityHeaders` (append au groupe `web`) : nosniff, `X-Frame-Options`, `Referrer-Policy`,
   `Permissions-Policy`, CSP modérée (`object-src 'none'`, `frame-ancestors 'self'`, `frame-src`
   limité à YouTube/Vimeo/Bunny ; pas de restriction `script-src` — Livewire/Alpine). HSTS si HTTPS.
-  Les réponses `Content-Disposition` (preuves) sont exclues.
+  Les réponses `Content-Disposition` (preuves, pièces jointes, CSV) n'ont pas la CSP (elle
+  casserait le lecteur PDF) mais gardent nosniff / `X-Frame-Options` (Phase « Sécurité »).
 - `Password::defaults()` : 8+ caractères, lettres + chiffres ; `uncompromised()` en production.
 - `/dashboard` = `DashboardController` invocable (plus de closure) → `route:cache` fonctionne.
 - Journal d'audit : `Admin\ActivityLog` (`/admin/journal`), lit `spatie/activitylog`
@@ -2409,6 +2406,92 @@ déplacé / supprimé avec sa photo, seuls les blocs se suppriment, éléments a
 plafonnés, listes ligne par ligne avec repli FR, portes vers la page choisie),
 `tests/Feature/SiteContentLayoutMigrationTest.php`.
 
+## Sécurisation du site (Phase « Sécurité »)
+
+Demande client : « sécurise le site ». Audit complet (routes et protections, configuration,
+envois de fichiers, HTML affiché, SQL, droits d'accès, redirections, dépendances), puis
+correctifs. Rien trouvé côté SQL (tout est lié par paramètres), droits d'accès des espaces
+(chaque page revérifie la propriété, modèles Livewire verrouillés) ni `composer audit`.
+
+- **Photos : jamais de SVG** — `FileUpload::image()` de Filament accepte `image/*`, donc le
+  SVG (qui peut contenir du script, exécuté sur le domaine du site si on ouvre le fichier).
+  Tous les champs photo des deux panneaux : `->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)`
+  (`App\Support\Uploads`, jpeg/png/webp/gif). **Tout nouveau champ photo doit faire de même.**
+  La règle `image` de Laravel (ancien back-office) refuse déjà le SVG. `svg` retiré aussi des
+  `preview_mimes` de Livewire.
+- **Fichiers en cours d'envoi sur le disque PRIVÉ** — `config/livewire.php`
+  `temporary_file_upload.disk` = `local` par défaut : avant, le disque par défaut
+  (`FILESYSTEM_DISK=public`) gardait captures de paiement et vidéos de leçon lisibles à
+  `/storage/livewire-tmp/…` jusqu'à leur enregistrement (24 h si abandonnées). **En
+  production : supprimer le dossier `storage/app/public/livewire-tmp`** (plus nettoyé
+  automatiquement depuis le changement de disque).
+- **Disque privé servi seulement par lien signé** — `filesystems.disks.local.serve = true`
+  (routes `storage/{path}` GET/PUT) : vérifié dans le code de Laravel, ces routes exigent une
+  signature (créée par l'application, 5 min) ; elles servent aux aperçus Filament des vidéos
+  de leçon. Ne pas passer ce disque en `visibility => public`.
+- **Recopie des photos d'exemple** (`img/...`) : `Uploads::bundledImage()` (chemin réel
+  contrôlé sous `public/img`) — `img/../../.env` aurait recopié la configuration dans un
+  dossier public depuis l'état du formulaire (`EditSiteContent`, `ManagesPublicFiles`).
+- **HTML du back-office re-nettoyé à l'affichage** (`Str::sanitizeHtml`) : textes légaux,
+  titre du bandeau d'accueil (`title_html`), titre de /evenements — l'ancien back-office
+  enregistrait ce HTML tel quel. Tout texte saisi par les visiteurs reste échappé (`{{ }}`).
+- **Domaine de confiance** (`bootstrap/app.php`, `trustHosts`) : en production, un en-tête
+  Host qui n'est pas celui d'APP_URL (avec ou sans « www », sous-domaines compris) est refusé
+  — sinon les liens des e-mails (mot de passe oublié) pouvaient pointer vers un autre site.
+  **APP_URL doit donc être exact en production.** Sans effet en local et en test.
+- **Proxy de l'hébergeur** : `config/trustedproxy.php` (`TRUSTED_PROXIES`, vide = aucun).
+  À renseigner derrière Cloudflare / un équilibreur, sinon HTTPS n'est pas reconnu (pas de
+  HSTS) et toutes les limites de tentatives visent l'adresse du proxy.
+- **Cookie de session « Secure »** par défaut dès qu'APP_URL est en `https://`
+  (`config/session.php`).
+- **Mot de passe changé = autres appareils déconnectés partout** :
+  `$middleware->authenticateSessions()` (les panneaux avaient déjà `AuthenticateSession`,
+  les routes du site — vidéos, preuves — non). « Changer le mot de passe » de « Mon compte »
+  limité à 5 essais/min.
+- **Limites de tentatives** : les POST historiques `register`, `forgot-password`,
+  `reset-password`, `confirm-password`, `PUT password` ont désormais `throttle:6,1,<usage>`.
+  ⚠️ Sans 3ᵉ paramètre, toutes les routes `throttle:6,1` d'un même visiteur partagent UN
+  compteur (clé = IP ou id du compte) — contact, infolettre et inscription de campagne le
+  partagent encore (existant, gardé tel quel).
+- **Retour après changement de langue** (`locale.switch`) : seulement vers une page de ce
+  site (la page précédente vient du Referer, qu'un autre site peut choisir), sinon l'accueil.
+- **Fichiers servis par Laravel** (`SecurityHeaders`) : nosniff + `X-Frame-Options` aussi sur
+  les réponses `Content-Disposition`. **`public/.htaccess`** (Apache) : fichiers cachés
+  refusés (sauf `/.well-known`), aucun script exécutable sous `/storage`, nosniff sur les
+  fichiers statiques, SVG servis avec une CSP `sandbox`. Sur Nginx, reprendre ces règles
+  dans la configuration du serveur (`.htaccess` y est ignoré).
+- **Connexion en deux étapes (administrateurs, facultative)** : application
+  d'authentification (Google/Microsoft Authenticator), fournie par Filament
+  (`AppAuthentication`, codes de secours) — `pragmarx/google2fa` et `chillerlan/php-qrcode`
+  étaient déjà installés, aucun paquet ajouté. Déclarée sur les DEUX panneaux (la connexion
+  passe toujours par la page de « Mon espace », qui demande le code) ; bloc « Connexion en
+  deux étapes » dans « Mon compte » pour les admins seulement (activer / désactiver /
+  nouveaux codes de secours, mot de passe actuel demandé). Colonnes
+  `users.app_authentication_secret` / `app_authentication_recovery_codes` (chiffrées par
+  APP_KEY, masquées dans `toArray()`, migration `2026_12_28_000009`). **Aucun autre chemin
+  de connexion ne s'en passe** : `GoogleController` et l'ancien `LoginRequest` (désormais
+  `Auth::validate()` puis `Auth::login()`) refusent un compte protégé
+  (`User::hasTwoFactorLogin()`) et renvoient vers la page de connexion. Tout nouveau point
+  de connexion doit faire de même.
+- **Dépendances** : `composer audit` propre ; `npm audit fix` (es-toolkit, ws — outils de
+  développement, jamais envoyés au navigateur ; Vite 8.4 au passage).
+- **Laissé tel quel, volontairement** : `script-src 'unsafe-inline' 'unsafe-eval'` (requis
+  par Livewire/Alpine) ; `currentLessonId` du lecteur de cours non verrouillé (`#[Url]` +
+  retour navigateur), chaque usage repasse par `Curriculum` ; recherches publiques non
+  plafonnées en longueur (lecture seule, requêtes liées).
+
+**Avant la mise en ligne** : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` exact en
+`https://`, `LOG_LEVEL=warning` ou plus, `TRUSTED_PROXIES` si proxy, `php artisan migrate`,
+supprimer `storage/app/public/livewire-tmp`, `php artisan config:cache route:cache`.
+
+Tests : `tests/Feature/Espace/UploadSecurityTest.php` (SVG refusé, photo normale acceptée,
+disque privé des envois), `tests/Feature/Espace/TwoFactorLoginTest.php` (mot de passe seul
+insuffisant, bon / mauvais code, ancien formulaire, secret chiffré, bloc réservé aux
+admins), `GoogleLoginTest::test_google_cannot_skip_the_login_code_of_a_protected_account`,
+`HardeningTest` (en-têtes des fichiers servis, domaine de confiance, limites des anciens
+formulaires, HTML re-nettoyé, `bundledImage`), `LocaleSwitchTest`
+(`test_locale_switch_returns_to_the_page_of_this_site_only`).
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.
@@ -2419,7 +2502,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 996 verts (fin de la Phase « Liste » : « Contenu du site » en liste — `SiteContentResourcesTest`, `SiteContentLayoutMigrationTest`). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 1013 verts (fin de la Phase « Sécurité » — `UploadSecurityTest`, `TwoFactorLoginTest`, `HardeningTest`). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

@@ -94,7 +94,12 @@ Route::get('/langue/{locale}', function (string $locale) {
 
     Cookie::queue(Cookie::forever('locale', $locale));
 
-    return back();
+    // Retour à la page d'où l'on vient — seulement si elle est sur ce site : la page
+    // précédente vient de l'en-tête Referer, qu'un autre site peut choisir.
+    $previous = url()->previous();
+    $sameSite = parse_url($previous, PHP_URL_HOST) === request()->getHost();
+
+    return redirect()->to($sameSite ? $previous : route('home'));
 })->name('locale.switch');
 
 Route::get('/contact', [ContactController::class, 'show'])->name('contact');

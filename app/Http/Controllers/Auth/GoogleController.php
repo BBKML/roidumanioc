@@ -56,6 +56,12 @@ class GoogleController extends Controller
             return redirect()->route('login')->withErrors(['email' => 'Ce compte est suspendu. Contactez l\'administrateur.']);
         }
 
+        // Compte protégé par la connexion en deux étapes : Google ne vérifie pas le code de
+        // l'application — passage obligé par la page de connexion, qui le demande.
+        if ($user->hasTwoFactorLogin()) {
+            return redirect()->route('login')->withErrors(['email' => 'Ce compte est protégé par un code de connexion : connectez-vous avec votre mot de passe, puis le code de votre application.']);
+        }
+
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 

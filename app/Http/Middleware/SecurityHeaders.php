@@ -15,8 +15,15 @@ class SecurityHeaders
     {
         $response = $next($request);
 
-        // Ne pas toucher aux téléchargements de fichiers (preuves de paiement, etc.).
+        // Fichiers servis (preuves de paiement, pièces jointes de leçon, exports CSV) : pas de
+        // CSP de page, qui casserait le lecteur PDF du navigateur — mais jamais de
+        // « devinette » du type (un fichier piégé ne doit pas être lu comme une page web) ni
+        // d'affichage dans un cadre d'un autre site.
         if ($response->headers->has('Content-Disposition')) {
+            $response->headers->set('X-Content-Type-Options', 'nosniff', false);
+            $response->headers->set('X-Frame-Options', 'SAMEORIGIN', false);
+            $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
+
             return $response;
         }
 

@@ -7,6 +7,8 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Support\PhoneNumber;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
@@ -24,7 +26,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 // Vérification e-mail non requise en v1 (cf. maquette). Pour l'activer :
 // implements \Illuminate\Contracts\Auth\MustVerifyEmail + remettre 'verified' sur les routes.
-class User extends Authenticatable implements FilamentUser, HasAvatar
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasAvatar
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, LogsActivity, Notifiable;
@@ -47,6 +49,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
 
     protected $hidden = [
         'password', 'remember_token', 'provider_id',
+        'app_authentication_secret', 'app_authentication_recovery_codes',
     ];
 
     /**
@@ -71,6 +74,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
             'password_changed_at' => 'datetime',
             'delivery_strikes' => 'integer',
             'password' => 'hashed',
+            'app_authentication_secret' => 'encrypted',
+            'app_authentication_recovery_codes' => 'encrypted:array',
             'role' => UserRole::class,
             'status' => UserStatus::class,
         ];
@@ -105,6 +110,50 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
             'espace' => $this->isActive(),
             default => false,
         };
+    }
+
+    /* ----------------------------------------------------------------
+     |  Connexion en deux étapes (Filament, application d'authentification)
+     |---------------------------------------------------------------- */
+
+    /**
+     * Proposée aux administrateurs dans « Mon compte » (jamais imposée). Le code est demandé
+     * par la page de connexion de « Mon espace », la seule par laquelle un compte protégé
+     * peut se connecter — la connexion Google et l'ancien formulaire le renvoient vers elle
+     * (cf. `hasTwoFactorLogin()`).
+     */
+    public function getAppAuthenticationSecret(): ?string
+    {
+        return $this->app_authentication_secret;
+    }
+
+    public function saveAppAuthenticationSecret(#[\SensitiveParameter] ?string $secret): void
+    {
+        $this->app_authentication_secret = $secret;
+        $this->save();
+    }
+
+    public function getAppAuthenticationHolderName(): string
+    {
+        return $this->email ?: ($this->phone ?: $this->name);
+    }
+
+    /** @return array<string>|null */
+    public function getAppAuthenticationRecoveryCodes(): ?array
+    {
+        return $this->app_authentication_recovery_codes;
+    }
+
+    /** @param  array<string>|null  $codes */
+    public function saveAppAuthenticationRecoveryCodes(#[\SensitiveParameter] ?array $codes): void
+    {
+        $this->app_authentication_recovery_codes = $codes;
+        $this->save();
+    }
+
+    public function hasTwoFactorLogin(): bool
+    {
+        return filled($this->app_authentication_secret);
     }
 
     public function getFilamentAvatarUrl(): ?string

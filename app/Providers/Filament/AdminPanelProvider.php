@@ -9,6 +9,7 @@ use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
 use Filament\Actions\Action;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -100,6 +101,12 @@ class AdminPanelProvider extends PanelProvider
             // des règles e-mail/téléphone/mot de passe), servie aussi ici sur /admin/compte
             // pour qu'un admin n'en sorte pas. Hors du menu latéral : menu utilisateur.
             ->pages([Account::class])
+            // Connexion en deux étapes (application d'authentification), facultative, que les
+            // administrateurs activent dans « Mon compte ». Déclarée sur les DEUX panneaux : la
+            // connexion se fait toujours par la page de « Mon espace », qui demande alors le code.
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable()->brandName('Le Roi du Manioc'),
+            ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->middleware([
                 DisableBladeIconComponents::class,

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\SiteContents\Pages;
 
 use App\Filament\Resources\SiteContents\SiteContentResource;
 use App\Models\SiteContent;
+use App\Support\Uploads;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -100,10 +101,10 @@ class EditSiteContent extends EditRecord
                 return Str::after($src, 'storage/');
             }
 
-            if (str_starts_with($src, 'img/') && is_file(public_path($src))) {
+            if ($bundled = Uploads::bundledImage($src)) {
                 $copy = 'site-content/seed-'.$this->getRecord()->key.'-'.Str::slug(str_replace('.', '-', $path)).'-'.basename($src);
                 if (! Storage::disk('public')->exists($copy)) {
-                    Storage::disk('public')->put($copy, file_get_contents(public_path($src)));
+                    Storage::disk('public')->put($copy, file_get_contents($bundled));
                 }
 
                 return $copy;

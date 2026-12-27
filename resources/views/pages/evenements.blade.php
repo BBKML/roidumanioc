@@ -2,7 +2,8 @@
     $section = \App\Models\SiteContent::section('evenements_section', []);
     $img = fn ($path, $fallback = 'img/ceremonie-attestations.jpg') => asset($path ?: $fallback);
     $text = fn (string $field, string $fallbackKey) => filled($section[$field] ?? null) ? $section[$field] : __($fallbackKey);
-    $heading = $text('title', 'site.pages.events_title');
+    // Nettoyé aussi à l'affichage (l'ancien back-office enregistrait ce HTML tel quel).
+    $heading = Str::sanitizeHtml((string) $text('title', 'site.pages.events_title'));
     // Le titre du hero peut contenir <br>/<em> (champ CMS "html") : jamais utilisé tel
     // quel dans <title>/meta, qui doivent rester du texte brut (le HTML est nettoyé à
     // l'enregistrement : `<br>` y devient `<br />`, les apostrophes des entités).

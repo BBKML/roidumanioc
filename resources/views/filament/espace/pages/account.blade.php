@@ -70,6 +70,10 @@
             </div>
         </form>
 
+        @if ($user->isAdmin())
+            {{ $this->twoFactorForm }}
+        @endif
+
         <x-filament::section heading="Supprimer mon compte" icon="heroicon-o-exclamation-triangle" icon-color="danger" aside
             description="Action définitive : vos accès aux formations et votre historique seront perdus.">
             @if ($user->isLastActiveAdmin())

@@ -5,11 +5,12 @@ namespace Tests\Feature;
 use App\Actions\DeclarePayment;
 use App\Models\Formation;
 use App\Models\Lesson;
-use App\Models\Payment;
 use App\Models\ProducerProfile;
+use App\Models\SiteContent;
 use App\Models\User;
-use Database\Seeders\DatabaseSeeder;
+use App\Support\Uploads;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Middleware\TrustHosts;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -57,19 +58,79 @@ class HardeningTest extends TestCase
 
     public function test_security_headers_do_not_break_file_downloads(): void
     {
-        // Une réponse avec Content-Disposition (téléchargement) ne doit pas recevoir la CSP.
-        Cache::flush();
-        $this->seed(DatabaseSeeder::class);
+        // Un fichier servi (Content-Disposition) ne reçoit pas la CSP de page — elle casserait
+        // le lecteur PDF du navigateur — mais garde nosniff et l'interdiction de cadre externe.
+        Storage::fake('local');
+        $learner = User::factory()->create();
+        $formation = Formation::create([
+            'title' => 'Culture intensive', 'category' => 'Culture', 'price' => 15000, 'status' => 'publiee',
+        ]);
+        $payment = app(DeclarePayment::class)->handle(
+            user: $learner,
+            payable: $formation,
+            method: 'wave',
+            declaredAmount: 15000,
+            transactionId: 'TX-'.uniqid(),
+            proof: UploadedFile::fake()->image('recu.jpg'),
+        );
 
-        $admin = User::where('role', 'admin')->first();
-        $payment = Payment::first();
+        $res = $this->actingAs($learner)->get(route('payments.proof', $payment))->assertOk();
 
-        if ($payment && $payment->proof_path) {
-            $res = $this->actingAs($admin)->get(route('payments.proof', $payment));
-            $this->assertNull($res->headers->get('Content-Security-Policy'));
+        $this->assertNotNull($res->headers->get('Content-Disposition'));
+        $this->assertNull($res->headers->get('Content-Security-Policy'));
+        $res->assertHeader('X-Content-Type-Options', 'nosniff');
+        $res->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
+
+    public function test_only_the_site_domain_is_trusted_in_production(): void
+    {
+        // Un en-tête Host forgé ferait pointer les liens des e-mails (mot de passe oublié…)
+        // vers un autre site. Le contrôle n'est actif qu'en production (pas en local/test).
+        config(['app.url' => 'https://www.roidumanioc.ci']);
+        $patterns = app(TrustHosts::class)->hosts();
+        $trusted = fn (string $host): bool => collect($patterns)->filter()
+            ->contains(fn (string $p): bool => (bool) preg_match('{'.$p.'}i', $host));
+
+        $this->assertTrue($trusted('www.roidumanioc.ci'));
+        $this->assertTrue($trusted('roidumanioc.ci'));
+        $this->assertFalse($trusted('roidumanioc.ci.pirate.example'));
+        $this->assertFalse($trusted('pirate.example'));
+    }
+
+    public function test_the_former_registration_and_reset_forms_are_rate_limited(): void
+    {
+        foreach (range(1, 6) as $i) {
+            $this->post('/forgot-password', ['email' => "inconnu{$i}@example.ci"]);
         }
 
-        $this->assertTrue(true);
+        $this->post('/forgot-password', ['email' => 'inconnu7@example.ci'])->assertStatus(429);
+        $this->post('/register', ['name' => 'Robot'])->assertSessionHasErrors();
+    }
+
+    public function test_back_office_html_is_cleaned_again_when_displayed(): void
+    {
+        // L'ancien back-office enregistrait les textes légaux sans les nettoyer.
+        Cache::flush();
+        $legal = SiteContent::firstOrNew(['key' => 'legal']);
+        $legal->forceFill([
+            'label' => 'Textes légaux',
+            'data' => ['mentions_legales' => ['fr' => '<p>Éditeur</p><script>alert(1)</script><img src="x" onerror="alert(2)">']],
+        ])->save();
+
+        $this->get(route('legal.notice'))
+            ->assertOk()
+            ->assertSee('Éditeur')
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertDontSee('onerror', false);
+    }
+
+    public function test_only_photos_shipped_with_the_site_can_be_copied_from_img(): void
+    {
+        $this->assertNotNull(Uploads::bundledImage('img/champ-manioc.jpg'));
+        $this->assertNull(Uploads::bundledImage('img/../../.env'));
+        $this->assertNull(Uploads::bundledImage('img/../index.php'));
+        $this->assertNull(Uploads::bundledImage('storage/site-content/x.jpg'));
+        $this->assertNull(Uploads::bundledImage('img/absente.jpg'));
     }
 
     /**

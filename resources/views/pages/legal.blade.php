@@ -8,7 +8,8 @@
 <section class="section after-hero">
   <div class="wrap">
     @if ($html)
-      <div class="legal-content">{!! $html !!}</div>
+      {{-- Nettoyé aussi à l'affichage : l'ancien back-office enregistrait ce HTML tel quel. --}}
+      <div class="legal-content">{!! Str::sanitizeHtml((string) $html) !!}</div>
     @else
       <p class="lead">{{ __('site.legal.pending') }}</p>
     @endif

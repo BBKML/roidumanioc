@@ -5,6 +5,7 @@ namespace App\Filament\Resources\SiteContents;
 use App\Filament\Resources\SiteContents\Pages\EditSiteContent;
 use App\Filament\Resources\SiteContents\Pages\ListSiteContents;
 use App\Models\SiteContent;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -281,7 +282,7 @@ class SiteContentResource extends Resource
         if ($type === 'image') {
             return Fieldset::make($label)->columns(['default' => 1, 'md' => 2])->schema([
                 FileUpload::make($path.'.src')->hiddenLabel()
-                    ->image()->imageEditor()->disk('public')->directory('site-content')
+                    ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->imageEditor()->disk('public')->directory('site-content')
                     ->maxSize(4096)->imagePreviewHeight('140'),
                 TextInput::make($path.'.alt')->label('Texte alternatif')->maxLength(200)
                     ->helperText('Décrit l\'image (référencement + accessibilité).'),

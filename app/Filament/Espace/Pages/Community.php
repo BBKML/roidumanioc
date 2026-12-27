@@ -9,6 +9,7 @@ use App\Support\MemberSpaces;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use UnitEnum;
 
@@ -34,6 +35,8 @@ class Community extends EspacePage
     #[Validate('required|string|min:5|max:2000', as: 'message')]
     public string $body = '';
 
+    /** Publication à laquelle on répond : changée seulement par `startReply()`. */
+    #[Locked]
     public ?int $replyTo = null;
 
     #[Validate('required|string|min:2|max:2000', as: 'réponse')]

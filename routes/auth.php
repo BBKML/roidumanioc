@@ -28,11 +28,16 @@ $toEspace = function (string $url) {
     return redirect()->to($url);
 };
 
+// Les POST historiques sont limités (6/min par adresse, un compteur par usage — le 3e
+// paramètre de throttle, sans quoi toutes les limites « 6,1 » du site partageraient le même
+// compteur) : création de comptes en masse, e-mails de réinitialisation répétés, essais de
+// mots de passe.
 Route::middleware('guest')->group(function () use ($toEspace) {
     Route::get('register', fn () => $toEspace(Filament::getPanel('espace')->getRegistrationUrl()))
         ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:6,1,register');
 
     Route::get('login', fn () => $toEspace(Filament::getPanel('espace')->getLoginUrl()))
         ->name('login');
@@ -43,12 +48,14 @@ Route::middleware('guest')->group(function () use ($toEspace) {
         ->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:6,1,password-reset')
         ->name('password.email');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:6,1,password-reset')
         ->name('password.store');
 });
 
@@ -67,9 +74,12 @@ Route::middleware('auth')->group(function () {
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
         ->name('password.confirm');
 
-    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
+    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store'])
+        ->middleware('throttle:6,1,password-check');
 
-    Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+    Route::put('password', [PasswordController::class, 'update'])
+        ->middleware('throttle:6,1,password-check')
+        ->name('password.update');
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');

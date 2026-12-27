@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Formations\Schemas;
 
 use App\Enums\FormationStatus;
 use App\Models\Formation;
+use App\Support\Uploads;
 use Closure;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -67,7 +68,7 @@ class FormationForm
                                             ->default(0)->required()->suffix('FCFA')
                                             ->helperText('0 = formation gratuite (accès immédiat). Payante = accès après vérification du paiement.'),
                                         FileUpload::make('image_path')->label('Image de couverture')
-                                            ->image()->imageEditor()->disk('public')->directory('formations')
+                                            ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->imageEditor()->disk('public')->directory('formations')
                                             ->maxSize(4096)->imagePreviewHeight('160'),
                                     ]),
                             ]),
@@ -93,7 +94,7 @@ class FormationForm
                                     TextInput::make('instructor_title')->label('Titre / fonction')->maxLength(160),
                                     Textarea::make('instructor_bio')->label('Présentation')->rows(4)->maxLength(1500)->columnSpanFull(),
                                     FileUpload::make('instructor_avatar_path')->label('Photo')
-                                        ->image()->avatar()->imageEditor()->disk('public')->directory('formations/formateurs')->maxSize(2048),
+                                        ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->avatar()->imageEditor()->disk('public')->directory('formations/formateurs')->maxSize(2048),
                                 ]),
                             Section::make('Questions fréquentes')
                                 ->schema([

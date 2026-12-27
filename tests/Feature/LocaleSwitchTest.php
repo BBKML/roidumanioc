@@ -44,6 +44,16 @@ class LocaleSwitchTest extends TestCase
         $response->assertCookie('locale', 'en');
     }
 
+    public function test_locale_switch_returns_to_the_page_of_this_site_only(): void
+    {
+        $this->from(route('contact'))->get('/langue/en')->assertRedirect(route('contact'));
+
+        // Lien posé sur un autre site : jamais renvoyé là-bas.
+        $this->withHeader('Referer', 'https://pirate.example/faux-site')
+            ->get('/langue/en')
+            ->assertRedirect(route('home'));
+    }
+
     public function test_locale_switch_rejects_unsupported_locales(): void
     {
         $this->get('/langue/de')->assertNotFound();

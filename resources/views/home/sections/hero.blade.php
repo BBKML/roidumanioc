@@ -6,7 +6,7 @@
   <div class="hero-scrim" aria-hidden="true"></div>
   <div class="wrap hero-content">
     <p class="eyebrow">{{ $hero['eyebrow'] ?? '' }}</p>
-    <h1>{!! $hero['title_html'] ?? e($hero['title'] ?? '') !!}</h1>
+    <h1>{!! filled($hero['title_html'] ?? null) ? Str::sanitizeHtml((string) $hero['title_html']) : e($hero['title'] ?? '') !!}</h1>
     <p class="lead">{{ $hero['text'] ?? '' }}</p>
     <div class="hero-actions">
       <a href="{{ route('formations.index') }}" class="btn">{{ $hero['button1'] ?? __('site.formation.see_all_button') }}</a>

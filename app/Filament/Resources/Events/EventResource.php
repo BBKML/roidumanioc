@@ -8,6 +8,7 @@ use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\ListEvents;
 use App\Filament\Support\ManagesPublicFiles;
 use App\Models\Event;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -74,7 +75,7 @@ class EventResource extends Resource
                     ToggleButtons::make('status')->label('Statut')->options(EventStatus::class)
                         ->default(EventStatus::Planifie->value)->inline()->required(),
                     FileUpload::make('image_path')->label('Image')
-                        ->image()->imageEditor()->disk('public')->directory('events')
+                        ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->imageEditor()->disk('public')->directory('events')
                         ->maxSize(4096)->imagePreviewHeight('160'),
                 ]),
             ]),

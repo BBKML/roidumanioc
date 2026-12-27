@@ -9,6 +9,7 @@ use App\Filament\Espace\Resources\CropOffers\Pages\EditCropOffer;
 use App\Filament\Espace\Resources\CropOffers\Pages\ListCropOffers;
 use App\Filament\Espace\Support\EspaceResource;
 use App\Models\CropOffer;
+use App\Support\Uploads;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -193,7 +194,7 @@ class CropOfferResource extends EspaceResource
                             ->schema([
                                 FileUpload::make('photo_paths')
                                     ->hiddenLabel()
-                                    ->image()
+                                    ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)
                                     ->multiple()
                                     ->reorderable()
                                     ->appendFiles()

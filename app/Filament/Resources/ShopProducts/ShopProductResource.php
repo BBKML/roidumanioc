@@ -8,6 +8,7 @@ use App\Filament\Resources\ShopProducts\Pages\ListShopProducts;
 use App\Filament\Support\ManagesPublicFiles;
 use App\Models\ShopProduct;
 use App\Support\Money;
+use App\Support\Uploads;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -74,7 +75,7 @@ class ShopProductResource extends Resource
                 Section::make()->columnSpan(['lg' => 1])->schema([
                     Toggle::make('is_active')->label('En vente sur le site')->default(true),
                     FileUpload::make('image_path')->label('Photo')
-                        ->image()->imageEditor()->disk('public')->directory('shop-products')
+                        ->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)->imageEditor()->disk('public')->directory('shop-products')
                         ->maxSize(4096)->imagePreviewHeight('160'),
                 ]),
             ]),
