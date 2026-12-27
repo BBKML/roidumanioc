@@ -41,7 +41,9 @@ class SecurityHeaders
                 "font-src 'self' https://fonts.gstatic.com",
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
                 "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-                "connect-src 'self'",
+                // blob: : le sachet 3D de /placali (three.js) lit les images de son modèle
+                // par fetch() sur une adresse blob: que la page crée elle-même.
+                "connect-src 'self' blob:",
                 "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://iframe.mediadelivery.net",
             ]),
         ];

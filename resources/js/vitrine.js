@@ -280,6 +280,11 @@
 // survol/au focus/onglet caché, arrêtée pour de bon dès que le visiteur prend la main (et
 // jamais lancée sous prefers-reduced-motion). La légende n'est annoncée aux lecteurs d'écran
 // (aria-live) qu'après une action du visiteur — jamais à chaque rotation automatique.
+// Vue « En 3D » ([data-product-3d], en tête des vues) : le vrai modèle 3D du sachet
+// (product-3d.js, chargé à la demande avec three.js). Tant qu'il est là, la visionneuse ne
+// change plus de vue toute seule (c'est le sachet qui tourne) et glisser fait tourner le
+// sachet au lieu de changer de photo. Sans WebGL ou si le modèle ne charge pas, la vue
+// garde son affiche (un rendu fixe du sachet) et la visionneuse retrouve son défilement.
 (function(){
   var motionOK=function(){
     return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
@@ -295,11 +300,16 @@
     var count=root.querySelector('[data-pv-count]');
     var caption=root.querySelector('.pv-caption');
     var n=views.length,i=0,timer=null,paused=false,stopped=false;
+    var model=root.querySelector('[data-product-3d]');
+    var model3dActive=function(){
+      return !!(model&&model.classList.contains('is-3d-ready')&&model.classList.contains('is-active'));
+    };
 
     // Léger basculement 3D qui suit la souris (ordinateur seulement).
     if(stage&&motionOK()&&window.matchMedia('(hover: hover)').matches){
       stage.addEventListener('pointermove',function(e){
         if(e.pointerType!=='mouse')return;
+        if(model3dActive()){stage.style.removeProperty('--pv-ry');stage.style.removeProperty('--pv-rx');return;}
         var r=stage.getBoundingClientRect();
         var x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
         stage.style.setProperty('--pv-ry',(x*16).toFixed(2)+'deg');
@@ -309,6 +319,24 @@
         stage.style.removeProperty('--pv-ry');
         stage.style.removeProperty('--pv-rx');
       });
+    }
+    var startAuto=function(){};
+    if(model){
+      var webgl=false;
+      try{webgl=!!document.createElement('canvas').getContext('webgl2');}catch(e){}
+      var fail=function(){
+        model.classList.add('is-3d-failed');
+        startAuto();
+      };
+      var go=function(){
+        if(!webgl){fail();return;}
+        import('./product-3d.js')
+          .then(function(mod){return mod.mount(model);})
+          .then(function(){model.classList.add('is-3d-ready');})
+          .catch(function(){if(model.isConnected)fail();});
+      };
+      // Après le chargement de la page : l'affiche suffit pour le premier affichage.
+      if(document.readyState==='complete')go();else window.addEventListener('load',go,{once:true});
     }
     if(n<2)return;
 
@@ -365,16 +393,18 @@
     });
     stage.addEventListener('pointercancel',function(){startX=null;});
 
-    if(motionOK()){
+    startAuto=function(){
+      if(timer||!motionOK())return;
       timer=setInterval(function(){
         if(!root.isConnected){clearInterval(timer);return;}
         if(!paused&&!stopped&&!document.hidden)show(i+1,1);
       },4500);
-      root.addEventListener('mouseenter',function(){paused=true;});
-      root.addEventListener('mouseleave',function(){paused=false;});
-      root.addEventListener('focusin',function(){paused=true;});
-      root.addEventListener('focusout',function(){paused=false;});
-    }
+    };
+    root.addEventListener('mouseenter',function(){paused=true;});
+    root.addEventListener('mouseleave',function(){paused=false;});
+    root.addEventListener('focusin',function(){paused=true;});
+    root.addEventListener('focusout',function(){paused=false;});
+    if(!model||model.classList.contains('is-3d-failed'))startAuto();
   };
 
   var init=function(){

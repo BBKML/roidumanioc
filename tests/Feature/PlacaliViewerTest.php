@@ -16,7 +16,8 @@ use Tests\TestCase;
 /**
  * Bandeau de /placali : visionneuse du sachet sous plusieurs angles (vues du CMS), que le
  * visiteur fait tourner — vignettes, flèches, légende — et migration de l'ancienne photo
- * unique du sachet vers ces vues.
+ * unique du sachet vers ces vues. Les tests des photos coupent la vue « En 3D » (réglage
+ * media.placali_model), testée à part dans PlacaliModel3dTest.
  */
 class PlacaliViewerTest extends TestCase
 {
@@ -28,6 +29,7 @@ class PlacaliViewerTest extends TestCase
         Cache::flush();
         Storage::fake('public');
         $this->seed(SiteContentSeeder::class);
+        config(['media.placali_model' => null]);
     }
 
     private function setPlacali(callable $change): void

@@ -74,6 +74,9 @@ return [
         'viewer_next' => 'Next view',
         'viewer_view' => 'View :n',
         'viewer_hint' => 'Swipe or tap a thumbnail to turn the pouch',
+        'viewer_3d' => '3D view',
+        'viewer_3d_alt' => "The King's Placali pouch in 3D. Turn it with the left and right arrow keys.",
+        'viewer_hint_3d' => 'Drag the pouch with your finger or mouse to turn it',
         // Product sheet under the hero: block headings (the content comes from the CMS).
         'ingredients' => 'Ingredients',
         'conservation' => 'Storage',

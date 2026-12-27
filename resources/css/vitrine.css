@@ -661,8 +661,35 @@ body:has(.hero,.page-hero) .site-header:not(.scrolled){
 .pv-caption{margin:.8rem 0 0;text-align:center;font-size:.84rem;color:rgba(246,242,230,.78);}
 .pv-caption b{color:var(--paper);font-weight:700;margin-right:.35rem;}
 .pv-hint{margin:.2rem 0 0;text-align:center;font-size:.74rem;color:rgba(246,242,230,.62);}
+/* Vue « En 3D » ([data-product-3d], product-3d.js) : pas de cadre photo, le sachet flotte
+   sur le bandeau. L'affiche (rendu fixe du même sachet, même cadrage que la caméra 3D) reste
+   visible pendant le chargement ou sans WebGL, puis s'efface sous le modèle. */
+.pv-3d{border:0;border-radius:0;box-shadow:none;background:none;}
+.pv-3d.is-active.is-3d-ready{pointer-events:auto;cursor:grab;}
+.pv-3d.is-dragging{cursor:grabbing;}
+.pv-3d:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:24px;}
+.pv-3d-poster,.pv-3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.pv-3d-poster{object-fit:cover;transition:opacity .6s ease;}
+.pv-3d-canvas{opacity:0;transition:opacity .6s ease;}
+.pv-3d.is-3d-ready .pv-3d-canvas{opacity:1;}
+.pv-3d.is-3d-ready .pv-3d-poster{opacity:0;}
+/* Ombre au sol sous le sachet en 3D : remonte sous son fond et suit le flottement (--pv-lift). */
+.pv-stage:has(.pv-3d.is-active)::after{
+  bottom:5%;left:20%;right:20%;opacity:calc(.9 - var(--pv-lift,0) * .25);
+  transform:scale(calc(1 - var(--pv-lift,0) * .12));
+}
+.pv-thumbs .pv-thumb-3d{position:relative;}
+.pv-thumb-3d img{object-fit:contain;padding:3px;}
+.pv-thumb-3d span{
+  position:absolute;right:3px;bottom:3px;padding:1px 4px;border-radius:6px;
+  background:var(--gold);color:var(--soil);font-size:.62rem;font-weight:800;line-height:1.25;
+}
 /* Mobile : la visionneuse passe sous le texte du bandeau (voir .page-hero-aside). */
-@media (max-width:860px){.product-viewer{width:min(270px,68vw);}}
+@media (max-width:860px){
+  .product-viewer{width:min(270px,68vw);}
+  .pv-thumbs{gap:.45rem;}
+  .pv-thumbs button{width:46px;height:46px;}
+}
 /* Mouvement réduit : simple fondu, aucune rotation. */
 @media (prefers-reduced-motion:reduce){
   .pv-stage{transition:none;transform:none;}

@@ -18,6 +18,16 @@
             'alt' => (string) data_get($content, 'image_product.alt', ''),
         ]]);
     }
+
+    // Vue « En 3D » en tête de la visionneuse : le modèle 3D du sachet (construit dans
+    // Blender, resources/3d/placali/, réglage media.placali_model) s'il est livré avec le
+    // site ; son affiche est un rendu fixe du même sachet, montrée pendant le chargement ou
+    // si le navigateur n'a pas de 3D.
+    $modelPath = config('media.placali_model');
+    $model3d = filled($modelPath) && is_file(public_path($modelPath)) ? asset($modelPath) : null;
+    $poster3d = asset((string) config('media.placali_model_poster'));
+    $offset = $model3d ? 1 : 0;
+    $total = $views->count() + $offset;
 @endphp
 <x-public-layout :title="$content['title'] ?? 'Placali du Roi'" :description="$content['text'] ?? null">
 
@@ -38,11 +48,16 @@
          (coupée dès que le visiteur prend la main ou sous prefers-reduced-motion). --}}
     <div class="product-viewer" data-product-viewer role="group" aria-roledescription="carrousel" aria-label="{{ __('site.placali.viewer') }}">
       <div class="pv-stage">
+        @if ($model3d)
+          <div class="pv-view pv-3d is-active" data-product-3d data-model="{{ $model3d }}" data-label="{{ __('site.placali.viewer_3d') }}" role="img" aria-label="{{ __('site.placali.viewer_3d_alt') }}">
+            <img class="pv-3d-poster" src="{{ $poster3d }}" alt="" decoding="async" draggable="false">
+          </div>
+        @endif
         @foreach ($views as $i => $view)
-          <img class="pv-view{{ $i === 0 ? ' is-active' : '' }}" src="{{ $view['src'] }}" alt="{{ $view['alt'] }}" data-label="{{ $view['label'] }}" decoding="async" draggable="false" @if ($i > 0) aria-hidden="true" @endif>
+          <img class="pv-view{{ $i + $offset === 0 ? ' is-active' : '' }}" src="{{ $view['src'] }}" alt="{{ $view['alt'] }}" data-label="{{ $view['label'] }}" decoding="async" draggable="false" @if ($i + $offset > 0) aria-hidden="true" @endif>
         @endforeach
         <div class="seal" aria-hidden="true">{!! __('site.placali.seal') !!}</div>
-        @if ($views->count() > 1)
+        @if ($total > 1)
           <button type="button" class="pv-arrow pv-prev" data-pv-prev aria-label="{{ __('site.placali.viewer_prev') }}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
@@ -51,16 +66,21 @@
           </button>
         @endif
       </div>
-      @if ($views->count() > 1)
+      @if ($total > 1)
         <div class="pv-thumbs">
+          @if ($model3d)
+            <button type="button" class="pv-thumb-3d" data-pv-go="0" aria-current="true" aria-label="{{ __('site.placali.viewer_3d') }}">
+              <img src="{{ $poster3d }}" alt="" loading="lazy" decoding="async" draggable="false"><span aria-hidden="true">3D</span>
+            </button>
+          @endif
           @foreach ($views as $i => $view)
-            <button type="button" data-pv-go="{{ $i }}" aria-current="{{ $i === 0 ? 'true' : 'false' }}" aria-label="{{ filled($view['label']) ? $view['label'] : __('site.placali.viewer_view', ['n' => $i + 1]) }}">
+            <button type="button" data-pv-go="{{ $i + $offset }}" aria-current="{{ $i + $offset === 0 ? 'true' : 'false' }}" aria-label="{{ filled($view['label']) ? $view['label'] : __('site.placali.viewer_view', ['n' => $i + $offset + 1]) }}">
               <img src="{{ $view['src'] }}" alt="" loading="lazy" decoding="async" draggable="false">
             </button>
           @endforeach
         </div>
-        <p class="pv-caption" aria-live="off"><b data-pv-label>{{ $views[0]['label'] }}</b> <span data-pv-count>1 / {{ $views->count() }}</span></p>
-        <p class="pv-hint">{{ __('site.placali.viewer_hint') }}</p>
+        <p class="pv-caption" aria-live="off"><b data-pv-label>{{ $model3d ? __('site.placali.viewer_3d') : $views[0]['label'] }}</b> <span data-pv-count>1 / {{ $total }}</span></p>
+        <p class="pv-hint">{{ $model3d ? __('site.placali.viewer_hint_3d') : __('site.placali.viewer_hint') }}</p>
       @endif
     </div>
   </x-slot:aside>

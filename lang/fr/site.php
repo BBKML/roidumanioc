@@ -83,6 +83,9 @@ return [
         'viewer_next' => 'Vue suivante',
         'viewer_view' => 'Vue :n',
         'viewer_hint' => 'Glissez ou touchez une vignette pour faire tourner le sachet',
+        'viewer_3d' => 'En 3D',
+        'viewer_3d_alt' => 'Le sachet de Placali du Roi en 3D. Faites-le tourner avec les flèches gauche et droite.',
+        'viewer_hint_3d' => 'Faites tourner le sachet du doigt ou à la souris',
         // Fiche produit sous le bandeau : intitulés des blocs (le contenu vient du CMS).
         'ingredients' => 'Ingrédients',
         'conservation' => 'Conservation',

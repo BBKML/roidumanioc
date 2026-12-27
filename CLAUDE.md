@@ -2304,6 +2304,39 @@ maquettes montrées (A « Terre royale », B « Agritech moderne », C « Presti
   champ par champ si vide, et n'insère « Dos » que si les vues 2 et 3 sont encore celles
   d'origine (comparées par **nom de fichier** : un enregistrement dans le back-office recopie
   `img/…` en `storage/site-content/seed-…-<nom>`).
+- **Sachet en 3D, construit avec Blender** (demande client : « que ça marche avec Blender +
+  Claude », comme les sachets animés vus sur TikTok) — une vue **« En 3D »** en tête de la
+  visionneuse de `/placali`, avant les photos du CMS : le vrai modèle du sachet, que le
+  visiteur fait tourner du doigt/à la souris (avec élan) ou aux flèches gauche/droite quand
+  il a le focus ; sinon il tourne lentement en flottant (ombre au sol qui suit,
+  `--pv-lift`). Sous `prefers-reduced-motion` : ni rotation automatique, ni flottement, ni
+  élan. Tant que la vue 3D existe, la visionneuse ne change plus de vue toute seule et
+  glisser tourne le sachet au lieu de changer de photo.
+  - **Modèle** : `public/models/placali-du-roi.glb` (≈ 1 Mo, textures JPEG intégrées) +
+    **affiche** `placali-du-roi.webp` (rendu Blender, même cadrage que la caméra 3D :
+    montrée pendant le chargement, et seule si le navigateur n'a pas de WebGL2 ou si le
+    chargement échoue — la visionneuse retrouve alors son défilement de photos). Réglage
+    `config/media.php` → `placali_model`/`placali_model_poster` ; la vue n'apparaît que si
+    le fichier existe (vider le réglage la retire). C'est un **fichier livré avec le site**,
+    pas un contenu du CMS — les photos, elles, restent dans Contenu du site.
+  - **Sources versionnées** dans `resources/3d/placali/` (`build_pouch.py` + `tex-front.jpg`/
+    `tex-back.jpg` + `README.md`) : tout est généré par script (`blender -b
+    --factory-startup -P resources/3d/placali/build_pouch.py -- <sortie> glb stills
+    turntable`), reproductible à l'octet près ; le README explique comment changer
+    l'étiquette et refaire l'affiche (recadrage `ZOOM` 1,15). Le même script produit les
+    rendus PNG transparents et la vidéo 360° (`placali-du-roi-360.mp4`) pour les réseaux.
+  - **three.js** (`npm`, dépendance comme Leaflet) chargé par **import dynamique**
+    (`resources/js/product-3d.js`, morceau séparé d'environ 160 Ko compressés) seulement si
+    `[data-product-3d]` est dans la page et après l'événement `load` — jamais sur les autres
+    pages. Boucle d'affichage arrêtée hors écran, onglet caché ou vue 3D non active ;
+    nettoyage WebGL si la page est quittée.
+  - **CSP** : `connect-src 'self' blob:` (au lieu de `'self'`) — `GLTFLoader` lit les images
+    intégrées au modèle par `fetch()` sur une adresse `blob:` créée par la page elle-même.
+    Rien d'autre n'a changé dans la CSP.
+  - Vérifier en vrai : Chrome sans fenêtre n'a pas de carte graphique (rendu logiciel
+    SwiftShader, `--use-angle=swiftshader --enable-unsafe-swiftshader`) → le modèle y met
+    ~15 s à s'afficher (≈ 1 s sur un vrai téléphone ou ordinateur) ; attendre ~30 s avant
+    la capture.
 
 ## Gotcha environnement
 
@@ -2315,7 +2348,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 976 verts (fin de la Phase « Design » : refonte « Terre & prestige », visionneuse du sachet de Placali, dos du sachet + fiche produit — `PlacaliViewerTest`, `PlacaliProductSheetTest`). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 982 verts (fin de la Phase « Design » : refonte « Terre & prestige », visionneuse du sachet de Placali, dos du sachet + fiche produit, sachet en 3D — `PlacaliViewerTest`, `PlacaliProductSheetTest`, `PlacaliModel3dTest`). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas
