@@ -62,6 +62,8 @@
   </x-slot:after>
 </x-page-hero>
 
+<x-custom-blocks page="evenements" placement="top" />
+
 <section class="section after-hero" id="evenements">
   <div class="wrap">
     <div class="events-list reveal stagger">
@@ -107,6 +109,8 @@
     </div>
   </div>
 </section>
+
+<x-custom-blocks page="evenements" />
 
 </main>
 

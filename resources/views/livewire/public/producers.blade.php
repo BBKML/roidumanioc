@@ -46,6 +46,8 @@
     @endif
   </x-page-hero>
 
+  <x-custom-blocks page="producteurs" placement="top" :reveal="false" />
+
 <div class="mkt mkt-embedded mkt-site">
 
   <section class="mkt-section">
@@ -193,5 +195,7 @@
   </section>
 
 </div>
+
+<x-custom-blocks page="producteurs" :reveal="false" />
 
 </div>

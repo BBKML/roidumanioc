@@ -1744,14 +1744,8 @@ fonctionnement de **systeme.io** (sa préférence). Branche `feature/filament`.
   (Formations, Questions des apprenants, Certificats), Mise en relation (Producteurs,
   Acheteurs, Offres, Besoins, Demandes, Collaborations, Commandes producteur, Avis,
   Conversations), Boutique & marketplace (Boutique, Annonces marketplace), **Contenu du
-  site · Accueil** (une entrée par section de la page d'accueil, dans l'ordre de la page :
-  bandeau principal, « Ils nous distinguent », les 4 portes, raison d'être, chiffres clés,
-  section Formations, section Le Marché, communauté & témoignages, appel à l'action),
-  **Contenu du site · Pages** (une entrée par page, dans l'ordre du menu du site : Formations,
-  Marché, Boutique officielle, Communauté, Événements, Placali, fondateur, distinctions,
-  Contact, textes légaux, pages d'erreur — voir Phase « Bandeaux »), **Contenu du site · Général** (SEO, en-tête
-  & menu, pied de page & contact), **Contenu du site · Listes** (Témoignages, Distinctions,
-  Partenaires, Événements, Communauté),
+  site** (« Pages & blocs » — la liste de tous les textes et images du site, voir Phase
+  « Liste » —, puis Témoignages, Distinctions, Partenaires, Événements, Communauté),
   Campagnes (Formulaires d'inscription, Prospects), Gestion (Membres, Infolettre, Journal
   d'activité, Paramètres de paiement). Les badges (paiements à vérifier, annonces en attente,
   questions signalées, prospects nouveaux…) sont des `getNavigationBadge()` de chaque resource.
@@ -1769,25 +1763,25 @@ fonctionnement de **systeme.io** (sa préférence). Branche `feature/filament`.
   champ d'upload la viderait au premier enregistrement) et supprime le fichier remplacé ou
   retiré ; `ManagesPublicFiles::deletePublicFiles()` à la suppression. Utilisé par Formations,
   Boutique, Événements, Formulaires de campagne (et Partenaires à la suppression).
-- **CMS « Contenu du site »** (`SiteContentResource`, `/admin/contenu/{key}`) : une
-  page d'édition par section, **et une entrée de menu par section** (demande du client —
-  `SiteContentResource::getNavigationItems()` remplace l'entrée unique « Textes & images » ;
-  libellé court, icône, groupe `accueil`/`general` et page publique du bouton « Voir sur le
-  site » viennent de la clé `nav` de chaque section du schéma ; une section absente de la
-  base n'a pas d'entrée, la liste `/admin/contenu` reste joignable par le fil d'Ariane).
-  Le stockage reste UNE table `site_contents`, une ligne par section — volontairement pas
-  une table par section : c'est ce qui garde l'invalidation du cache public en un seul
-  endroit (`SiteContent::booted()`). Le **formulaire est construit depuis `app/Livewire/Admin/
-  content-sections.php`** (toujours la source de vérité, aussi lue par `SiteContent` — ne pas
-  supprimer ce fichier avec l'ancien back-office, le déplacer). Paires FR/EN (EN facultatif =
-  repli FR), listes « une entrée par ligne », images + texte alternatif, répéteurs fixes
-  (chiffres, piliers). `EditSiteContent` : convertit `src` (`storage/...` ↔ chemin du disque,
-  copie des `img/...`), **nettoie le HTML** (`Str::sanitizeHtml`, affiché brut sur le site —
-  d'où la vue `/evenements` qui gère `<br />`/entités pour son `<title>`), **fusionne** sur la
+- **CMS « Contenu du site »** (`SiteContentResource`, liste `/admin/contenu`, édition
+  `/admin/contenu/{key}`) : UNE liste de tous les blocs du site (onglets, interrupteur
+  « Affiché », ordre de l'accueil, blocs ajoutés — détail dans la Phase « Liste » plus bas ;
+  l'ancienne « une entrée de menu par section » n'existe plus). Le stockage reste UNE table
+  `site_contents`, une ligne par bloc — volontairement pas une table par section : c'est ce
+  qui garde l'invalidation du cache public en un seul endroit (`SiteContent::booted()`). Le
+  **formulaire est construit depuis `app/Livewire/Admin/content-sections.php`** (toujours la
+  source de vérité, aussi lue par `SiteContent` — ne pas supprimer ce fichier avec l'ancien
+  back-office, le déplacer). Paires FR/EN (EN facultatif = repli FR), listes éditées ligne
+  par ligne (colonnes Français | English), images + texte alternatif, répéteurs (cartes,
+  chiffres, étapes, vues : ajout, suppression, ordre, case « Affiché sur le site »).
+  `EditSiteContent` : convertit `src` (`storage/...` ↔ chemin du disque, copie des
+  `img/...`), **nettoie le HTML** (`Str::sanitizeHtml`, affiché brut sur le site — d'où la
+  vue `/evenements` qui gère `<br />`/entités pour son `<title>`), **fusionne** sur la
   donnée stockée (seuls les champs du schéma sont réécrits) et enregistre par l'instance
   (`update()` → cache public invalidé). 4ᵉ élément facultatif d'un champ du schéma =
-  options Filament (`editor => 'rich'`, `max`) : les 3 textes légaux ont un éditeur riche et
-  acceptent 100 000 caractères (l'ancien écran les plafonnait à 600).
+  options Filament (`editor => 'rich'`, `max`, `options`/`default` d'un `select`, `other`
+  d'un `link`, `when` d'un `url`) : les 3 textes légaux ont un éditeur riche et acceptent
+  100 000 caractères (l'ancien écran les plafonnait à 600).
 - **Campagnes** : `RegistrationFormResource` — les blocs « à points » sont des répéteurs,
   convertis par `App\Support\RegistrationFormItems` (seule implémentation, aussi utilisée par
   l'ancien éditeur) ; aperçu de la vraie page publique dans une modale (`iframe srcdoc`,
@@ -2113,7 +2107,8 @@ Toutes les pages publiques avaient déjà `<x-page-hero>` (Phase Site unifié), 
 de leurs textes (boutons, sur-titres de secours, Contact, textes légaux, erreurs) restait
 dans les vues ou dans `lang/`.
 
-- **Une entrée par page dans Contenu du site · Pages**, dans l'ordre du menu du site :
+- **Une entrée par page dans Contenu du site · Pages** (depuis la Phase « Liste » : une ligne
+  par page dans l'onglet « Pages du site » de la liste « Contenu du site »), dans l'ordre du menu du site :
   Page Formations (`formations_page`, nouvelle), Pages du Marché (`marche`), Page Boutique
   officielle (`marketplace_section`), Page Communauté (`communaute_page`, nouvelle), Page
   Événements (`evenements_section`), Page Placali du Roi, Page du fondateur, Distinctions
@@ -2338,6 +2333,82 @@ maquettes montrées (A « Terre royale », B « Agritech moderne », C « Presti
     ~15 s à s'afficher (≈ 1 s sur un vrai téléphone ou ordinateur) ; attendre ~30 s avant
     la capture.
 
+## « Contenu du site » en liste : modifier, masquer, ajouter (Phase « Liste »)
+
+Demande client : « les contenus du site devraient être en liste, comme ça je peux modifier,
+masquer du site ou encore ajouter d'autres ». Avant : une entrée de menu par section
+(~22 entrées dans 3 groupes), chacune ouvrant un formulaire ; impossible de masquer quoi que
+ce soit, d'ajouter un bloc, ou de changer le nombre de cartes/chiffres (répéteurs « fixes »).
+
+- **Une seule entrée de menu**, « Pages & blocs » (groupe « Contenu du site », avec les
+  listes Témoignages/Distinctions/Partenaires/Événements/Communauté). La liste
+  (`ListSiteContents`) a 3 onglets (`SiteContentResource::TABS`) : **Accueil**, **Pages du
+  site** (colonne Page), **Réglages généraux** (SEO, en-tête, pied de page, pages
+  d'erreur). Chaque ligne : interrupteur **« Affiché »**, Modifier, Voir sur le site ;
+  Supprimer pour un bloc ajouté seulement. Une ligne masquée est grisée.
+- **Colonnes ajoutées à `site_contents`** (migration `2026_12_28_000008_add_layout_columns_to_site_contents`) :
+  `page` (`SiteContent::PAGES`), `kind` (`section` = prévu par le site, schéma dans
+  content-sections.php ; `bloc` = bloc libre, clé `bloc-…`, schéma
+  `SiteContent::blockSchema()`), `is_visible`, `placement` (bloc libre hors accueil : `top`
+  sous le bandeau / `bottom` en bas de page). `position` = ordre dans la liste ; sur l'accueil
+  c'est l'ordre de la page. La migration donne à chaque section sa page et sa position par
+  défaut (`SiteContent::defaultPage()`/`defaultPosition()`, l'ordre du site ne bouge pas).
+- **Qui peut être masqué** : seules les sections marquées `hideable` dans le schéma
+  (bandeau « Ils nous distinguent », portes, raison d'être, chiffres, sections Formations /
+  Le Marché / Communauté de l'accueil, appel à l'action, distinctions de la page du
+  fondateur) et les blocs libres. Jamais un bandeau de page, l'en-tête, le pied de page ni
+  un réglage. Garde-fou dans `SiteContent::booted()` (`saving`), quel que soit le chemin
+  d'écriture, et interrupteur désactivé côté serveur dans la liste. Masquer ne perd rien :
+  le contenu reste en base.
+- **Ordre de l'accueil** : bouton « Changer l'ordre » de l'onglet Accueil seulement
+  (`reorderable` conditionnel) ; le glisser-déposer de Filament écrit en masse, donc
+  `afterReordering` appelle `SiteContent::normalizeHomeOrder()`, qui renumérote 10, 20, 30…
+  par l'instance (cache vidé) et remet le bandeau principal en tête. `home.blade.php` n'est
+  plus qu'une boucle : bandeau principal, puis `SiteContent::homeLayout()` (blocs affichés
+  dans l'ordre, sections ET blocs libres) ; chaque section = `resources/views/home/sections/{clé}.blade.php`.
+- **« Ajouter un bloc »** (page, emplacement, titre → `SiteContent::createBlock()`, puis la
+  page d'édition) : sur-titre, titre, texte riche, photo à gauche/droite, fond clair / crème /
+  vert foncé, bouton vers une page du site (`SiteContent::LINK_TARGETS`) ou « Autre
+  adresse » (`/chemin` ou `http(s)://…` seulement : règle `regex` du champ ET
+  `SiteContent::safeUrl()`/`linkUrl()` à l'affichage — jamais `javascript:`, jamais
+  `//autre-site`). Sur l'accueil, un nouveau bloc se range juste avant l'appel à l'action.
+  Changer la page d'un bloc le range à la fin de sa nouvelle page (`SiteContent::moveBlock()`).
+  Supprimer un bloc supprime sa photo téléversée. Affichage : `<x-custom-block>` (texte
+  re-nettoyé à l'affichage), `<x-custom-blocks page placement>` posé sous le bandeau et en
+  bas de page de Formations, Produits, Producteurs, Besoins, Boutique officielle, Communauté,
+  Événements, Placali, fondateur, Contact (`:reveal="false"` dans les 3 pages Livewire :
+  l'animation d'apparition ajoute une classe côté navigateur qu'un rafraîchissement Livewire
+  retirerait). CSS `.custom-block*` dans `vitrine.css`.
+- **Éléments de liste** (répéteurs) : ajoutables, supprimables, réordonnables (glisser ou
+  flèches), plafonnés (`max` du schéma : 8 cartes, 6 chiffres, 8 étapes, 12 vues), et chacun
+  a sa case « Affiché sur le site » (clé `visible`, filtrée par `SiteContent::payload()`).
+  Les **portes de l'accueil** ont maintenant leur page de destination (`link`) et le texte
+  de leur lien (`link_label`) — avant, fixés dans la vue selon le rang de la carte, ce qui
+  rendait impossible d'en ajouter/réordonner une ; la migration les a remplis rang par rang
+  (un lien déjà choisi n'est jamais remplacé), la vue garde l'ancien lien par rang en secours.
+- **Champs « liste »** (menu, ligne de confiance, mentions, atouts, ingrédients, étapes de
+  préparation) : un tableau Français | English, une ligne par entrée, au lieu de deux zones
+  « une entrée par ligne ». Stockage inchangé (`{"fr": [...], "en": [...]}`, colonnes
+  alignées) ; `SiteContent::localizeList()` reprend désormais le français **ligne par
+  ligne** quand une traduction manque (avant : liste anglaise entière ou rien).
+- **Nouveaux types de champ du schéma** : `link` (une page du site), `url` (adresse
+  saisie), `select` (choix fixe) — valeurs simples, jamais traduites. L'ancien back-office
+  (`cms-field.blade.php`) sait les afficher.
+- **Corrigés au passage** : (1) les liens « Modifier » de l'ancienne liste pointaient vers
+  `/admin/contenu/{id}` alors que la page d'édition est liée par `key` → 404 ;
+  `SiteContent::getRouteKeyName()` = `key`. (2) La CSP bloquait le « worker » que le champ
+  photo de Filament (FilePond) crée depuis une adresse `blob:` pour l'aperçu → ajout de
+  `worker-src 'self' blob:` (`SecurityHeaders`, testé dans `HardeningTest`). (3) Le titre
+  de la liste s'affichait « Contenu Du Site » (`$hasTitleCaseModelLabel = false`).
+
+Tests : `tests/Feature/Filament/SiteContentResourcesTest.php` (menu unique, onglets,
+masquer/afficher et effet sur le site, bandeau jamais masquable, glisser-déposer → ordre de
+l'accueil, réordonnancement seulement sur l'onglet Accueil, ajout d'un bloc avant l'appel à
+l'action, bloc complet sur sa page, adresse du bouton refusée si dangereuse, bloc masqué /
+déplacé / supprimé avec sa photo, seuls les blocs se suppriment, éléments ajoutés / masqués /
+plafonnés, listes ligne par ligne avec repli FR, portes vers la page choisie),
+`tests/Feature/SiteContentLayoutMigrationTest.php`.
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.
@@ -2348,7 +2419,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 982 verts (fin de la Phase « Design » : refonte « Terre & prestige », visionneuse du sachet de Placali, dos du sachet + fiche produit, sachet en 3D — `PlacaliViewerTest`, `PlacaliProductSheetTest`, `PlacaliModel3dTest`). Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 996 verts (fin de la Phase « Liste » : « Contenu du site » en liste — `SiteContentResourcesTest`, `SiteContentLayoutMigrationTest`). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

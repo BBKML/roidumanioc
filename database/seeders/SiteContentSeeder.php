@@ -12,6 +12,14 @@ use Illuminate\Database\Seeder;
  */
 class SiteContentSeeder extends Seeder
 {
+    /** Texte du lien de chaque carte de l'accueil, rang par rang (même ordre que `cards`). */
+    private const PILLAR_LINK_LABELS = [
+        'site.pillar_links.formations',
+        'site.pillar_links.marketplace',
+        'site.pillar_links.shop',
+        'site.pillar_links.placali',
+    ];
+
     public function run(): void
     {
         $sections = [
@@ -57,11 +65,13 @@ class SiteContentSeeder extends Seeder
                 'eyebrow' => 'Ce que nous faisons',
                 'title' => 'Quatre piliers, un même royaume.',
                 'lead' => 'Chaque activité renforce les autres — le producteur formé vend mieux, le marché nourrit la marque, la marque finance la formation.',
+                // Chaque carte choisit sa page (`link`) ; le texte du lien vient des fichiers
+                // de langue (FR + EN), cf. PILLAR_LINK_LABELS ci-dessous.
                 'cards' => [
-                    ['title' => 'Formations', 'text' => 'Culture, fertilisation, transformation et commercialisation, expliquées pas à pas par des formateurs de terrain.', 'image' => ['src' => 'img/formation-champ.jpg', 'alt' => 'Formation pratique au champ']],
-                    ['title' => 'Le Marché', 'text' => 'Manioc frais, attiéké, gari, placali : achetez et vendez au juste prix, entre producteurs vérifiés.', 'image' => ['src' => 'img/recolte-village.jpg', 'alt' => 'Récolte de manioc frais au village']],
-                    ['title' => 'Boutures & Intrants', 'text' => 'Boutures améliorées, engrais organique, fongicide et répulsif naturels de la boutique officielle.', 'image' => ['src' => 'img/boutique-distinctions.jpg', 'alt' => 'Étal de la boutique officielle']],
-                    ['title' => 'Placali du Roi', 'text' => 'Notre placali instantané, 100 % manioc naturel, prêt en quelques minutes. Le goût authentique, la qualité supérieure.', 'image' => ['src' => 'img/placali-sachet.jpg', 'alt' => 'Sachet de Placali du Roi']],
+                    ['title' => 'Formations', 'text' => 'Culture, fertilisation, transformation et commercialisation, expliquées pas à pas par des formateurs de terrain.', 'image' => ['src' => 'img/formation-champ.jpg', 'alt' => 'Formation pratique au champ'], 'link' => 'formations.index'],
+                    ['title' => 'Le Marché', 'text' => 'Manioc frais, attiéké, gari, placali : achetez et vendez au juste prix, entre producteurs vérifiés.', 'image' => ['src' => 'img/recolte-village.jpg', 'alt' => 'Récolte de manioc frais au village'], 'link' => 'products.index'],
+                    ['title' => 'Boutures & Intrants', 'text' => 'Boutures améliorées, engrais organique, fongicide et répulsif naturels de la boutique officielle.', 'image' => ['src' => 'img/boutique-distinctions.jpg', 'alt' => 'Étal de la boutique officielle'], 'link' => 'marketplace.index'],
+                    ['title' => 'Placali du Roi', 'text' => 'Notre placali instantané, 100 % manioc naturel, prêt en quelques minutes. Le goût authentique, la qualité supérieure.', 'image' => ['src' => 'img/placali-sachet.jpg', 'alt' => 'Sachet de Placali du Roi'], 'link' => 'placali.show'],
                 ],
             ]],
             'placali' => ['label' => 'Placali du Roi', 'data' => [
@@ -209,16 +219,22 @@ class SiteContentSeeder extends Seeder
             ]],
         ];
 
-        $pos = 0;
         foreach ($sections as $key => $section) {
             $data = SiteContent::wrapMonolingual($section['data'], $key);
             foreach (SiteContent::LANG_DEFAULTS[$key] ?? [] as $field => $langKey) {
                 $data[$field] = SiteContent::bilingualFromLang($langKey);
             }
+            if ($key === 'piliers') {
+                foreach (self::PILLAR_LINK_LABELS as $i => $langKey) {
+                    $data['cards'][$i]['link_label'] = SiteContent::bilingualFromLang($langKey);
+                }
+            }
 
+            // Page et ordre : ceux du schéma (content-sections.php) — l'ordre de l'accueil
+            // dans la liste du back-office est l'ordre de la page.
             SiteContent::updateOrCreate(
                 ['key' => $key],
-                ['label' => $section['label'], 'data' => $data, 'position' => $pos++],
+                ['label' => $section['label'], 'data' => $data, 'position' => SiteContent::defaultPosition($key), 'page' => SiteContent::defaultPage($key)],
             );
         }
 

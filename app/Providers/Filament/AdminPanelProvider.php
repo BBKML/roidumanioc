@@ -76,12 +76,9 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Formations'),
                 NavigationGroup::make('Mise en relation'),
                 NavigationGroup::make('Boutique & marketplace'),
-                // Une entrée par section du site (SiteContentResource::getNavigationItems()),
-                // puis les listes (témoignages, distinctions, partenaires, événements…).
-                NavigationGroup::make(SiteContentResource::NAV_GROUPS['accueil']),
-                NavigationGroup::make(SiteContentResource::NAV_GROUPS['pages']),
-                NavigationGroup::make(SiteContentResource::NAV_GROUPS['general']),
-                NavigationGroup::make('Contenu du site · Listes'),
+                // « Pages & blocs » (tous les textes et images du site, en une liste), puis
+                // les listes (témoignages, distinctions, partenaires, événements…).
+                NavigationGroup::make(SiteContentResource::NAV_GROUP),
                 NavigationGroup::make('Campagnes'),
                 NavigationGroup::make('Gestion'),
             ])

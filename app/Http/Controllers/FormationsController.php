@@ -19,7 +19,7 @@ class FormationsController extends Controller
 
         return view('formations.index', [
             'formations' => $formations,
-            // Bandeau de la page (Contenu du site · Pages → « Page Formations »), distinct des
+            // Bandeau de la page (Contenu du site, onglet « Pages du site » → « Page Formations »), distinct des
             // titres du bloc Formations de l'accueil (`formations_section`).
             'page' => SiteContent::section('formations_page', []),
             // Distinctions réelles (même modèle que /fondateur et l'accueil) affichées en

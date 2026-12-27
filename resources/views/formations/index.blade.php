@@ -33,6 +33,8 @@
   @endif
 </x-page-hero>
 
+<x-custom-blocks page="formations" placement="top" />
+
 {{-- Distinctions réelles obtenues par le formateur (modèle Award, même source que
      /fondateur) — masqué tant qu'aucune n'est publiée, jamais un bandeau vide. --}}
 @if ($awards->isNotEmpty())
@@ -90,6 +92,8 @@
     </div>
   </div>
 </section>
+
+<x-custom-blocks page="formations" />
 
 </main>
 

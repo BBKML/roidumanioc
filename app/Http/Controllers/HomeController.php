@@ -15,7 +15,8 @@ use App\Models\Testimonial;
  *
  * L'accueil PRÉSENTE le site et renvoie vers les vraies pages : 3 formations à la une, le
  * Marché expliqué en étapes (sans grille de produits — le catalogue vit sur /produits), 3
- * témoignages. Placali, fondateur, distinctions et boutique ont chacun leur page.
+ * témoignages. Placali, fondateur, distinctions et boutique ont chacun leur page. L'ordre
+ * des blocs, leur affichage et les blocs ajoutés se règlent dans « Contenu du site ».
  */
 class HomeController extends Controller
 {
@@ -23,6 +24,8 @@ class HomeController extends Controller
     {
         return view('home', [
             'content' => SiteContent::payload(),
+            // Ordre des blocs choisi dans le back-office (le bandeau principal reste en haut).
+            'layout' => SiteContent::homeLayout(),
             'formations' => Formation::published()->withCount('lessons')->orderBy('position')->take(3)->get(),
             'testimonials' => Testimonial::published()->take(3)->get(),
             // §8.1 : indicateur communauté tiré des vraies données (pas de chiffre en dur).

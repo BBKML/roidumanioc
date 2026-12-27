@@ -36,6 +36,8 @@
   @endif
 </x-page-hero>
 
+<x-custom-blocks page="boutique" placement="top" />
+
 <section class="section after-hero">
   <div class="wrap">
     <div class="catalog-results">
@@ -70,6 +72,8 @@
     </div>
   </div>
 </section>
+
+<x-custom-blocks page="boutique" />
 
 </main>
 

@@ -8,7 +8,7 @@
     $zoom = (int) ($pied['map_zoom'] ?? 14) ?: 14;
     $hasMap = $lat !== null && $lng !== null;
 
-    // Bandeau : « Page Contact » (Contenu du site · Pages) ; champ vide = texte par défaut.
+    // Bandeau : « Page Contact » (Contenu du site, onglet « Pages du site ») ; champ vide = texte par défaut.
     $page = $content['contact'] ?? [];
     $heroText = fn (string $field, string $fallbackKey) => filled($page[$field] ?? null)
         ? $page[$field]
@@ -32,6 +32,8 @@
   :image-alt="data_get($page, 'image.alt', '')"
   :crumbs="[[__('site.contact.eyebrow')]]"
 />
+
+<x-custom-blocks page="contact" placement="top" />
 
 <section class="section after-hero">
   <div class="wrap">
@@ -130,6 +132,8 @@
     </div>
   </div>
 </section>
+
+<x-custom-blocks page="contact" />
 
 </main>
 

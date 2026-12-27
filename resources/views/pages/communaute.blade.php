@@ -32,6 +32,8 @@
   </x-slot:actions>
 </x-page-hero>
 
+<x-custom-blocks page="communaute" placement="top" />
+
 {{-- Logos partenaires réels (modèle dédié), défilement continu — masqué tant qu'aucun
      n'est publié avec un logo. Dupliqué une fois dans le DOM pour un défilement sans
      coupure (technique CSS pure) ; sous prefers-reduced-motion:reduce, l'animation est
@@ -89,6 +91,8 @@
     </div>
   </div>
 </section>
+
+<x-custom-blocks page="communaute" />
 
 </main>
 

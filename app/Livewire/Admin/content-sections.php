@@ -5,24 +5,39 @@
  * Chaque section reflète la structure réelle stockée dans site_contents.data
  * — celle que consomment les vues publiques (accueil, pages dédiées).
  *
- * Types de champ : text | textarea | html | list | image
- * (list et image sont traités à part dans la vue / le composant)
+ * Types de champ : text | textarea | html | list | image (bilingues fr/en, sauf image) et
+ * link | url | select (une seule valeur, jamais traduite) :
+ *  - link   = une page du site (SiteContent::LINK_TARGETS, nom de route) ;
+ *  - url    = une adresse saisie (« /formations » ou « https://… », rien d'autre) ;
+ *  - select = un choix parmi `options` (4ᵉ élément du champ).
  *
  * 4ᵉ élément facultatif d'un champ = options lues par le back-office Filament
  * (SiteContentResource) : `editor` => 'rich' (éditeur de texte riche au lieu d'une zone de
- * texte HTML brute), `max` => longueur maximale (sinon : valeur par défaut du type).
+ * texte HTML brute), `max` => longueur maximale (sinon : valeur par défaut du type),
+ * `options`/`default` pour un `select`.
  *
- * `nav` (facultatif, lu par le back-office Filament) : entrée de menu propre à la section —
- * `group` (`accueil` | `pages` | `general`, cf. SiteContentResource::NAV_GROUPS), libellé
- * court, icône, et `preview` = page publique où voir la section (nom de route, `#ancre`
- * facultative). Une section sans `nav` a quand même son entrée, dans « Général », avec son
- * `label`. Dans chaque groupe, les entrées suivent l'ordre de ce fichier : les sections du
- * groupe `accueil` sont donc rangées dans l'ordre de la page d'accueil.
+ * `page` : page du site où vit la section (SiteContent::PAGES) — range la section dans la
+ * liste « Contenu du site » du back-office (onglets Accueil / Pages du site / Réglages
+ * généraux). `hideable` : la section peut être masquée du site (interrupteur « Affiché »
+ * de la liste) — jamais les bandeaux de page, l'en-tête, le pied de page ni les réglages.
+ * Sur l'accueil, l'ordre de la liste (glisser-déposer) est l'ordre de la page ; le bandeau
+ * principal reste toujours en haut.
+ *
+ * `nav` (lu par le back-office Filament) : libellé court, icône, et `preview` = page
+ * publique où voir la section (nom de route, `#ancre` facultative ; `null` = aucune page).
+ *
+ * `repeater` : liste d'éléments (cartes, chiffres, étapes, vues…) — on peut en ajouter, en
+ * retirer, les réordonner et masquer chacun (case « Affiché sur le site », clé `visible`
+ * de l'élément, filtrée par SiteContent::payload()) ; `max` = nombre maximal d'éléments,
+ * `add` = texte du bouton d'ajout.
+ * Les blocs libres ajoutés depuis le back-office ont leur propre schéma :
+ * SiteContent::blockSchema().
  */
 return [
     'seo' => [
         'label' => 'Référencement (SEO)',
-        'nav' => ['group' => 'general', 'label' => 'Référencement (SEO)', 'icon' => 'heroicon-o-magnifying-glass', 'preview' => 'home'],
+        'page' => 'general',
+        'nav' => ['label' => 'Référencement (SEO)', 'icon' => 'heroicon-o-magnifying-glass', 'preview' => 'home'],
         'hint' => "titre d'onglet & description Google",
         'fields' => [
             ['title', 'text', "Titre affiché dans l'onglet du navigateur"],
@@ -31,7 +46,8 @@ return [
     ],
     'entete' => [
         'label' => 'En-tête & identité',
-        'nav' => ['group' => 'general', 'label' => 'En-tête & menu', 'icon' => 'heroicon-o-bars-3', 'preview' => 'home'],
+        'page' => 'general',
+        'nav' => ['label' => 'En-tête & menu', 'icon' => 'heroicon-o-bars-3', 'preview' => 'home'],
         'hint' => 'nom, slogan, menu, bouton',
         'fields' => [
             ['brand', 'text', 'Nom de la marque'],
@@ -42,7 +58,8 @@ return [
     ],
     'pied' => [
         'label' => 'Pied de page',
-        'nav' => ['group' => 'general', 'label' => 'Pied de page & contact', 'icon' => 'heroicon-o-map-pin', 'preview' => 'contact'],
+        'page' => 'general',
+        'nav' => ['label' => 'Pied de page & contact', 'icon' => 'heroicon-o-map-pin', 'preview' => 'contact'],
         'hint' => 'description, réseaux, contact, newsletter, carte de la page Contact',
         'fields' => [
             ['description', 'textarea', 'Phrase de description'],
@@ -67,7 +84,8 @@ return [
     // ---------- Page d'accueil (dans l'ordre de la page) ----------
     'hero' => [
         'label' => 'Accueil — bandeau principal',
-        'nav' => ['group' => 'accueil', 'label' => 'Bandeau principal (hero)', 'icon' => 'heroicon-o-sparkles', 'preview' => 'home#top'],
+        'page' => 'home',
+        'nav' => ['label' => 'Bandeau principal (hero)', 'icon' => 'heroicon-o-sparkles', 'preview' => 'home#top'],
         'hint' => 'le grand titre en haut du site',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre (petit texte doré)'],
@@ -83,30 +101,38 @@ return [
     ],
     'bandeau' => [
         'label' => 'Bandeau « Ils nous distinguent »',
-        'nav' => ['group' => 'accueil', 'label' => 'Bandeau « Ils nous distinguent »', 'icon' => 'heroicon-o-star', 'preview' => 'home'],
+        'page' => 'home',
+        'hideable' => true,
+        'nav' => ['label' => 'Bandeau « Ils nous distinguent »', 'icon' => 'heroicon-o-star', 'preview' => 'home'],
         'hint' => 'mentions défilant sous le hero',
         'fields' => [
             ['items', 'list', 'Mentions (une par ligne)'],
         ],
     ],
     'piliers' => [
-        'label' => 'Les 4 piliers',
-        'nav' => ['group' => 'accueil', 'label' => 'Les 4 portes (piliers)', 'icon' => 'heroicon-o-squares-2x2', 'preview' => 'home#piliers'],
-        'hint' => 'intro + les 4 cartes, chacune mène à sa page : 1 Formations, 2 Le Marché, 3 Boutique officielle (boutures & intrants), 4 Placali du Roi',
+        'label' => 'Les portes (piliers)',
+        'page' => 'home',
+        'hideable' => true,
+        'nav' => ['label' => 'Les portes du site (piliers)', 'icon' => 'heroicon-o-squares-2x2', 'preview' => 'home#piliers'],
+        'hint' => 'intro + les cartes (les « portes » du site) : chacune mène à la page choisie',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
             ['title', 'text', 'Titre'],
             ['lead', 'textarea', "Texte d'intro"],
         ],
-        'repeater' => ['path' => 'cards', 'fixed' => true, 'label' => 'Carte', 'fields' => [
+        'repeater' => ['path' => 'cards', 'label' => 'Carte', 'add' => 'Ajouter une carte', 'max' => 8, 'fields' => [
             ['title', 'text', 'Titre'],
             ['text', 'textarea', 'Texte'],
             ['image', 'image', 'Image'],
+            ['link', 'link', 'Page de destination'],
+            ['link_label', 'text', 'Texte du lien (ex. Voir les formations →)'],
         ]],
     ],
     'mission' => [
         'label' => "Notre raison d'être",
-        'nav' => ['group' => 'accueil', 'label' => 'Notre raison d\'être', 'icon' => 'heroicon-o-heart', 'preview' => 'home#mission'],
+        'page' => 'home',
+        'hideable' => true,
+        'nav' => ['label' => 'Notre raison d\'être', 'icon' => 'heroicon-o-heart', 'preview' => 'home#mission'],
         'hint' => 'texte de mission + citation + image — suivi d\'un lien vers la page du fondateur',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -119,9 +145,11 @@ return [
     ],
     'chiffres' => [
         'label' => 'Les chiffres clés',
-        'nav' => ['group' => 'accueil', 'label' => 'Chiffres clés', 'icon' => 'heroicon-o-chart-bar', 'preview' => 'home#mission'],
-        'hint' => 'les 4 grands nombres, juste sous « Notre raison d\'être »',
-        'repeater' => ['path' => 'items', 'fixed' => true, 'label' => 'Chiffre', 'fields' => [
+        'page' => 'home',
+        'hideable' => true,
+        'nav' => ['label' => 'Chiffres clés', 'icon' => 'heroicon-o-chart-bar', 'preview' => 'home#mission'],
+        'hint' => 'les grands nombres, juste sous « Notre raison d\'être »',
+        'repeater' => ['path' => 'items', 'label' => 'Chiffre', 'add' => 'Ajouter un chiffre', 'max' => 6, 'fields' => [
             ['value', 'text', 'Valeur'],
             ['label', 'text', 'Libellé'],
         ]],
@@ -129,7 +157,9 @@ return [
     ],
     'formations_section' => [
         'label' => 'Section Formations (titres)',
-        'nav' => ['group' => 'accueil', 'label' => 'Section Formations', 'icon' => 'heroicon-o-academic-cap', 'preview' => 'home#formations'],
+        'page' => 'home',
+        'hideable' => true,
+        'nav' => ['label' => 'Section Formations', 'icon' => 'heroicon-o-academic-cap', 'preview' => 'home#formations'],
         'hint' => 'titres du bloc Formations de l\'accueil (qui montre les 3 premières fiches, gérées dans « Formations ») — le bandeau de la page /formations a sa propre entrée : « Page Formations »',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -139,7 +169,9 @@ return [
     ],
     'producteurs_section' => [
         'label' => 'Section Le Marché (accueil)',
-        'nav' => ['group' => 'accueil', 'label' => 'Section Le Marché', 'icon' => 'heroicon-o-arrows-right-left', 'preview' => 'home#marche'],
+        'page' => 'home',
+        'hideable' => true,
+        'nav' => ['label' => 'Section Le Marché', 'icon' => 'heroicon-o-arrows-right-left', 'preview' => 'home#marche'],
         'hint' => 'présentation du marché sur l\'accueil — les étapes « Comment ça marche » se modifient dans « Pages du Marché »',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -152,7 +184,9 @@ return [
     ],
     'communaute' => [
         'label' => 'Communauté (accueil)',
-        'nav' => ['group' => 'accueil', 'label' => 'Communauté & témoignages', 'icon' => 'heroicon-o-chat-bubble-left-right', 'preview' => 'home#communaute'],
+        'page' => 'home',
+        'hideable' => true,
+        'nav' => ['label' => 'Communauté & témoignages', 'icon' => 'heroicon-o-chat-bubble-left-right', 'preview' => 'home#communaute'],
         'hint' => 'titres du bloc témoignages de l\'accueil (les témoignages se gèrent dans « Témoignages ») — la page /communaute a sa propre entrée : « Page Communauté »',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -161,7 +195,9 @@ return [
     ],
     'cta' => [
         'label' => "Appel à l'action (bas de page)",
-        'nav' => ['group' => 'accueil', 'label' => 'Appel à l\'action (bas de page)', 'icon' => 'heroicon-o-cursor-arrow-rays', 'preview' => 'home#rejoindre'],
+        'page' => 'home',
+        'hideable' => true,
+        'nav' => ['label' => 'Appel à l\'action (bas de page)', 'icon' => 'heroicon-o-cursor-arrow-rays', 'preview' => 'home#rejoindre'],
         'hint' => 'le grand encart vert avant le pied de page',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -179,7 +215,8 @@ return [
     // dans l'élément lui-même (Formations, offre du producteur, profil du producteur).
     'formations_page' => [
         'label' => 'Page Formations',
-        'nav' => ['group' => 'pages', 'label' => 'Page Formations', 'icon' => 'heroicon-o-academic-cap', 'preview' => 'formations.index'],
+        'page' => 'formations',
+        'nav' => ['label' => 'Page Formations', 'icon' => 'heroicon-o-academic-cap', 'preview' => 'formations.index'],
         'hint' => 'bandeau de la page /formations — les fiches se gèrent dans « Formations »',
         'fields' => [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
@@ -192,7 +229,8 @@ return [
     ],
     'marche' => [
         'label' => 'Pages du Marché',
-        'nav' => ['group' => 'pages', 'label' => 'Pages du Marché', 'icon' => 'heroicon-o-building-storefront', 'preview' => 'products.index'],
+        'page' => 'marche',
+        'nav' => ['label' => 'Pages du Marché', 'icon' => 'heroicon-o-building-storefront', 'preview' => 'products.index'],
         'hint' => 'bandeaux des pages Produits, Producteurs et Besoins des acheteurs (la Boutique officielle a sa propre entrée), et la fenêtre « Comment ça marche » — dont les étapes s\'affichent aussi sur l\'accueil',
         'fields' => [
             ['eyebrow', 'text', 'Bandeau — sur-titre commun aux pages du Marché'],
@@ -208,14 +246,15 @@ return [
             ['how_title', 'text', '« Comment ça marche » — titre'],
             ['how_lead', 'textarea', '« Comment ça marche » — texte d\'intro'],
         ],
-        'repeater' => ['path' => 'steps', 'label' => 'Étape', 'fields' => [
+        'repeater' => ['path' => 'steps', 'label' => 'Étape', 'add' => 'Ajouter une étape', 'max' => 8, 'fields' => [
             ['title', 'text', 'Titre de l\'étape'],
             ['text', 'textarea', 'Explication'],
         ]],
     ],
     'marketplace_section' => [
         'label' => 'Page Boutique officielle',
-        'nav' => ['group' => 'pages', 'label' => 'Page Boutique officielle', 'icon' => 'heroicon-o-shopping-bag', 'preview' => 'marketplace.index'],
+        'page' => 'boutique',
+        'nav' => ['label' => 'Page Boutique officielle', 'icon' => 'heroicon-o-shopping-bag', 'preview' => 'marketplace.index'],
         'hint' => 'bandeau de la page /marketplace (annonces et boutique officielle, rubrique du Marché) — les offres se gèrent dans « Boutique » et « Annonces marketplace »',
         'fields' => [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
@@ -226,7 +265,8 @@ return [
     ],
     'communaute_page' => [
         'label' => 'Page Communauté',
-        'nav' => ['group' => 'pages', 'label' => 'Page Communauté', 'icon' => 'heroicon-o-user-group', 'preview' => 'communaute.show'],
+        'page' => 'communaute',
+        'nav' => ['label' => 'Page Communauté', 'icon' => 'heroicon-o-user-group', 'preview' => 'communaute.show'],
         'hint' => 'page /communaute : bandeau, titre des partenaires et des témoignages (témoignages et logos se gèrent dans « Témoignages » et « Partenaires »)',
         'fields' => [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
@@ -243,7 +283,8 @@ return [
     ],
     'evenements_section' => [
         'label' => 'Page Événements',
-        'nav' => ['group' => 'pages', 'label' => 'Page Événements', 'icon' => 'heroicon-o-calendar-days', 'preview' => 'events.index'],
+        'page' => 'evenements',
+        'nav' => ['label' => 'Page Événements', 'icon' => 'heroicon-o-calendar-days', 'preview' => 'events.index'],
         'hint' => 'bandeau de la page /evenements — les événements se gèrent dans « Événements »',
         'fields' => [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
@@ -256,7 +297,8 @@ return [
     ],
     'placali' => [
         'label' => 'Page Placali du Roi',
-        'nav' => ['group' => 'pages', 'label' => 'Page Placali du Roi', 'icon' => 'heroicon-o-gift', 'preview' => 'placali.show'],
+        'page' => 'placali',
+        'nav' => ['label' => 'Page Placali du Roi', 'icon' => 'heroicon-o-gift', 'preview' => 'placali.show'],
         'hint' => 'page du produit signature (/placali) : le bandeau, la fiche produit en dessous (reprise de l\'étiquette du sachet) et, tout en bas, les « Vues » — les photos du sachet que le visiteur fait tourner (face avant, dos, côté…), dans l\'ordre d\'affichage',
         'fields' => [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
@@ -281,14 +323,15 @@ return [
         ],
         // Visionneuse du produit (à droite du bandeau) : chaque vue = une photo du sachet
         // sous un angle différent ; le visiteur passe de l'une à l'autre (le sachet « tourne »).
-        'repeater' => ['path' => 'views', 'label' => 'Vue', 'fields' => [
+        'repeater' => ['path' => 'views', 'label' => 'Vue', 'add' => 'Ajouter une vue', 'max' => 12, 'fields' => [
             ['label', 'text', 'Nom de la vue (ex. Face avant, Dos, Côté)'],
             ['image', 'image', 'Photo'],
         ]],
     ],
     'fondateur' => [
         'label' => 'Page du fondateur',
-        'nav' => ['group' => 'pages', 'label' => 'Page du fondateur', 'icon' => 'heroicon-o-user', 'preview' => 'fondateur.show'],
+        'page' => 'fondateur',
+        'nav' => ['label' => 'Page du fondateur', 'icon' => 'heroicon-o-user', 'preview' => 'fondateur.show'],
         'hint' => 'bandeau de la page /fondateur (nom, rôle, citation, photo) — la suite de la page : « Distinctions (titres) »',
         'fields' => [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
@@ -301,7 +344,9 @@ return [
     ],
     'distinctions' => [
         'label' => 'Distinctions (titres + image)',
-        'nav' => ['group' => 'pages', 'label' => 'Distinctions (titres)', 'icon' => 'heroicon-o-trophy', 'preview' => 'fondateur.show'],
+        'page' => 'fondateur',
+        'hideable' => true,
+        'nav' => ['label' => 'Distinctions (titres)', 'icon' => 'heroicon-o-trophy', 'preview' => 'fondateur.show'],
         'hint' => 'section sous le bandeau de la page du fondateur — la liste des prix se gère dans « Distinctions »',
         'fields' => [
             ['eyebrow', 'text', 'Sur-titre'],
@@ -311,7 +356,8 @@ return [
     ],
     'contact' => [
         'label' => 'Page Contact',
-        'nav' => ['group' => 'pages', 'label' => 'Page Contact', 'icon' => 'heroicon-o-envelope', 'preview' => 'contact'],
+        'page' => 'contact',
+        'nav' => ['label' => 'Page Contact', 'icon' => 'heroicon-o-envelope', 'preview' => 'contact'],
         'hint' => 'bandeau de la page /contact — adresse, e-mail, WhatsApp, horaires et carte : « Pied de page & contact »',
         'fields' => [
             ['eyebrow', 'text', 'Bandeau — sur-titre'],
@@ -322,7 +368,8 @@ return [
     ],
     'legal' => [
         'label' => 'Textes légaux',
-        'nav' => ['group' => 'pages', 'label' => 'Textes légaux', 'icon' => 'heroicon-o-scale', 'preview' => 'legal.notice'],
+        'page' => 'legal',
+        'nav' => ['label' => 'Textes légaux', 'icon' => 'heroicon-o-scale', 'preview' => 'legal.notice'],
         'hint' => 'les 3 pages légales : bandeau (titre + texte court) puis le texte fourni par Le Roi du Manioc — à coller tel quel, jamais rédigé ici',
         'fields' => [
             ['image', 'image', 'Bandeau des trois pages — photo de fond'],
@@ -341,8 +388,9 @@ return [
     ],
     'erreurs' => [
         'label' => "Pages d'erreur",
+        'page' => 'general',
         // Pas de `preview` : une page d'erreur n'a pas d'adresse à ouvrir.
-        'nav' => ['group' => 'pages', 'label' => "Pages d'erreur", 'icon' => 'heroicon-o-exclamation-triangle', 'preview' => null],
+        'nav' => ['label' => "Pages d'erreur", 'icon' => 'heroicon-o-exclamation-triangle', 'preview' => null],
         'hint' => 'bandeau des pages affichées en cas de lien cassé (404), d\'accès refusé (403), de page expirée (419) ou de trop nombreuses tentatives (429)',
         'fields' => [
             ['image', 'image', 'Bandeau des pages d\'erreur — photo de fond'],

@@ -19,8 +19,8 @@
       </summary>
       <div class="cms-body">
 
-        @foreach ($section['fields'] as [$name, $type, $label])
-          <x-adm.cms-field :path="'data.'.$key.'.'.$name" :type="$type" :label="$label" />
+        @foreach ($section['fields'] as $field)
+          <x-adm.cms-field :path="'data.'.$key.'.'.$field[0]" :type="$field[1]" :label="$field[2]" :options="$field[3] ?? []" />
         @endforeach
 
         @isset($section['repeater'])
@@ -29,8 +29,8 @@
           @foreach ($items as $i => $item)
             <div class="cms-item" wire:key="rep-{{ $key }}-{{ $i }}">
               <div class="cms-item-head">{{ $rep['label'] }} {{ $i + 1 }}</div>
-              @foreach ($rep['fields'] as [$fname, $ftype, $flabel])
-                <x-adm.cms-field :path="'data.'.$key.'.'.$rep['path'].'.'.$i.'.'.$fname" :type="$ftype" :label="$flabel" />
+              @foreach ($rep['fields'] as $field)
+                <x-adm.cms-field :path="'data.'.$key.'.'.$rep['path'].'.'.$i.'.'.$field[0]" :type="$field[1]" :label="$field[2]" :options="$field[3] ?? []" />
               @endforeach
             </div>
           @endforeach

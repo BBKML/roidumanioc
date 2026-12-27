@@ -34,6 +34,8 @@
     @endif
   </x-page-hero>
 
+  <x-custom-blocks page="besoins" placement="top" :reveal="false" />
+
 <div class="mkt mkt-embedded mkt-site">
 
   <section class="mkt-section">
@@ -116,5 +118,7 @@
   </section>
 
 </div>
+
+<x-custom-blocks page="besoins" :reveal="false" />
 
 </div>

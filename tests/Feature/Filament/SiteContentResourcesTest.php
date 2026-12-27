@@ -5,6 +5,7 @@ namespace Tests\Feature\Filament;
 use App\Filament\Resources\Awards\Pages\ManageAwards;
 use App\Filament\Resources\Partners\Pages\ManagePartners;
 use App\Filament\Resources\SiteContents\Pages\EditSiteContent;
+use App\Filament\Resources\SiteContents\Pages\ListSiteContents;
 use App\Filament\Resources\SiteContents\SiteContentResource;
 use App\Filament\Resources\Testimonials\Pages\ManageTestimonials;
 use App\Models\Partner;
@@ -13,6 +14,7 @@ use App\Models\Testimonial;
 use App\Models\User;
 use Database\Seeders\SiteContentSeeder;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Repeater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -20,7 +22,11 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** « Contenu du site » dans Filament : sections CMS bilingues, images, témoignages/distinctions/partenaires. */
+/**
+ * « Contenu du site » dans Filament : la liste (onglets, « Affiché », ordre de l'accueil, blocs
+ * ajoutés), les sections CMS bilingues, les listes d'éléments, les images, et les
+ * témoignages/distinctions/partenaires.
+ */
 class SiteContentResourcesTest extends TestCase
 {
     use RefreshDatabase;
@@ -46,58 +52,343 @@ class SiteContentResourcesTest extends TestCase
         return Livewire::actingAs($this->admin)->test(EditSiteContent::class, ['record' => $key]);
     }
 
-    public function test_the_section_list_and_every_section_editor_open(): void
+    private function list(string $tab = 'home')
+    {
+        return Livewire::actingAs($this->admin)->test(ListSiteContents::class)->set('activeTab', $tab);
+    }
+
+    /** Ordre d'apparition de plusieurs repères dans une page. */
+    private function assertInOrder(string $html, array $needles): void
+    {
+        $positions = array_map(function (string $needle) use ($html) {
+            $pos = strpos($html, $needle);
+            $this->assertNotFalse($pos, "Absent de la page : $needle");
+
+            return $pos;
+        }, $needles);
+
+        $sorted = $positions;
+        sort($sorted);
+        $this->assertSame($sorted, $positions, 'Ordre inattendu : '.implode(' → ', $needles));
+    }
+
+    public function test_the_content_list_and_every_editor_open(): void
     {
         $this->actingAs($this->admin)->get(SiteContentResource::getUrl())
-            ->assertOk()->assertSee('Accueil — bandeau principal')->assertSee('Pied de page');
+            ->assertOk()
+            ->assertSee('Contenu du site')
+            ->assertSee('Bandeau principal (hero)')
+            ->assertSee('Ajouter un bloc')
+            ->assertDontSee('Contenu Du Site')
+            // « Modifier » mène à l'adresse lisible du bloc (pas à son numéro).
+            ->assertSee('href="'.url('/admin/contenu/hero').'"', false)
+            ->assertDontSee('href="'.url('/admin/contenu/'.$this->section('hero')->getKey()).'"', false);
 
         foreach (SiteContent::pluck('key') as $key) {
             $this->actingAs($this->admin)->get(SiteContentResource::getUrl('edit', ['record' => $key]))->assertOk();
         }
     }
 
-    public function test_every_section_has_its_own_menu_entry(): void
+    public function test_the_menu_has_a_single_entry_for_the_site_content(): void
     {
         $html = $this->actingAs($this->admin)->get(route('filament.admin.pages.dashboard'))->assertOk()->getContent();
 
+        $this->assertStringContainsString('Pages &amp; blocs', $html);
+        $this->assertStringContainsString(e(SiteContentResource::getUrl()), $html);
+        // Plus une entrée de menu par section ni les anciens groupes.
         foreach (['Contenu du site · Accueil', 'Contenu du site · Pages', 'Contenu du site · Général', 'Contenu du site · Listes'] as $group) {
-            $this->assertStringContainsString(e($group), $html);
+            $this->assertStringNotContainsString(e($group), $html);
         }
-
-        foreach (SiteContentResource::sections() as $key => $section) {
-            $this->assertStringContainsString(e($section['nav']['label']), $html, "Entrée de menu manquante : $key");
-            $this->assertStringContainsString(e(SiteContentResource::getUrl('edit', ['record' => $key])), $html);
-        }
-
-        // L'ancienne entrée unique vers la liste a disparu (la liste reste joignable).
-        $this->assertStringNotContainsString('Textes &amp; images du site', $html);
+        $this->assertStringNotContainsString(e(SiteContentResource::getUrl('edit', ['record' => 'pied'])), $html);
+        // Les listes (témoignages, partenaires…) sont rangées dans le même groupe.
+        $this->assertStringContainsString('Témoignages', $html);
     }
 
-    public function test_only_the_open_section_is_highlighted_in_the_menu(): void
+    public function test_the_list_has_three_tabs_home_pages_and_settings(): void
     {
-        $html = $this->actingAs($this->admin)->get(SiteContentResource::getUrl('edit', ['record' => 'pied']))
-            ->assertOk()
-            ->assertSee('Voir sur le site')
-            ->getContent();
+        $home = SiteContent::where('page', 'home')->orderBy('position')->get();
 
-        $isActive = fn (string $key): bool => (bool) preg_match(
-            '#href="'.preg_quote(SiteContentResource::getUrl('edit', ['record' => $key]), '#').'"\s*aria-current="page"#',
-            $html,
-        );
+        $this->list('home')
+            ->assertCanSeeTableRecords($home, inOrder: true)
+            ->assertCanNotSeeTableRecords([$this->section('pied'), $this->section('placali')]);
 
-        $this->assertTrue($isActive('pied'));
-        $this->assertFalse($isActive('hero'));
-        $this->assertFalse($isActive('seo'));
+        $this->list('pages')
+            ->assertCanSeeTableRecords([$this->section('formations_page'), $this->section('placali'), $this->section('legal')])
+            ->assertCanNotSeeTableRecords([$this->section('hero'), $this->section('seo')]);
+
+        $this->list('general')
+            ->assertCanSeeTableRecords([$this->section('seo'), $this->section('entete'), $this->section('pied'), $this->section('erreurs')])
+            ->assertCanNotSeeTableRecords([$this->section('hero')]);
     }
 
-    public function test_a_section_missing_from_the_database_has_no_menu_entry(): void
+    public function test_hiding_a_block_removes_it_from_the_site_without_losing_it(): void
     {
-        $this->section('legal')->delete();
+        $this->get('/')->assertSee('id="piliers"', false); // remplit le cache
+        $piliers = $this->section('piliers');
 
-        $keys = collect(SiteContentResource::getNavigationItems())->map->getKey();
+        $this->list()->call('updateTableColumnState', 'is_visible', (string) $piliers->getKey(), false);
 
-        $this->assertNotContains('site-content.legal', $keys);
-        $this->assertContains('site-content.pied', $keys);
+        $this->assertFalse($piliers->fresh()->is_visible);
+        $this->assertNotEmpty($piliers->fresh()->data['cards']);
+        $this->get('/')->assertOk()->assertDontSee('id="piliers"', false)->assertSee('id="mission"', false);
+
+        $this->list()->call('updateTableColumnState', 'is_visible', (string) $piliers->getKey(), true);
+        $this->get('/')->assertSee('id="piliers"', false);
+    }
+
+    public function test_a_page_banner_or_a_site_setting_can_never_be_hidden(): void
+    {
+        $hero = $this->section('hero');
+
+        $this->list()->call('updateTableColumnState', 'is_visible', (string) $hero->getKey(), false);
+        $this->assertTrue($hero->fresh()->is_visible);
+
+        // Garde-fou du modèle, quel que soit le chemin d'écriture.
+        $pied = $this->section('pied');
+        $pied->is_visible = false;
+        $pied->save();
+        $this->assertTrue($pied->fresh()->is_visible);
+
+        $this->get('/')->assertSee('class="hero"', false);
+    }
+
+    public function test_hiding_the_distinctions_hides_them_on_the_founder_page(): void
+    {
+        $this->get(route('fondateur.show'))->assertSee('id="distinctions"', false);
+
+        $distinctions = $this->section('distinctions');
+        $distinctions->is_visible = false;
+        $distinctions->save();
+
+        $this->get(route('fondateur.show'))->assertOk()->assertDontSee('id="distinctions"', false)->assertDontSee('href="#distinctions"', false);
+    }
+
+    public function test_reordering_the_home_list_reorders_the_home_page(): void
+    {
+        $this->get('/')->assertOk(); // remplit le cache
+        $ids = fn (array $keys) => array_map(fn (string $key) => (string) $this->section($key)->getKey(), $keys);
+
+        // Le bandeau principal est glissé en dernier : il revient quand même en tête.
+        $this->list('home')->call('reorderTable', $ids([
+            'mission', 'piliers', 'bandeau', 'chiffres', 'formations_section', 'communaute', 'producteurs_section', 'cta', 'hero',
+        ]));
+
+        $this->assertSame(10, $this->section('hero')->position);
+        $this->assertLessThan($this->section('piliers')->position, $this->section('mission')->position);
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertInOrder($html, ['class="hero"', 'id="mission"', 'id="piliers"', 'id="communaute"', 'id="marche"', 'id="rejoindre"']);
+    }
+
+    public function test_the_list_can_only_be_reordered_on_the_home_tab(): void
+    {
+        $this->assertTrue($this->list('home')->instance()->getTable()->isReorderable());
+        $this->assertFalse($this->list('pages')->instance()->getTable()->isReorderable());
+        $this->assertFalse($this->list('general')->instance()->getTable()->isReorderable());
+    }
+
+    public function test_adding_a_block_to_the_home_page_places_it_before_the_final_call_to_action(): void
+    {
+        $this->list('home')
+            ->callAction('addBlock', data: ['page' => 'home', 'title' => 'Nos engagements'])
+            ->assertHasNoActionErrors();
+
+        $block = SiteContent::where('kind', SiteContent::KIND_BLOCK)->sole();
+        $this->assertStringStartsWith('bloc-', $block->key);
+        $this->assertSame('home', $block->page);
+        $this->assertNull($block->placement);
+        $this->assertTrue($block->is_visible);
+        $this->assertLessThan($this->section('cta')->position, $block->position);
+        $this->assertGreaterThan($this->section('communaute')->position, $block->position);
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertInOrder($html, ['id="communaute"', 'id="'.$block->key.'"', 'Nos engagements', 'id="rejoindre"']);
+
+        // Il apparaît dans la liste, et on peut l'ouvrir.
+        $this->list('home')->assertCanSeeTableRecords([$block]);
+        $this->actingAs($this->admin)->get(SiteContentResource::getUrl('edit', ['record' => $block]))
+            ->assertOk()->assertSee('Bloc : Nos engagements');
+    }
+
+    public function test_a_free_block_shows_its_text_photo_and_button_on_its_page(): void
+    {
+        $block = SiteContent::createBlock('formations', 'top', ['fr' => 'Bloc des formations']);
+
+        Livewire::actingAs($this->admin)->test(EditSiteContent::class, ['record' => $block->key])
+            ->fillForm([
+                'data.eyebrow.fr' => 'Nouveau',
+                'data.text.fr' => '<p>Bonjour <strong>apprenants</strong></p><script>alert(1)</script>',
+                'data.image.src' => [UploadedFile::fake()->image('bloc.jpg')],
+                'data.image.alt' => 'Une photo du bloc',
+                'data.style' => 'dark',
+                'data.image_side' => 'left',
+                'data.button.fr' => 'Écrivez-nous',
+                'data.button_link' => 'contact',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $data = $block->fresh()->data;
+        $this->assertStringNotContainsString('<script', $data['text']['fr']);
+        $this->assertStringStartsWith('storage/site-content/', $data['image']['src']);
+
+        $html = $this->get(route('formations.index'))->assertOk()->getContent();
+        $section = substr($html, (int) strpos($html, 'id="'.$block->key.'"'));
+        $this->assertStringContainsString('Bloc des formations', $section);
+        $this->assertStringContainsString('<strong>apprenants</strong>', $section);
+        $this->assertStringNotContainsString('alert(1)', $html);
+        $this->assertStringContainsString('href="'.route('contact').'"', $section);
+        $this->assertStringContainsString('Une photo du bloc', $section);
+        $this->assertStringContainsString('is-dark', substr($html, (int) strpos($html, '<section', (int) strpos($html, 'page-hero') + 20), 300));
+        // « Juste sous le bandeau » : avant le catalogue de la page.
+        $this->assertInOrder($html, ['class="page-hero', 'id="'.$block->key.'"', 'id="catalogue"']);
+    }
+
+    public function test_a_block_button_only_accepts_a_page_of_the_site_or_a_web_address(): void
+    {
+        $block = SiteContent::createBlock('contact', 'bottom', ['fr' => 'Bloc']);
+        $edit = fn () => Livewire::actingAs($this->admin)->test(EditSiteContent::class, ['record' => $block->key]);
+
+        $edit()->fillForm(['data.button.fr' => 'Cliquer', 'data.button_link' => 'other', 'data.button_url' => 'javascript:alert(1)'])
+            ->call('save')->assertHasFormErrors(['data.button_url' => 'regex']);
+        $edit()->fillForm(['data.button.fr' => 'Cliquer', 'data.button_link' => 'other', 'data.button_url' => '//autre-site.example'])
+            ->call('save')->assertHasFormErrors(['data.button_url' => 'regex']);
+        $edit()->fillForm(['data.button.fr' => 'Cliquer', 'data.button_link' => 'not-a-route'])
+            ->call('save')->assertHasFormErrors(['data.button_link']);
+
+        $edit()->fillForm(['data.button.fr' => 'Cliquer', 'data.button_link' => 'other', 'data.button_url' => 'https://exemple.ci/agenda'])
+            ->call('save')->assertHasNoFormErrors();
+        $this->get(route('contact'))->assertSee('href="https://exemple.ci/agenda"', false);
+
+        $this->assertNull(SiteContent::linkUrl('other', 'javascript:alert(1)'));
+        $this->assertNull(SiteContent::linkUrl('other', '//autre-site.example'));
+        $this->assertNull(SiteContent::linkUrl('not-a-route'));
+        $this->assertSame('/formations', SiteContent::linkUrl('other', '/formations'));
+        $this->assertSame(route('placali.show'), SiteContent::linkUrl('placali.show'));
+    }
+
+    public function test_a_free_block_can_be_hidden_moved_to_another_page_and_deleted(): void
+    {
+        $block = SiteContent::createBlock('home', null, ['fr' => 'Bloc baladeur']);
+        $this->get('/')->assertSee('Bloc baladeur');
+
+        $edit = fn () => Livewire::actingAs($this->admin)->test(EditSiteContent::class, ['record' => $block->key]);
+
+        $edit()->fillForm(['is_visible' => false])->call('save')->assertHasNoFormErrors();
+        $this->get('/')->assertDontSee('Bloc baladeur');
+
+        $edit()->fillForm(['is_visible' => true, 'page' => 'contact', 'placement' => 'bottom'])->call('save')->assertHasNoFormErrors();
+        $block->refresh();
+        $this->assertSame('contact', $block->page);
+        $this->assertSame('bottom', $block->placement);
+        $this->get('/')->assertDontSee('Bloc baladeur');
+        $this->get(route('contact'))->assertSee('Bloc baladeur');
+        // L'accueil est renuméroté sans trou.
+        $this->assertSame(range(10, 90, 10), SiteContent::where('page', 'home')->orderBy('position')->pluck('position')->all());
+
+        Storage::disk('public')->put('site-content/bloc.jpg', 'x');
+        $block->update(['data' => array_replace($block->data, ['image' => ['src' => 'storage/site-content/bloc.jpg', 'alt' => '']])]);
+
+        $this->list('pages')->callTableAction('delete', $block);
+
+        $this->assertModelMissing($block);
+        Storage::disk('public')->assertMissing('site-content/bloc.jpg');
+        $this->get(route('contact'))->assertDontSee('Bloc baladeur');
+    }
+
+    public function test_only_free_blocks_can_be_deleted(): void
+    {
+        $block = SiteContent::createBlock('placali', 'bottom', ['fr' => 'Bloc']);
+
+        $this->list('pages')
+            ->assertTableActionVisible('delete', $block)
+            ->assertTableActionHidden('delete', $this->section('placali'));
+
+        $this->assertFalse(SiteContentResource::canDelete($this->section('placali')));
+    }
+
+    public function test_items_of_a_list_can_be_added_hidden_and_reordered(): void
+    {
+        $undo = Repeater::fake();
+
+        $this->edit('chiffres')
+            ->fillForm(['data.items' => [
+                ['value' => ['fr' => '9 000', 'en' => ''], 'label' => ['fr' => 'Producteurs', 'en' => 'Farmers'], 'visible' => true],
+                ['value' => ['fr' => '777', 'en' => ''], 'label' => ['fr' => 'Chiffre masqué', 'en' => ''], 'visible' => false],
+                ['value' => ['fr' => '12', 'en' => ''], 'label' => ['fr' => 'Régions', 'en' => ''], 'visible' => true],
+                ['value' => ['fr' => '5', 'en' => ''], 'label' => ['fr' => 'Formations', 'en' => ''], 'visible' => true],
+                ['value' => ['fr' => '3', 'en' => ''], 'label' => ['fr' => 'Pays', 'en' => ''], 'visible' => true],
+            ]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $undo();
+
+        $items = $this->section('chiffres')->data['items'];
+        $this->assertCount(5, $items);
+        $this->assertFalse($items[1]['visible']);
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringNotContainsString('Chiffre masqué', $html);
+        $this->assertInOrder($html, ['Producteurs', 'Régions', 'Formations</span>', 'Pays']);
+        $this->withCookie('locale', 'en')->get('/')->assertSee('Farmers');
+    }
+
+    public function test_a_list_cannot_exceed_its_maximum(): void
+    {
+        $undo = Repeater::fake();
+        $item = ['value' => ['fr' => '1', 'en' => ''], 'label' => ['fr' => 'x', 'en' => ''], 'visible' => true];
+
+        $this->edit('chiffres')->fillForm(['data.items' => array_fill(0, 7, $item)])->call('save')
+            ->assertHasFormErrors(['data.items' => 'max']);
+
+        $undo();
+    }
+
+    public function test_list_fields_are_edited_one_line_per_entry_with_their_translation(): void
+    {
+        $undo = Repeater::fake();
+        $items = $this->section('bandeau')->data['items'];
+
+        $this->edit('bandeau')
+            ->assertFormSet(['data.items' => array_map(fn ($fr, $i) => ['fr' => $fr, 'en' => (string) ($items['en'][$i] ?? '')], $items['fr'], array_keys($items['fr']))])
+            ->fillForm(['data.items' => [
+                ['fr' => 'Prix A', 'en' => 'Award A'],
+                ['fr' => '  Prix B  ', 'en' => ''],
+                ['fr' => '', 'en' => ''],
+            ]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $undo();
+
+        $this->assertSame(['fr' => ['Prix A', 'Prix B'], 'en' => ['Award A', '']], $this->section('bandeau')->data['items']);
+        $this->get('/')->assertSee('Prix A')->assertSee('Prix B');
+        // Une ligne non traduite reprend le français, ligne par ligne.
+        $this->withCookie('locale', 'en')->get('/')->assertSee('Award A')->assertSee('Prix B')->assertDontSee('Prix A');
+    }
+
+    public function test_each_door_of_the_home_page_leads_to_the_page_chosen_for_it(): void
+    {
+        $cards = $this->section('piliers')->data['cards'];
+        $this->assertSame('formations.index', $cards[0]['link']);
+        $this->assertSame('placali.show', $cards[3]['link']);
+
+        $undo = Repeater::fake();
+        $form = $this->edit('piliers')->instance()->form->getRawState()['data']['cards'];
+        $form = array_values($form);
+        $form[0]['link'] = 'contact';
+        $form[0]['link_label'] = ['fr' => 'Écrivez-nous →', 'en' => ''];
+        $form[] = ['title' => ['fr' => 'Les événements', 'en' => ''], 'text' => ['fr' => 'Rencontres et salons.', 'en' => ''], 'image' => ['src' => null, 'alt' => ''], 'link' => 'events.index', 'link_label' => ['fr' => 'Voir l\'agenda →', 'en' => ''], 'visible' => true];
+
+        $this->edit('piliers')->fillForm(['data.cards' => $form])->call('save')->assertHasNoFormErrors();
+        $undo();
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $doors = substr($html, (int) strpos($html, 'id="piliers"'), (int) strpos($html, 'id="mission"') - (int) strpos($html, 'id="piliers"'));
+        $this->assertStringContainsString('href="'.route('contact').'" class="go">Écrivez-nous →', $doors);
+        $this->assertStringContainsString('Les événements', $doors);
+        $this->assertStringContainsString('href="'.route('events.index').'" class="go">Voir l&#039;agenda →', $doors);
     }
 
     public function test_view_on_site_points_to_the_page_showing_the_section(): void
@@ -147,17 +438,6 @@ class SiteContentResourcesTest extends TestCase
         $this->withCookie('locale', 'en')->get('/')->assertSee('Cassava kingdom')->assertSee('Titre en français seulement');
     }
 
-    public function test_list_fields_are_edited_one_entry_per_line(): void
-    {
-        $this->edit('bandeau')
-            ->assertFormSet(['data.items.fr' => implode("\n", $this->section('bandeau')->data['items']['fr'])])
-            ->fillForm(['data.items.fr' => "Prix A\nPrix B\n\n  Prix C  "])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $this->assertSame(['Prix A', 'Prix B', 'Prix C'], $this->section('bandeau')->data['items']['fr']);
-    }
-
     public function test_html_is_sanitized_before_storage(): void
     {
         $this->edit('hero')
@@ -201,7 +481,7 @@ class SiteContentResourcesTest extends TestCase
         Storage::disk('public')->assertExists(str_replace('storage/', '', $saved));
     }
 
-    public function test_fixed_repeaters_keep_their_items_and_images(): void
+    public function test_saving_a_section_untouched_keeps_its_items_and_images(): void
     {
         $cards = $this->section('piliers')->data['cards'];
 
@@ -210,6 +490,8 @@ class SiteContentResourcesTest extends TestCase
         $saved = $this->section('piliers')->data['cards'];
         $this->assertCount(count($cards), $saved);
         $this->assertSame($cards[0]['title']['fr'], $saved[0]['title']['fr']);
+        $this->assertSame($cards[0]['link'], $saved[0]['link']);
+        $this->assertTrue($saved[0]['visible']);
         $this->assertNotEmpty($saved[0]['image']['src']);
     }
 

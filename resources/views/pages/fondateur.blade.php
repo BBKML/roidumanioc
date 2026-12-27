@@ -1,5 +1,7 @@
 @php
     $img = fn ($path, $fallback = 'img/champ-manioc.jpg') => asset($path ?: $fallback);
+    // « Distinctions » peut être masquée dans Contenu du site (interrupteur « Affiché »).
+    $showDistinctions = \App\Models\SiteContent::isVisible('distinctions');
 @endphp
 <x-public-layout :title="$content['name'] ?? 'Le fondateur'" :description="$content['quote'] ?? null">
 
@@ -19,12 +21,15 @@
   @endif
   <x-slot:actions>
     <a href="{{ route('formations.index') }}" class="btn">{{ filled($content['button'] ?? null) ? $content['button'] : __('site.founder.formations_button') }}</a>
-    @if ($awards->isNotEmpty())
+    @if ($showDistinctions && $awards->isNotEmpty())
       <a href="#distinctions" class="btn ghost">{{ $distinctions['eyebrow'] ?? 'Reconnaissance' }}</a>
     @endif
   </x-slot:actions>
 </x-page-hero>
 
+<x-custom-blocks page="fondateur" placement="top" />
+
+@if ($showDistinctions)
 <section class="section after-hero" id="distinctions">
   <div class="wrap">
     <div class="awards reveal">
@@ -51,6 +56,9 @@
     </div>
   </div>
 </section>
+@endif
+
+<x-custom-blocks page="fondateur" />
 
 </main>
 

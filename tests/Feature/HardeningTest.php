@@ -31,6 +31,15 @@ class HardeningTest extends TestCase
         $this->assertStringContainsString('iframe.mediadelivery.net', $res->headers->get('Content-Security-Policy'));
     }
 
+    public function test_the_back_office_photo_field_may_prepare_its_preview_in_a_worker(): void
+    {
+        // FilePond (champ photo de Filament) crée un worker depuis une adresse blob: de la page.
+        $csp = $this->get('/')->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString("worker-src 'self' blob:", $csp);
+        $this->assertStringContainsString("object-src 'none'", $csp);
+    }
+
     /**
      * Audit UX (priorité 9) : une route refusée (ex. non-admin sur /admin/*) doit afficher
      * la page 403 à l'identité du site plutôt que l'erreur générique de Laravel.

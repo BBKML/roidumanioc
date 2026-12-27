@@ -34,7 +34,7 @@ class PartnerResource extends Resource
 
     protected static ?string $navigationLabel = 'Partenaires';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Contenu du site · Listes';
+    protected static string|UnitEnum|null $navigationGroup = 'Contenu du site';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 

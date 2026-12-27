@@ -100,10 +100,13 @@ class PageHeroContentTest extends TestCase
     public function test_every_public_page_has_a_back_office_entry_for_its_hero(): void
     {
         $sections = SiteContentResource::sections();
+        $pagesTab = SiteContentResource::TABS['pages']['pages'];
 
-        foreach (['formations_page', 'marche', 'marketplace_section', 'communaute_page', 'evenements_section', 'placali', 'fondateur', 'contact', 'legal', 'erreurs'] as $key) {
-            $this->assertSame('pages', $sections[$key]['nav']['group'] ?? null, "Section $key hors du groupe Pages");
+        foreach (['formations_page', 'marche', 'marketplace_section', 'communaute_page', 'evenements_section', 'placali', 'fondateur', 'contact', 'legal'] as $key) {
+            $this->assertContains($sections[$key]['page'] ?? null, $pagesTab, "Section $key hors de l'onglet « Pages du site »");
         }
+        // Les pages d'erreur n'ont pas d'adresse propre : elles valent pour tout le site.
+        $this->assertSame('general', $sections['erreurs']['page']);
     }
 
     public function test_an_emptied_field_falls_back_to_the_default_text(): void

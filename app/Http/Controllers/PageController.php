@@ -24,7 +24,7 @@ class PageController extends Controller
     public function communaute()
     {
         return view('pages.communaute', [
-            // « Page Communauté » (Contenu du site · Pages), distincte des titres du bloc
+            // « Page Communauté » (Contenu du site, onglet « Pages du site »), distincte des titres du bloc
             // témoignages de l'accueil (`communaute`).
             'content' => SiteContent::section('communaute_page', []),
             'testimonials' => Testimonial::published()->get(),

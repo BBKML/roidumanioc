@@ -100,6 +100,8 @@
   </x-slot:actions>
 </x-page-hero>
 
+<x-custom-blocks page="placali" placement="top" />
+
 @php
     // Fiche produit : les textes de l'étiquette du sachet (CMS), lisibles sur téléphone.
     $ingredients = array_values(array_filter((array) ($content['ingredients'] ?? []), 'filled'));
@@ -164,6 +166,8 @@
     </div>
   </section>
 @endif
+
+<x-custom-blocks page="placali" />
 
 </main>
 

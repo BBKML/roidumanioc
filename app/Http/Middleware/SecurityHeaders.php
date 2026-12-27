@@ -44,6 +44,10 @@ class SecurityHeaders
                 // blob: : le sachet 3D de /placali (three.js) lit les images de son modèle
                 // par fetch() sur une adresse blob: que la page crée elle-même.
                 "connect-src 'self' blob:",
+                // Le champ photo du back-office (FilePond, Filament) prépare l'aperçu d'une
+                // image dans un « worker » créé depuis une adresse blob: de la page elle-même ;
+                // sans cette ligne, la CSP le bloquait (repli sur script-src).
+                "worker-src 'self' blob:",
                 "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://iframe.mediadelivery.net",
             ]),
         ];

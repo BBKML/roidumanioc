@@ -5,20 +5,25 @@ namespace App\Filament\Resources\SiteContents\Pages;
 use App\Filament\Resources\SiteContents\SiteContentResource;
 use App\Models\SiteContent;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Édition d'une section du site. Fait le pont entre la forme stockée (cf.
- * SiteContentResource) et les champs Filament :
+ * Édition d'un bloc du site (section prévue par le site ou bloc libre). Fait le pont entre la
+ * forme stockée (cf. SiteContentResource) et les champs Filament :
  *
  *  - images : `src` est stocké avec son préfixe public (`storage/site-content/x.jpg`) ou
  *    pointe vers une photo livrée avec le site (`img/x.jpg`). Le champ d'upload attend un
  *    chemin relatif au disque `public` : on retire `storage/` au remplissage, on recopie une
  *    photo `img/` sur le disque (sinon le champ ne la trouverait pas et la viderait), et on
  *    remet le préfixe à l'enregistrement ;
+ *  - listes : `{"fr": [...], "en": [...]}` ↔ une ligne par entrée (colonnes Français |
+ *    English) ;
+ *  - éléments de répéteur : pris tels que le formulaire les rend (ajout, suppression, ordre,
+ *    case « Affiché sur le site ») ;
  *  - HTML : nettoyé (`Str::sanitizeHtml`) avant stockage, il est affiché brut sur le site ;
  *  - fusion : seuls les champs du schéma sont réécrits, toute autre clé déjà stockée est
  *    conservée ;
@@ -32,14 +37,31 @@ class EditSiteContent extends EditRecord
     /** @var list<string> chemins `storage/...` présents avant l'enregistrement */
     private array $previousImages = [];
 
+    private ?string $previousPage = null;
+
+    private function section(): array
+    {
+        return SiteContentResource::sectionFor($this->getRecord()) ?? ['fields' => []];
+    }
+
     public function getTitle(): string
     {
-        return SiteContentResource::sectionFor($this->getRecord())['label'] ?? $this->getRecord()->label;
+        $record = $this->getRecord();
+
+        return $record->isBlock()
+            ? 'Bloc : '.SiteContentResource::titleFor($record)
+            : ($this->section()['label'] ?? $record->label);
     }
 
     public function getSubheading(): ?string
     {
-        $hint = SiteContentResource::sectionFor($this->getRecord())['hint'] ?? null;
+        $record = $this->getRecord();
+
+        if ($record->isBlock()) {
+            return 'Bloc ajouté sur la page « '.(SiteContent::PAGES[$record->page] ?? $record->page).' ». Chaque enregistrement met le site à jour immédiatement.';
+        }
+
+        $hint = $this->section()['hint'] ?? null;
 
         return $hint ? Str::ucfirst($hint).'. Chaque enregistrement met le site à jour immédiatement.' : null;
     }
@@ -50,22 +72,26 @@ class EditSiteContent extends EditRecord
             Action::make('site')->label('Voir sur le site')->icon('heroicon-m-arrow-top-right-on-square')->color('gray')
                 ->url(fn (): ?string => SiteContentResource::previewUrlFor($this->getRecord()), shouldOpenInNewTab: true)
                 ->visible(fn (): bool => SiteContentResource::previewUrlFor($this->getRecord()) !== null),
+            SiteContentResource::deleteBlockAction(DeleteAction::make()),
         ];
     }
 
     protected function getRedirectUrl(): ?string
     {
-        return null; // on reste sur la section après enregistrement
+        return null; // on reste sur le bloc après enregistrement
     }
 
     protected function getSavedNotificationTitle(): ?string
     {
-        return 'Section enregistrée — le site est à jour.';
+        return 'Enregistré — le site est à jour.';
     }
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $data['data'] = $this->mapImages($data['data'] ?? [], function (?string $src, string $path): ?string {
+        $section = $this->section();
+        $form = $data['data'] ?? [];
+
+        $form = SiteContentResource::mapImages($form, $section, function (?string $src, string $path): ?string {
             if (! is_string($src) || $src === '') {
                 return null;
             }
@@ -86,126 +112,176 @@ class EditSiteContent extends EditRecord
             return $src;
         });
 
+        $form = $this->eachFieldSet($form, $section, function (array $values, array $fields): array {
+            foreach ($fields as $field) {
+                [$name, $type] = $field;
+                if ($type === 'list') {
+                    $values[$name] = self::listToRows($values[$name] ?? []);
+                } elseif ($type === 'select' && blank($values[$name] ?? null)) {
+                    $values[$name] = $field[3]['default'] ?? null;
+                }
+            }
+
+            return $values;
+        });
+
+        if (isset($section['repeater'])) {
+            $path = $section['repeater']['path'];
+            $form[$path] = array_map(
+                fn ($item) => is_array($item) ? ['visible' => true, ...$item] : $item,
+                array_values(is_array($form[$path] ?? null) ? $form[$path] : []),
+            );
+        }
+
+        $data['data'] = $form;
+        $data['is_visible'] = (bool) ($data['is_visible'] ?? true);
+        $data['placement'] = $data['placement'] ?? 'bottom';
+
         return $data;
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $section = SiteContentResource::sectionFor($this->getRecord()) ?? ['fields' => []];
+        $record = $this->getRecord();
+        $section = $this->section();
         $form = $data['data'] ?? [];
 
-        $form = $this->mapImages($form, fn (?string $src): ?string => filled($src) && ! str_starts_with($src, 'img/') && ! str_starts_with($src, 'storage/')
+        if (isset($section['repeater'])) {
+            $path = $section['repeater']['path'];
+            $form[$path] = array_map(
+                fn ($item) => is_array($item) ? ['visible' => (bool) ($item['visible'] ?? true)] + $item : $item,
+                array_values(is_array($form[$path] ?? null) ? $form[$path] : []),
+            );
+        }
+
+        $form = SiteContentResource::mapImages($form, $section, fn (?string $src): ?string => filled($src) && ! str_starts_with($src, 'img/') && ! str_starts_with($src, 'storage/')
             ? 'storage/'.$src
             : ($src ?: null));
 
-        $form = $this->sanitizeHtml($form, $section);
+        $form = $this->eachFieldSet($form, $section, function (array $values, array $fields): array {
+            foreach ($fields as [$name, $type]) {
+                if ($type === 'list' && array_key_exists($name, $values)) {
+                    $values[$name] = self::rowsToList($values[$name]);
+                } elseif ($type === 'html' && is_array($values[$name] ?? null)) {
+                    $values[$name] = array_map(fn ($text) => is_string($text) && $text !== '' ? Str::sanitizeHtml($text) : $text, $values[$name]);
+                } elseif ($type === 'url' && array_key_exists($name, $values)) {
+                    $values[$name] = SiteContent::safeUrl($values[$name]);
+                }
+            }
+
+            return $values;
+        });
 
         // Fusion sur la donnée existante : seuls les champs du schéma sont réécrits.
-        $stored = $this->getRecord()->data ?? [];
+        $stored = $record->data ?? [];
         foreach ($section['fields'] as $field) {
             if (Arr::has($form, $field[0])) {
                 $stored[$field[0]] = $form[$field[0]];
             }
         }
         if (isset($section['repeater']) && array_key_exists($section['repeater']['path'], $form)) {
-            $path = $section['repeater']['path'];
-            $items = array_values($form[$path] ?? []);
-            $old = array_values($stored[$path] ?? []);
-            $stored[$path] = array_map(fn (array $item, int $i) => array_replace($old[$i] ?? [], $item), $items, array_keys($items));
+            $stored[$section['repeater']['path']] = $form[$section['repeater']['path']];
         }
 
-        return ['data' => $stored];
+        $out = ['data' => $stored];
+
+        if ($record->isHideable() && array_key_exists('is_visible', $data)) {
+            $out['is_visible'] = (bool) $data['is_visible'];
+        }
+
+        if ($record->isBlock()) {
+            $page = isset(SiteContent::BLOCK_PAGES[$data['page'] ?? null]) ? $data['page'] : $record->page;
+            $out['page'] = $page;
+            $out['placement'] = SiteContent::placementFor($page, $data['placement'] ?? null);
+        }
+
+        return $out;
     }
 
     protected function beforeSave(): void
     {
-        $this->previousImages = $this->storedImages($this->getRecord()->getOriginal('data') ?? []);
+        $this->previousImages = SiteContentResource::uploadedImages($this->getRecord()->getOriginal('data') ?? [], $this->section());
+        $this->previousPage = $this->getRecord()->getOriginal('page');
     }
 
-    /** Une image remplacée ou retirée ne reste pas orpheline sur le disque. */
     protected function afterSave(): void
     {
-        $current = $this->storedImages($this->getRecord()->data ?? []);
+        $record = $this->getRecord();
 
+        // Une image remplacée ou retirée ne reste pas orpheline sur le disque.
+        $current = SiteContentResource::uploadedImages($record->data ?? [], $this->section());
         foreach (array_diff($this->previousImages, $current) as $src) {
             Storage::disk('public')->delete(Str::after($src, 'storage/'));
+        }
+
+        // Un bloc libre qui change de page se range à la fin de sa nouvelle page.
+        if ($record->isBlock() && $record->page !== $this->previousPage) {
+            SiteContent::moveBlock($record, $this->previousPage);
         }
     }
 
     /**
-     * Applique $fn à chaque `src` d'image de la section (champs directs et éléments du
-     * répéteur). $fn reçoit la valeur et un chemin lisible (`image`, `cards.0.image`).
+     * Applique $fn aux valeurs de la section (avec ses champs), puis à chaque élément du
+     * répéteur (avec les champs du répéteur).
      */
-    private function mapImages(array $data, callable $fn): array
+    private function eachFieldSet(array $form, array $section, callable $fn): array
     {
-        $section = SiteContentResource::sectionFor($this->getRecord()) ?? ['fields' => []];
+        $form = $fn($form, $section['fields'] ?? []);
 
-        foreach ($section['fields'] as $field) {
-            if ($field[1] === 'image' && array_key_exists($field[0], $data)) {
-                $image = is_array($data[$field[0]]) ? $data[$field[0]] : [];
-                $image['src'] = $fn($image['src'] ?? null, $field[0]);
-                $data[$field[0]] = $image;
-            }
-        }
-
-        if (isset($section['repeater']) && is_array($data[$section['repeater']['path']] ?? null)) {
+        if (isset($section['repeater']) && is_array($form[$section['repeater']['path']] ?? null)) {
             $path = $section['repeater']['path'];
-            foreach ($data[$path] as $i => $item) {
-                foreach ($section['repeater']['fields'] as $field) {
-                    if ($field[1] === 'image' && is_array($item)) {
-                        $image = is_array($item[$field[0]] ?? null) ? $item[$field[0]] : [];
-                        $image['src'] = $fn($image['src'] ?? null, "$path.$i.{$field[0]}");
-                        $data[$path][$i][$field[0]] = $image;
-                    }
+            foreach ($form[$path] as $i => $item) {
+                if (is_array($item)) {
+                    $form[$path][$i] = $fn($item, $section['repeater']['fields']);
                 }
             }
         }
 
-        return $data;
+        return $form;
     }
 
-    private function sanitizeHtml(array $data, array $section): array
+    /** `{"fr": [...], "en": [...]}` (ou une liste à plat, ancienne forme) → lignes `{fr, en}`. */
+    public static function listToRows(mixed $value): array
     {
-        $clean = function (mixed $value): mixed {
-            if (! is_array($value)) {
-                return $value;
-            }
-
-            return array_map(fn ($text) => is_string($text) && $text !== '' ? Str::sanitizeHtml($text) : $text, $value);
-        };
-
-        foreach ($section['fields'] as $field) {
-            if ($field[1] === 'html' && array_key_exists($field[0], $data)) {
-                $data[$field[0]] = $clean($data[$field[0]]);
-            }
+        if (! is_array($value)) {
+            return [];
         }
 
-        if (isset($section['repeater']) && is_array($data[$section['repeater']['path']] ?? null)) {
-            $path = $section['repeater']['path'];
-            foreach ($data[$path] as $i => $item) {
-                foreach ($section['repeater']['fields'] as $field) {
-                    if ($field[1] === 'html' && is_array($item) && array_key_exists($field[0], $item)) {
-                        $data[$path][$i][$field[0]] = $clean($item[$field[0]]);
-                    }
-                }
-            }
+        if (! array_key_exists('fr', $value) && ! array_key_exists('en', $value)) {
+            $value = ['fr' => $value, 'en' => []];
         }
 
-        return $data;
+        $fr = array_values(is_array($value['fr'] ?? null) ? $value['fr'] : []);
+        $en = array_values(is_array($value['en'] ?? null) ? $value['en'] : []);
+
+        $rows = [];
+        for ($i = 0, $n = max(count($fr), count($en)); $i < $n; $i++) {
+            $rows[] = ['fr' => (string) ($fr[$i] ?? ''), 'en' => (string) ($en[$i] ?? '')];
+        }
+
+        return $rows;
     }
 
-    /** @return list<string> les `src` qui sont des fichiers téléversés (`storage/...`) */
-    private function storedImages(array $data): array
+    /**
+     * Lignes `{fr, en}` → `{"fr": [...], "en": [...]}` ; une ligne vide des deux côtés est
+     * retirée, les deux colonnes restent alignées (la traduction d'une ligne est au même rang).
+     * Sans aucune traduction, la liste anglaise est vide : le site reprend la française.
+     */
+    public static function rowsToList(mixed $rows): array
     {
-        $found = [];
-        $this->mapImages($data, function (?string $src) use (&$found): ?string {
-            if (is_string($src) && str_starts_with($src, 'storage/')) {
-                $found[] = $src;
+        $fr = [];
+        $en = [];
+
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $f = trim((string) ($row['fr'] ?? ''));
+            $e = trim((string) ($row['en'] ?? ''));
+            if ($f === '' && $e === '') {
+                continue;
             }
+            $fr[] = $f;
+            $en[] = $e;
+        }
 
-            return $src;
-        });
-
-        return $found;
+        return ['fr' => $fr, 'en' => array_filter($en, 'filled') ? $en : []];
     }
 }
