@@ -57,6 +57,17 @@ class PagesRenderTest extends EspaceTestCase
         $this->get(CoursePlayer::getUrl(['formation' => $free]))->assertOk()->assertSee('Choisir ses boutures');
     }
 
+    /** Sans « grid-cols-1 », un titre long élargit la colonne et le tableau de bord dépasse de l'écran d'un téléphone. */
+    public function test_the_dashboard_columns_cannot_outgrow_a_phone_screen(): void
+    {
+        foreach ([$this->learner, $this->producerUser] as $member) {
+            $html = $this->actingAs($member)->get(Dashboard::getUrl())->assertOk()->getContent();
+
+            $this->assertStringContainsString('grid grid-cols-1 gap-6', $html);
+            $this->assertDoesNotMatchRegularExpression('/class="grid gap-\d (sm|md|lg):grid-cols/', $html);
+        }
+    }
+
     public function test_the_premium_checkout_opens_and_shows_the_payment_instructions(): void
     {
         $formation = $this->premiumFormation();

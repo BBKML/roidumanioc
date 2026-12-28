@@ -36,7 +36,7 @@
 @endphp
 
 <x-filament-panels::page>
-    <div @class(['grid gap-6', 'lg:grid-cols-3' => $railVisible])>
+    <div @class(['grid grid-cols-1 gap-6', 'lg:grid-cols-3' => $railVisible])>
         <div @class(['flex flex-col gap-6', 'lg:col-span-2' => $railVisible])>
 
             {{-- Messages reçus : la toute première chose vue à la connexion (Phase 17). --}}
@@ -86,7 +86,7 @@
 
             {{-- Compte tout neuf : trois portes d'entrée claires plutôt qu'un menu chargé. --}}
             @if ($spaces->isNewcomer())
-                <div class="grid gap-4 md:grid-cols-3">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     @foreach ([
                         ['heroicon-o-academic-cap', 'Me former', 'Des formations pratiques sur la culture, la transformation et la vente.', 'Voir les formations', Catalog::getUrl(['onglet' => 'explorer'])],
                         ['heroicon-o-sparkles', 'Vendre mes produits', 'Activez votre espace producteur pour publier vos offres et recevoir des commandes.', 'Devenir producteur', ProducerProfileSettings::getUrl()],
@@ -110,7 +110,7 @@
                     <x-slot name="afterHeader">
                         <x-filament::link :href="Catalog::getUrl()" size="sm">Tout voir</x-filament::link>
                     </x-slot>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         @foreach ($enrolled as $enrollment)
                             @php
                                 $formation = $enrollment->formation;
@@ -164,7 +164,7 @@
                         <h2 class="text-lg font-semibold text-gray-950 dark:text-white">Espace producteur — {{ $producerProfile->business_name }}</h2>
                         <x-filament::button size="sm" color="gray" tag="a" :href="CropOfferResource::getUrl()" icon="heroicon-m-cube">Mes offres</x-filament::button>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <x-espace::stat label="Produits publiés" :value="$producerOffersPublishedCount" :hint="$producerOffersTotalCount.' au total'" icon="heroicon-o-cube" :href="CropOfferResource::getUrl()" />
                         <x-espace::stat label="Demandes reçues" :value="$producerRequestsReceivedCount" :hint="$producerRequestsPendingCount.' en attente'" icon="heroicon-o-link" color="info" :href="ProducerRequests::getUrl()" />
                         <x-espace::stat label="Accords en cours" :value="$producerCollaborationsOngoing" :hint="$producerCollaborationsDone.' terminé(s)'" icon="heroicon-o-hand-raised" color="purple" />
@@ -244,7 +244,7 @@
                             <x-filament::button size="sm" color="gray" tag="a" :href="Favorites::getUrl()" icon="heroicon-m-heart">Mes favoris</x-filament::button>
                         </div>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <x-espace::stat label="Besoins publiés" :value="$buyerNeedsOpenCount" :hint="$buyerNeedsTotalCount.' au total'" icon="heroicon-o-clipboard-document-list" :href="BuyerNeedResource::getUrl()" />
                         <x-espace::stat label="Demandes reçues" :value="$buyerRequestsReceivedCount" :hint="$buyerRequestsPendingCount.' en attente'" icon="heroicon-o-link" color="info" :href="BuyerRequests::getUrl()" />
                         <x-espace::stat label="Accords en cours" :value="$buyerCollaborationsOngoing" :hint="$buyerCollaborationsDone.' terminé(s)'" icon="heroicon-o-hand-raised" color="purple" />
@@ -294,7 +294,7 @@
                                 <h3 class="text-sm font-semibold text-gray-950 dark:text-white">Offres récentes des producteurs</h3>
                                 <x-filament::link :href="route('products.index')" size="sm">Tout le catalogue</x-filament::link>
                             </div>
-                            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                                 @foreach ($buyerRecentOffers as $offer)
                                     <x-espace::offer-card :offer="$offer" wire:key="dash-offer-{{ $offer->id }}" />
                                 @endforeach
