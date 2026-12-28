@@ -133,6 +133,21 @@ class FormationResourceTest extends TestCase
         $this->assertDatabaseMissing('lessons', ['title' => 'Fixer son prix']);
     }
 
+    /** « @js » n'est pas compilé dans un attribut de composant Blade : le bouton existait, mais son clic ne faisait rien. */
+    public function test_the_curriculum_buttons_carry_a_working_click(): void
+    {
+        $lesson = $this->lesson($this->moduleA, 'Préparer le sol', 1);
+        $html = $this->curriculum()->html();
+
+        $this->assertStringNotContainsString('@js(', $html);
+        foreach (['editModule', 'toggleModule', 'deleteModule', 'createLesson'] as $action) {
+            $this->assertStringContainsString("mountAction('{$action}', JSON.parse('{\\u0022module\\u0022:{$this->moduleA->id}}'))", $html);
+        }
+        foreach (['editLesson', 'toggleLesson', 'duplicateLesson', 'moveLesson', 'deleteLesson'] as $action) {
+            $this->assertStringContainsString("mountAction('{$action}', JSON.parse('{\\u0022lesson\\u0022:{$lesson->id}}'))", $html);
+        }
+    }
+
     public function test_a_lesson_is_created_with_a_video_link_drip_and_comments(): void
     {
         $this->curriculum()
