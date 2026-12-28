@@ -2492,6 +2492,19 @@ admins), `GoogleLoginTest::test_google_cannot_skip_the_login_code_of_a_protected
 formulaires, HTML re-nettoyé, `bundledImage`), `LocaleSwitchTest`
 (`test_locale_switch_returns_to_the_page_of_this_site_only`).
 
+## Guides d'utilisation (PDF)
+
+`docs/guides/` : 4 guides illustrés destinés à l'équipe et aux membres (administrateur,
+apprenant, producteur, acheteur). Captures faites sur une base séparée à données fictives
+(`GuideDemoSeeder`, qui refuse toute base dont le nom ne contient pas « guide »). À refaire
+quand les écrans décrits changent.
+
+**⚠️ `@js(...)` n'est PAS compilé dans un attribut de composant Blade** (`<x-filament::button
+wire:click="… @js(…)">`) : le texte part tel quel et le clic ne fait rien. C'était le cas de
+11 boutons du constructeur de programme (dont « + Leçon »), invisible en test car `callAction()`
+ne passe pas par le bouton. Utiliser `{{ Js::from(…) }}` — couvert par
+`FormationResourceTest::test_the_curriculum_buttons_carry_a_working_click`.
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.
