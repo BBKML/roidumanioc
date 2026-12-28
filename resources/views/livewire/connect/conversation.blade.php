@@ -57,10 +57,10 @@
               @if ($canConfirmCollaboration || $canRefuse)
                 <div class="proposal-actions">
                   @if ($canConfirmCollaboration)
-                    <button type="button" class="btn sm" wire:click="acceptProposal" data-confirm="Accepter cette proposition et confirmer la collaboration ?">Accepter</button>
+                    <button type="button" class="mkt-btn sm" wire:click="acceptProposal" data-confirm="Accepter cette proposition et confirmer la collaboration ?">Accepter</button>
                   @endif
                   @if ($canRefuse)
-                    <button type="button" class="btn sm ghost is-danger" wire:click="refuseProposal" data-confirm="Refuser cette proposition ? La demande sera close.">Refuser</button>
+                    <button type="button" class="mkt-btn sm danger" wire:click="refuseProposal" data-confirm="Refuser cette proposition ? La demande sera close.">Refuser</button>
                   @endif
                 </div>
               @elseif ($requestStatus === 'proposition')
@@ -115,14 +115,14 @@
             @error('proposalNote') <span class="inline-err">{{ $message }}</span> @enderror
           </div>
           <div style="display:flex;gap:.6rem">
-            <button type="button" class="btn sm" wire:click="sendProposal" wire:loading.attr="disabled" wire:target="sendProposal">Envoyer la proposition</button>
-            <button type="button" class="btn sm ghost" wire:click="cancelProposal">Annuler</button>
+            <button type="button" class="mkt-btn sm" wire:click="sendProposal" wire:loading.attr="disabled" wire:target="sendProposal">Envoyer la proposition</button>
+            <button type="button" class="mkt-btn sm secondary" wire:click="cancelProposal">Annuler</button>
           </div>
         </div>
       @else
         <form wire:submit="send" class="chat-composer-row">
           @if ($canPropose)
-            <button type="button" class="btn sm ghost" wire:click="startProposal" title="Faire une proposition structurée">
+            <button type="button" class="mkt-btn sm secondary" wire:click="startProposal" title="Faire une proposition structurée">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
               Proposer
             </button>
@@ -131,7 +131,7 @@
             <textarea wire:model="body" rows="1" placeholder="Écrire un message…" maxlength="2000"></textarea>
             @error('body') <span class="inline-err">{{ $message }}</span> @enderror
           </div>
-          <button type="submit" class="btn" wire:loading.attr="disabled" wire:target="send">Envoyer</button>
+          <button type="submit" class="mkt-btn" wire:loading.attr="disabled" wire:target="send">Envoyer</button>
         </form>
       @endif
     </div>

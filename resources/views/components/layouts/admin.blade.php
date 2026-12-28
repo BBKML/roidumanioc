@@ -34,7 +34,6 @@
         'admin.collaborations' => ['Mise en relation', 'Collaborations'],
         'admin.reviews' => ['Mise en relation', 'Avis'],
         'admin.crop-orders' => ['Mise en relation', 'Commandes produits'],
-        'admin.delivery-assists' => ['Mise en relation', 'Aide livraison'],
         'admin.conversations' => ['Pilotage', 'Conversations signalées'],
         'account.edit' => ['Compte', 'Mon compte'],
     ];
@@ -50,8 +49,8 @@
 <link rel="icon" href="{{ asset('img/logo.png') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap">
-@vite(['resources/css/admin.css', 'resources/js/admin.js'])
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+@vite(['resources/css/admin.css', 'resources/js/admin.js', 'resources/css/marketplace.css', 'resources/js/marketplace.js'])
 @livewireStyles
 </head>
 <body>
@@ -63,7 +62,7 @@
     </a>
 
     <div class="side-user">
-      <span class="avatar">{{ $user?->initials() }}</span>
+      <x-adm.avatar :user="$user" />
       <span class="su-txt">
         <b>{{ $user?->name }}</b>
         <span class="su-role">Administrateur</span>
@@ -92,10 +91,15 @@
         <h1>{{ $pageTitle }}</h1>
       </div>
       <div class="sp"></div>
-      <span class="chip"><span class="avatar">{{ $user?->initials() }}</span><span class="muted">{{ $user?->name }}</span></span>
+      <span class="chip"><x-adm.avatar :user="$user" /><span class="muted">{{ $user?->name }}</span></span>
     </header>
 
     <div class="view">
+      {{-- Ancien back-office en sursis (validation client) : toujours rappeler où est le nouveau. --}}
+      <div class="alert-legacy" role="note" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;justify-content:space-between;background:color-mix(in srgb, var(--gold) 12%, #fff);border:1px solid color-mix(in srgb, var(--gold) 45%, #fff);color:var(--soil);border-radius:12px;padding:.7rem 1rem;margin-bottom:1.2rem;font-size:.86rem">
+        <span><b>Ancien back-office</b> — conservé le temps de la validation, il sera bientôt retiré. Toutes les fonctions sont désormais dans le nouveau back-office.</span>
+        <a href="{{ route('filament.admin.pages.dashboard') }}" class="btn sm">Ouvrir le nouveau back-office →</a>
+      </div>
       {{ $slot }}
     </div>
   </div>

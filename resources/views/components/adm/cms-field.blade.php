@@ -1,6 +1,27 @@
-@props(['path', 'type' => 'text', 'label' => ''])
+@props(['path', 'type' => 'text', 'label' => '', 'options' => []])
 
-@if ($type === 'image')
+@if (in_array($type, ['link', 'select'], true))
+  {{-- Valeur unique, jamais traduite : une page du site (link) ou un choix fixe (select). --}}
+  @php
+    $choices = $type === 'link'
+        ? \App\Models\SiteContent::LINK_TARGETS + (($options['other'] ?? false) ? [\App\Models\SiteContent::LINK_OTHER => 'Autre adresse…'] : [])
+        : ($options['options'] ?? []);
+  @endphp
+  <div class="field">
+    <label>{{ $label }}</label>
+    <select wire:model="{{ $path }}">
+      @if ($type === 'link')<option value="">— Choisir une page —</option>@endif
+      @foreach ($choices as $value => $text)
+        <option value="{{ $value }}">{{ $text }}</option>
+      @endforeach
+    </select>
+  </div>
+@elseif ($type === 'url')
+  <div class="field">
+    <label>{{ $label }}</label>
+    <input type="text" wire:model="{{ $path }}" placeholder="/formations ou https://…">
+  </div>
+@elseif ($type === 'image')
   @php
     $src = data_get($__livewire, $path.'.src');
     $imgPath = \Illuminate\Support\Str::after($path, 'data.');
@@ -20,7 +41,7 @@
         @error('image') <span class="inline-err">{{ $message }}</span> @enderror
         <input type="text" wire:model="{{ $path }}.alt" placeholder="Texte alternatif (SEO + accessibilité)">
         @if ($src || $pending)
-          <button type="button" class="btn sm ghost" style="align-self:flex-start" wire:click="removeImage('{{ $path }}')">Retirer l'image</button>
+          <button type="button" class="mkt-btn sm secondary" style="align-self:flex-start" wire:click="removeImage('{{ $path }}')">Retirer l'image</button>
         @endif
       </div>
     </div>

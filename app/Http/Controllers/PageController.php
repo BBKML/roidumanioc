@@ -24,7 +24,9 @@ class PageController extends Controller
     public function communaute()
     {
         return view('pages.communaute', [
-            'content' => SiteContent::section('communaute', []),
+            // « Page Communauté » (Contenu du site, onglet « Pages du site »), distincte des titres du bloc
+            // témoignages de l'accueil (`communaute`).
+            'content' => SiteContent::section('communaute_page', []),
             'testimonials' => Testimonial::published()->get(),
             // Logos partenaires (modèle dédié, comme témoignages/distinctions) défilant
             // en bandeau — masqué tant qu'aucun n'est publié.
@@ -72,12 +74,12 @@ class PageController extends Controller
      */
     public function legalNotice()
     {
-        return $this->legalPage('mentions_legales', 'Mentions légales');
+        return $this->legalPage('mentions_legales', 'notice', 'site.legal.notice_title');
     }
 
     public function privacyPolicy()
     {
-        return $this->legalPage('politique_confidentialite', 'Politique de confidentialité');
+        return $this->legalPage('politique_confidentialite', 'privacy', 'site.legal.privacy_title');
     }
 
     /**
@@ -87,14 +89,23 @@ class PageController extends Controller
      */
     public function usageCharter()
     {
-        return $this->legalPage('charte_utilisation', "Charte d'utilisation");
+        return $this->legalPage('charte_utilisation', 'charter', 'site.legal.charter_title');
     }
 
-    private function legalPage(string $field, string $title)
+    /**
+     * Le bandeau (titre + texte court facultatif) se modifie dans la même section CMS que le
+     * texte lui-même (`{prefix}_title` / `{prefix}_lead`) ; titre vide = titre par défaut (`site.legal.*_title`).
+     */
+    private function legalPage(string $field, string $prefix, string $fallbackTitleKey)
     {
+        $legal = SiteContent::section('legal', []);
+
         return view('pages.legal', [
-            'title' => $title,
-            'html' => SiteContent::section('legal', [])[$field] ?? null,
+            'title' => filled($legal[$prefix.'_title'] ?? null) ? $legal[$prefix.'_title'] : __($fallbackTitleKey),
+            'lead' => $legal[$prefix.'_lead'] ?? null,
+            'html' => $legal[$field] ?? null,
+            'image' => asset(data_get($legal, 'image.src') ?: 'img/champ-manioc.jpg'),
+            'imageAlt' => data_get($legal, 'image.alt', ''),
         ]);
     }
 }

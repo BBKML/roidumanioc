@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Filament\Espace\Pages\BuyerProfileSettings;
+use App\Filament\Espace\Pages\ProducerProfileSettings;
 use App\Http\Controllers\Controller;
 use App\Mail\NewMemberMail;
 use App\Models\User;
@@ -85,8 +87,8 @@ class RegisteredUserController extends Controller
         // n'importe quel membre qui active un second espace plus tard.
         $accountTypes = $validated['account_type'] ?? [];
         $fallback = match (true) {
-            in_array('producteur', $accountTypes, true) => route('learner.producer', absolute: false),
-            in_array('acheteur', $accountTypes, true) => route('learner.buyer', absolute: false),
+            in_array('producteur', $accountTypes, true) => ProducerProfileSettings::getUrl(isAbsolute: false),
+            in_array('acheteur', $accountTypes, true) => BuyerProfileSettings::getUrl(isAbsolute: false),
             default => route('dashboard', absolute: false),
         };
 

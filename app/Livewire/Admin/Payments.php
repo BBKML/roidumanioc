@@ -2,10 +2,8 @@
 
 namespace App\Livewire\Admin;
 
-use App\Mail\PaymentConfirmedMail;
-use App\Mail\PaymentRejectedMail;
+use App\Actions\Admin\DecidePayment;
 use App\Models\Payment;
-use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -42,8 +40,7 @@ class Payments extends Component
     {
         $payment = Payment::toVerify()->findOrFail($paymentId);
 
-        if ($payment->confirm(auth()->user())) {
-            $this->safeMail(fn () => Mail::to($payment->user->email)->send(new PaymentConfirmedMail($payment)));
+        if (DecidePayment::confirm($payment, auth()->user())) {
             $this->dispatch('notify', message: "Paiement {$payment->reference} confirmé — accès débloqué.");
         } else {
             $this->dispatch('notify', message: 'Impossible : vous ne pouvez pas confirmer votre propre paiement.');
@@ -62,8 +59,7 @@ class Payments extends Component
 
         $payment = Payment::toVerify()->findOrFail($this->rejecting);
 
-        if ($payment->reject(auth()->user(), $this->rejectReason)) {
-            $this->safeMail(fn () => Mail::to($payment->user->email)->send(new PaymentRejectedMail($payment)));
+        if (DecidePayment::reject($payment, auth()->user(), $this->rejectReason)) {
             $this->dispatch('notify', message: "Paiement {$payment->reference} refusé.");
         } else {
             $this->dispatch('notify', message: 'Impossible : vous ne pouvez pas refuser votre propre paiement.');
@@ -72,14 +68,6 @@ class Payments extends Component
         $this->reset('rejecting', 'rejectReason');
     }
 
-    private function safeMail(callable $send): void
-    {
-        try {
-            $send();
-        } catch (\Throwable $e) {
-            report($e);
-        }
-    }
 
     public function render()
     {

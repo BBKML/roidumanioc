@@ -13,7 +13,7 @@
 @endif
 **Rôle :** {{ $user->role->label() }}
 
-<x-mail::button :url="route('admin.members')">
+<x-mail::button :url="\App\Filament\Resources\Users\UserResource::getUrl('view', ['record' => $user], panel: 'admin')">
 Ouvrir les membres
 </x-mail::button>
 

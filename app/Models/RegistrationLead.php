@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RegistrationLeadStatus;
+use App\Support\PhoneNumber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -86,15 +87,7 @@ class RegistrationLead extends Model
 
     public function whatsappLink(): ?string
     {
-        $number = preg_replace('/\D+/', '', $this->whatsapp ?: (string) $this->phone_1);
-        if ($number === '') {
-            return null;
-        }
-        if (strlen($number) <= 10) {
-            $number = '225'.ltrim($number, '0');
-        }
-
-        return 'https://wa.me/'.$number.'?text='.rawurlencode(
+        return PhoneNumber::whatsappUrl($this->whatsapp ?: (string) $this->phone_1,
             "Bonjour {$this->first_name}, suite à votre inscription à « {$this->registrationForm->title} » :"
         );
     }

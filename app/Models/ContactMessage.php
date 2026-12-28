@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ContactMessageStatus;
+use App\Support\PhoneNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -87,15 +88,7 @@ class ContactMessage extends Model
 
     public function whatsappLink(): ?string
     {
-        $number = preg_replace('/\D+/', '', (string) $this->phone);
-        if ($number === '') {
-            return null;
-        }
-        if (strlen($number) <= 10) {
-            $number = '225'.ltrim($number, '0');
-        }
-
-        return 'https://wa.me/'.$number.'?text='.rawurlencode(
+        return PhoneNumber::whatsappUrl($this->phone,
             "Bonjour {$this->name}, suite à votre message sur Le Roi du Manioc"
             .($this->subject ? " (« {$this->subject} »)" : '').' :'
         );

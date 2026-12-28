@@ -25,3 +25,6 @@ Schedule::command('payments:expire-pending')->dailyAt('04:00');
 
 // Besoins acheteur dont la date souhaitée est dépassée → statut "expiré".
 Schedule::command('needs:expire-outdated')->dailyAt('04:30');
+
+// Formations à ouverture programmée (drip) : prévenir l'apprenant dès qu'une leçon s'ouvre.
+Schedule::command('formations:notify-unlocked-lessons')->dailyAt('07:00');

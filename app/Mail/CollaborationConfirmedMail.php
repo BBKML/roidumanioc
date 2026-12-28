@@ -17,7 +17,7 @@ class CollaborationConfirmedMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Collaboration confirmée');
+        return new Envelope(subject: 'Accord conclu');
     }
 
     public function content(): Content

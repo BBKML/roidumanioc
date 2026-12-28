@@ -15,8 +15,15 @@ class SecurityHeaders
     {
         $response = $next($request);
 
-        // Ne pas toucher aux téléchargements de fichiers (preuves de paiement, etc.).
+        // Fichiers servis (preuves de paiement, pièces jointes de leçon, exports CSV) : pas de
+        // CSP de page, qui casserait le lecteur PDF du navigateur — mais jamais de
+        // « devinette » du type (un fichier piégé ne doit pas être lu comme une page web) ni
+        // d'affichage dans un cadre d'un autre site.
         if ($response->headers->has('Content-Disposition')) {
+            $response->headers->set('X-Content-Type-Options', 'nosniff', false);
+            $response->headers->set('X-Frame-Options', 'SAMEORIGIN', false);
+            $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
+
             return $response;
         }
 
@@ -41,7 +48,13 @@ class SecurityHeaders
                 "font-src 'self' https://fonts.gstatic.com",
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
                 "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-                "connect-src 'self'",
+                // blob: : le sachet 3D de /placali (three.js) lit les images de son modèle
+                // par fetch() sur une adresse blob: que la page crée elle-même.
+                "connect-src 'self' blob:",
+                // Le champ photo du back-office (FilePond, Filament) prépare l'aperçu d'une
+                // image dans un « worker » créé depuis une adresse blob: de la page elle-même ;
+                // sans cette ligne, la CSP le bloquait (repli sur script-src).
+                "worker-src 'self' blob:",
                 "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://iframe.mediadelivery.net",
             ]),
         ];

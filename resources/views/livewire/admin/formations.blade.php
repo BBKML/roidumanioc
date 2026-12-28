@@ -1,11 +1,11 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Formations</h2>
       <p>Créez, modifiez et publiez vos parcours. Le prix décide automatiquement de l'accès (0&nbsp;FCFA = gratuit).</p>
     </div>
-    <button class="btn" wire:click="new">
+    <button class="mkt-btn" wire:click="new">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       Nouvelle formation
     </button>
@@ -19,7 +19,7 @@
           <tr class="row" wire:key="formation-{{ $formation->id }}">
             <td class="card-title">
               <div class="cell-main">
-                @if ($formation->image_path)<img src="{{ \Illuminate\Support\Facades\Storage::url($formation->image_path) }}" alt="">@endif
+                @if ($formation->image_path)<img src="{{ $formation->imageUrl() }}" alt="">@endif
                 {{ $formation->title }}
                 @if ($formation->isFree())<span class="badge-free">Gratuit</span>@else<span class="badge-prem">Premium</span>@endif
               </div>
@@ -60,14 +60,14 @@
         @if ($image)
           <img src="{{ $image->temporaryUrl() }}" alt="">
         @else
-          <img src="{{ $image_path ? \Illuminate\Support\Facades\Storage::url($image_path) : '' }}" alt="" @style(['visibility:hidden' => ! $image_path]) onerror="this.style.visibility='hidden'">
+          <img src="{{ \App\Models\Formation::resolveImageUrl($image_path) }}" alt="" @style(['visibility:hidden' => ! $image_path]) onerror="this.style.visibility='hidden'">
         @endif
         <div class="grow">
           <input type="file" wire:model="image" accept="image/*">
           <div wire:loading wire:target="image" class="muted" style="font-size:.78rem">Téléversement…</div>
           @error('image') <span class="inline-err">{{ $message }}</span> @enderror
           @if ($image || $image_path)
-            <button type="button" class="btn sm ghost" style="align-self:flex-start" wire:click="removeImage">Retirer l'image</button>
+            <button type="button" class="mkt-btn sm secondary" style="align-self:flex-start" wire:click="removeImage">Retirer l'image</button>
           @endif
         </div>
       </div>
@@ -110,8 +110,8 @@
       </div>
     </form>
     <x-slot:footer>
-      <button type="button" class="btn ghost" wire:click="$set('showForm', false)">Annuler</button>
-      <button type="submit" form="formation-form" class="btn">Enregistrer</button>
+      <button type="button" class="mkt-btn secondary" wire:click="$set('showForm', false)">Annuler</button>
+      <button type="submit" form="formation-form" class="mkt-btn">Enregistrer</button>
     </x-slot:footer>
   </x-adm.modal>
 

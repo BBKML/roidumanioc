@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum BuyerNeedStatus: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum BuyerNeedStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Ouvert = 'ouvert';
     case Satisfait = 'satisfait';
     case Expire = 'expire';

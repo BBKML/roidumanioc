@@ -38,4 +38,30 @@ class PhoneNumberTest extends TestCase
         $this->assertNull(PhoneNumber::normalize(''));
         $this->assertNull(PhoneNumber::normalize('   '));
     }
+
+    /**
+     * Côte d'Ivoire : numéros à 10 chiffres depuis 2021, le 0 initial se garde à
+     * l'international (+225 07…). L'ancien code le retirait → lien WhatsApp vers un
+     * mauvais numéro.
+     */
+    public function test_whatsapp_number_keeps_the_leading_zero_of_a_local_number(): void
+    {
+        $this->assertSame('2250712345678', PhoneNumber::whatsappNumber('07 12 34 56 78'));
+        $this->assertSame('2250712345678', PhoneNumber::whatsappNumber('0712345678'));
+    }
+
+    public function test_whatsapp_number_keeps_an_international_number_as_is(): void
+    {
+        $this->assertSame('2250712345678', PhoneNumber::whatsappNumber('+225 07 12 34 56 78'));
+        $this->assertSame('2250712345678', PhoneNumber::whatsappNumber('00225 07 12 34 56 78'));
+        $this->assertSame('33612345678', PhoneNumber::whatsappNumber('+33 6 12 34 56 78'));
+    }
+
+    public function test_whatsapp_url_is_null_without_a_number_and_encodes_the_message(): void
+    {
+        $this->assertNull(PhoneNumber::whatsappUrl(null));
+        $this->assertNull(PhoneNumber::whatsappUrl(''));
+        $this->assertSame('https://wa.me/2250712345678', PhoneNumber::whatsappUrl('0712345678'));
+        $this->assertSame('https://wa.me/2250712345678?text=Bonjour%20%C3%A0%20vous', PhoneNumber::whatsappUrl('0712345678', 'Bonjour à vous'));
+    }
 }

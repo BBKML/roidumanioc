@@ -1,14 +1,14 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>{{ $need ? 'Modifier le besoin' : 'Nouveau besoin' }}</h2>
       <p>Vos coordonnées ne sont jamais affichées — les producteurs répondent via la plateforme.</p>
     </div>
-    <a class="btn ghost" href="{{ route('learner.buyer.needs') }}" wire:navigate>← Mes besoins</a>
+    <a class="mkt-btn secondary" href="{{ route('learner.buyer.needs') }}" wire:navigate>← Mes besoins</a>
   </div>
 
-  <form wire:submit="save" class="card pad-lg" style="max-width:680px">
+  <form wire:submit="save" class="mkt-card pad-lg" style="max-width:680px">
 
     <div class="field">
       <label>Produit recherché</label>
@@ -84,7 +84,7 @@
       @error('description') <span class="inline-err">{{ $message }}</span> @enderror
     </div>
 
-    <button type="submit" class="btn" wire:loading.attr="disabled" wire:target="save">
+    <button type="submit" class="mkt-btn" wire:loading.attr="disabled" wire:target="save">
       {{ $need ? 'Enregistrer' : 'Publier le besoin' }}
     </button>
   </form>

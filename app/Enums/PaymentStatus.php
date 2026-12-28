@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum PaymentStatus: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum PaymentStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case AVerifier = 'a_verifier';
     case Confirme = 'confirme';
     case Refuse = 'refuse';

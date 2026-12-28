@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\CropOrderDetail;
 use App\Models\CropOrder;
 use App\Models\User;
 use Illuminate\Notifications\Notification;
@@ -27,7 +28,7 @@ class CropOrderCancelledNotification extends Notification
                 $this->actor->name,
                 $this->cropOrder->product_name,
             ),
-            'url' => route('learner.crop-orders.show', $this->cropOrder),
+            'url' => CropOrderDetail::getUrl(['cropOrder' => $this->cropOrder]),
         ];
     }
 }

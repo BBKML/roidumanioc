@@ -6,7 +6,9 @@ use App\Livewire\Account\Settings;
 use App\Models\ProducerProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -65,6 +67,59 @@ class AccountSettingsTest extends TestCase
 
         $this->assertTrue(Hash::check('nouveau-passe-2026', $user->fresh()->password));
         $this->assertNotNull($user->fresh()->password_changed_at);
+    }
+
+    /**
+     * Demande explicite : remplacer la photo générique du bandeau d'accueil du tableau de
+     * bord par la vraie photo de profil de l'utilisateur, éditable depuis "Mon compte".
+     */
+    public function test_learner_uploads_and_removes_an_avatar(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)->test(Settings::class)
+            ->set('avatar', UploadedFile::fake()->image('moi.jpg'))
+            ->call('updateProfile')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+        $this->assertNotNull($user->avatar_path);
+        Storage::disk('public')->assertExists($user->avatar_path);
+        $this->assertNotNull($user->avatarUrl());
+
+        $oldPath = $user->avatar_path;
+
+        Livewire::actingAs($user)->test(Settings::class)
+            ->call('removeAvatar')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+        $this->assertNull($user->avatar_path);
+        $this->assertNull($user->avatarUrl());
+        Storage::disk('public')->assertMissing($oldPath);
+    }
+
+    public function test_uploading_a_new_avatar_deletes_the_previous_one(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)->test(Settings::class)
+            ->set('avatar', UploadedFile::fake()->image('premiere.jpg'))
+            ->call('updateProfile')
+            ->assertHasNoErrors();
+        $firstPath = $user->fresh()->avatar_path;
+
+        Livewire::actingAs($user)->test(Settings::class)
+            ->set('avatar', UploadedFile::fake()->image('seconde.jpg'))
+            ->call('updateProfile')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+        $this->assertNotSame($firstPath, $user->avatar_path);
+        Storage::disk('public')->assertMissing($firstPath);
+        Storage::disk('public')->assertExists($user->avatar_path);
     }
 
     public function test_wrong_current_password_is_rejected(): void

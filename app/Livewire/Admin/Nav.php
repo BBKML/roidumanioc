@@ -7,7 +7,6 @@ use App\Models\CommunityPost;
 use App\Models\ContactMessage;
 use App\Models\Conversation;
 use App\Models\CropOrder;
-use App\Models\DeliveryAssist;
 use App\Models\MarketplaceListing;
 use App\Models\Order;
 use App\Models\Payment;
@@ -35,10 +34,20 @@ class Nav extends Component
                 ->count(),
             'admin.producers' => ProducerProfile::whereNull('verified_at')->count(),
             'admin.collaborations' => Collaboration::where('status', 'litige')->count(),
-            'admin.crop-orders' => CropOrder::whereIn('status', ['en_attente_producteur', 'en_attente_validation_admin'])->count(),
-            'admin.delivery-assists' => DeliveryAssist::whereNotIn('status', ['livree', 'annulee'])->count(),
+            // Parcours simplifié (§7) : l'admin n'agit plus qu'en cas de litige, jamais sur le
+            // déroulement normal d'une commande — le badge ne compte donc plus que ça (avant :
+            // comptait aussi les commandes en attente de validation admin, pouvoir supprimé).
+            'admin.crop-orders' => CropOrder::where('status', 'litige')->count(),
         ];
 
+        // Ordre des groupes réorganisé par fréquence d'usage réelle (demande explicite,
+        // plan validé avant application — même méthode que pour l'apprenant) : "Pilotage"
+        // reste premier (files d'action quotidiennes, "Vue d'ensemble" déjà épinglée en
+        // tête). "Mise en relation" — "le cœur de la V1" (§14) : supervision continue des
+        // producteurs/acheteurs/offres/demandes/collaborations — passe AVANT "Contenu",
+        // qui reste surtout du paramétrage ponctuel une fois le site en place. "Gestion"
+        // (membres, etc.) garde une fréquence intermédiaire entre les deux. "Campagnes"
+        // (le plus occasionnel/saisonnier) reste en dernier avant "Mon compte".
         $nav = [
             'Pilotage' => [
                 ['admin.dashboard', "Vue d'ensemble", 'grid'],
@@ -46,18 +55,6 @@ class Nav extends Component
                 ['admin.orders', 'Commandes', 'cart'],
                 ['admin.messages', 'Messages reçus', 'chat'],
                 ['admin.conversations', 'Conversations signalées', 'flag'],
-            ],
-            'Contenu' => [
-                ['admin.content', 'Contenu du site', 'layout'],
-                ['admin.formations', 'Formations', 'book'],
-                ['admin.marketplace', 'Marketplace', 'spark'],
-                ['admin.shop', 'Boutique officielle', 'box'],
-                ['admin.events', 'Événements', 'calendar'],
-                ['admin.community', 'Communauté', 'chat'],
-            ],
-            'Campagnes' => [
-                ['admin.registration-forms', "Formulaires d'inscription", 'link'],
-                ['admin.registration-leads', 'Prospects', 'users'],
             ],
             'Mise en relation' => [
                 // Plus de "Chiffres de la mise en relation" ici : ces agrégats vivent
@@ -72,13 +69,29 @@ class Nav extends Component
                 ['admin.collaborations', 'Collaborations', 'leaf'],
                 ['admin.reviews', 'Avis', 'flag'],
                 ['admin.crop-orders', 'Commandes producteur', 'cart'],
-                ['admin.delivery-assists', 'Aide livraison', 'truck'],
             ],
             'Gestion' => [
                 ['admin.members', 'Membres', 'users'],
                 ['admin.newsletter', 'Infolettre', 'spark'],
                 ['admin.activity', "Journal d'activité", 'grid'],
                 ['admin.settings', 'Paramètres', 'gear'],
+            ],
+            'Contenu' => [
+                ['admin.content', 'Contenu du site', 'layout'],
+                ['admin.formations', 'Formations', 'book'],
+                ['admin.marketplace', 'Marketplace', 'spark'],
+                ['admin.shop', 'Boutique officielle', 'box'],
+                ['admin.events', 'Événements', 'calendar'],
+                ['admin.community', 'Communauté', 'chat'],
+            ],
+            'Campagnes' => [
+                ['admin.registration-forms', "Formulaires d'inscription", 'link'],
+                ['admin.registration-leads', 'Prospects', 'users'],
+            ],
+            // Toujours le tout dernier groupe (même patron que côté apprenant) : "Mon
+            // compte" n'est pas une activité opérationnelle, il ne doit jamais se retrouver
+            // au milieu des autres groupes selon leur fréquence d'usage.
+            'Compte' => [
                 ['account.edit', 'Mon compte', 'users'],
             ],
         ];

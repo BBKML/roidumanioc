@@ -40,12 +40,40 @@ class HomePageTest extends TestCase
             ->assertDontSee('Gestion et commercialisation');  // brouillon
     }
 
-    public function test_home_shows_marketplace_and_community_from_database(): void
+    public function test_home_shows_testimonials_and_links_to_the_dedicated_pages(): void
     {
         $this->get('/')
-            ->assertSee('Ahou S.')                  // témoignage
-            ->assertSee("Éléphant d'Or")            // distinction (apostrophe échappée par Blade)
-            ->assertSee('Seggo Kobenan Michel');    // fondateur
+            ->assertSee('Ahou S.')                                   // témoignage
+            ->assertSee(route('fondateur.show'), false)              // « Découvrir le fondateur »
+            ->assertSee(route('communaute.show'), false);            // « Voir toute la communauté »
+    }
+
+    /**
+     * L'accueil raccourci (~8 blocs) : Placali, fondateur, distinctions et boutique vivent sur
+     * leurs pages ; le Marché y est expliqué en étapes, sans grille de produits.
+     */
+    public function test_home_is_trimmed_to_its_presentation_blocks(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+
+        foreach (['id="placali"', 'id="distinctions"', 'id="fondateur"', 'id="marketplace"', 'mkt-product-card'] as $removed) {
+            $this->assertStringNotContainsString($removed, $html, $removed);
+        }
+
+        $this->assertAppearInOrder($html, ['class="hero"', 'class="press"', 'id="piliers"', 'id="mission"', 'id="formations"', 'id="marche"', 'id="communaute"', 'id="rejoindre"']);
+        $this->assertLessThanOrEqual(3, substr_count($html, 'class="course"'));
+        $this->assertLessThanOrEqual(3, substr_count($html, '<figure class="quote">'));
+        $this->assertStringContainsString('Confirmez la réception', $html); // étapes du Marché (CMS)
+    }
+
+    private function assertAppearInOrder(string $html, array $needles): void
+    {
+        $offset = 0;
+        foreach ($needles as $needle) {
+            $position = strpos($html, $needle, $offset);
+            $this->assertNotFalse($position, "« {$needle} » absent ou hors d'ordre");
+            $offset = $position + strlen($needle);
+        }
     }
 
     public function test_home_head_carries_dynamic_seo_and_open_graph(): void

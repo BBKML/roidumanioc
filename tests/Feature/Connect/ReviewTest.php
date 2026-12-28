@@ -3,7 +3,6 @@
 namespace Tests\Feature\Connect;
 
 use App\Actions\CreateConnectionRequest;
-use App\Enums\CollaborationDeliveryStatus;
 use App\Livewire\Connect\ReviewForm;
 use App\Livewire\Connect\Show as ConnectShow;
 use App\Livewire\Public\Producers;
@@ -64,11 +63,7 @@ class ReviewTest extends TestCase
 
     protected function completeCollaboration(): void
     {
-        $this->collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-        $this->collaboration->confirmPayment($this->producerUser);
-        $this->collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours);
-        $this->collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::Effectuee);
-        $this->collaboration->markDeliveryStep($this->buyerUser, CollaborationDeliveryStatus::Receptionnee);
+        $this->collaboration->markReceived($this->buyerUser);
         $this->collaboration->refresh();
     }
 
@@ -78,7 +73,7 @@ class ReviewTest extends TestCase
 
     public function test_a_review_cannot_be_submitted_before_the_collaboration_is_terminee(): void
     {
-        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->call('submit')
             ->assertForbidden();
 
@@ -89,7 +84,7 @@ class ReviewTest extends TestCase
     {
         $this->completeCollaboration();
 
-        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->set('rating', 5)
             ->set('criteria.qualite', 5)
             ->set('criteria.quantite', 4)
@@ -115,7 +110,7 @@ class ReviewTest extends TestCase
     {
         $this->completeCollaboration();
 
-        Livewire::actingAs($this->producerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($this->producerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->set('rating', 4)
             ->set('criteria.respect_engagements', 4)
             ->set('criteria.paiement', 5)
@@ -135,13 +130,13 @@ class ReviewTest extends TestCase
     {
         $this->completeCollaboration();
 
-        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->set('rating', 5)
             ->set('criteria.qualite', 5)->set('criteria.quantite', 5)->set('criteria.respect_engagements', 5)
             ->set('criteria.ponctualite', 5)->set('criteria.communication', 5)
             ->call('submit');
 
-        Livewire::actingAs($this->producerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($this->producerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->set('rating', 5)
             ->set('criteria.respect_engagements', 5)->set('criteria.paiement', 5)
             ->set('criteria.communication', 5)->set('criteria.ponctualite', 5)
@@ -153,7 +148,7 @@ class ReviewTest extends TestCase
     public function test_a_party_cannot_review_the_same_collaboration_twice(): void
     {
         $this->completeCollaboration();
-        $reviewData = fn () => Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        $reviewData = fn () => Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->set('rating', 5)
             ->set('criteria.qualite', 5)->set('criteria.quantite', 5)->set('criteria.respect_engagements', 5)
             ->set('criteria.ponctualite', 5)->set('criteria.communication', 5);
@@ -169,7 +164,7 @@ class ReviewTest extends TestCase
         $this->completeCollaboration();
         $intruder = User::factory()->create();
 
-        Livewire::actingAs($intruder)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($intruder)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->call('submit')
             ->assertForbidden();
 
@@ -181,7 +176,7 @@ class ReviewTest extends TestCase
         $this->completeCollaboration();
         $admin = User::factory()->admin()->create();
 
-        Livewire::actingAs($admin)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($admin)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->assertSet('canReview', false)
             ->call('submit')
             ->assertForbidden();
@@ -199,7 +194,7 @@ class ReviewTest extends TestCase
         $this->assertNull($this->producerProfile->averageRating());
         $this->assertSame(0, $this->producerProfile->reviewsCount());
 
-        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->set('rating', 4)
             ->set('criteria.qualite', 4)->set('criteria.quantite', 4)->set('criteria.respect_engagements', 4)
             ->set('criteria.ponctualite', 4)->set('criteria.communication', 4)
@@ -214,7 +209,7 @@ class ReviewTest extends TestCase
     {
         $this->completeCollaboration();
 
-        Livewire::actingAs($this->producerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($this->producerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->set('rating', 5)
             ->set('criteria.respect_engagements', 5)->set('criteria.paiement', 5)
             ->set('criteria.communication', 5)->set('criteria.ponctualite', 5)
@@ -227,7 +222,7 @@ class ReviewTest extends TestCase
     public function test_public_catalog_shows_the_average_rating_and_filters_by_it(): void
     {
         $this->completeCollaboration();
-        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->set('rating', 5)
             ->set('criteria.qualite', 5)->set('criteria.quantite', 5)->set('criteria.respect_engagements', 5)
             ->set('criteria.ponctualite', 5)->set('criteria.communication', 5)
@@ -255,7 +250,7 @@ class ReviewTest extends TestCase
         $this->buyerUser->update(['phone' => '0700000022', 'email' => 'secret-buyer@example.com']);
         $this->completeCollaboration();
 
-        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->assertDontSee('0700000033')
             ->assertDontSee('secret-producer@example.com');
     }
@@ -275,7 +270,7 @@ class ReviewTest extends TestCase
             RateLimiter::hit('submit-review:'.$this->buyerUser->id, 3600);
         }
 
-        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['collaboration' => $this->collaboration])
+        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['subject' => $this->collaboration])
             ->set('rating', 5)
             ->set('criteria.qualite', 5)->set('criteria.quantite', 5)->set('criteria.respect_engagements', 5)
             ->set('criteria.ponctualite', 5)->set('criteria.communication', 5)

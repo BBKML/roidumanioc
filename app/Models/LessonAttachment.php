@@ -20,9 +20,17 @@ class LessonAttachment extends Model
 
     protected static function booted(): void
     {
-        // Supprime le fichier physique quand la ressource est supprimée.
+        // Supprime le fichier physique quand la ressource est supprimée…
         static::deleted(function (LessonAttachment $attachment) {
             Storage::disk($attachment->disk)->delete($attachment->path);
+        });
+
+        // …ou quand son fichier est remplacé depuis l'éditeur de leçon.
+        static::updated(function (LessonAttachment $attachment) {
+            $old = $attachment->getOriginal('path');
+            if ($attachment->wasChanged('path') && filled($old)) {
+                Storage::disk($attachment->getOriginal('disk') ?: $attachment->disk)->delete($old);
+            }
         });
     }
 

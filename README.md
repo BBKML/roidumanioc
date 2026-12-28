@@ -5,9 +5,23 @@ Voir la **feuille de route** (9 phases) pour le plan complet.
 
 - **Laravel** 13 · **PHP** 8.3 · **MySQL** 8
 - **Front** : Blade + Livewire 4 (Vite, CSS maison)
+- **Back-office** : Filament 5 sur `/admin` (l'ancien back-office Livewire reste sur `/admin-ancien`
+  le temps de la validation client)
+- **Espace membre** : Filament 5 sur `/mon-espace` — apprenants, producteurs, acheteurs, écrans de
+  connexion/inscription compris (l'ancien espace Livewire reste sur `/mon-espace-ancien`)
 - **Auth** : Laravel Breeze (Blade) + 2 rôles : `admin`, `apprenant`
 
-État : **Phase 7 terminée** — durcissement (en-têtes + CSP, politique de mot de passe, journal
+État : **back-office Filament + formations façon systeme.io** (branche `feature/filament`) —
+tout le back-office est porté sur Filament (paiements, commandes, membres, messages, mise en
+relation, boutique, marketplace, contenu du site bilingue, campagnes, journal…), et les formations
+fonctionnent comme sur systeme.io : modules > leçons en glisser-déposer, ouverture programmée
+(drip) ou séquentielle, quiz, commentaires sous les leçons, certificat vérifiable, page de vente
+complète (objectifs, programme, formateur, FAQ). Voir `CLAUDE.md` § « Back-office Filament ».
+L'espace membre (tableau de bord, formations, boutique, mise en relation, collaborations,
+commandes producteur, compte) est lui aussi un panneau Filament — `CLAUDE.md` § « Panneau
+Filament Mon espace ».
+
+Avant cela — **Phase 7** — durcissement (en-têtes + CSP, politique de mot de passe, journal
 d'audit admin, `route:cache`, N+1), **sauvegardes** autonomes planifiées (`backup:run`), et
 **média de leçon** : chaque leçon accepte un **lien** (YouTube/Vimeo), un **fichier vidéo
 téléversé** (privé, servi par une route gardée, filigrane sur les cours payants), une source
@@ -41,7 +55,10 @@ php artisan storage:link
 php artisan serve
 ```
 
-### Comptes de démonstration
+### Comptes de démonstration (local/testing uniquement)
+
+`UserSeeder` (mots de passe volontairement devinables) ne tourne plus qu'en `local`/`testing`
+— jamais en production (voir « Déploiement LWS » ci-dessous pour créer le premier admin réel).
 
 | Rôle       | E-mail                    | Mot de passe |
 |------------|---------------------------|--------------|
@@ -132,16 +149,22 @@ compte existant se fait uniquement sur une adresse Google **vérifiée**.
 | `/contact`     | — (`throttle` sur POST) | formulaire de contact → e-mail + table `contact_messages` |
 | `/newsletter`  | `throttle` (POST)       | inscription infolettre → table `newsletter_subscribers` |
 | `/sitemap.xml` | —                       | `SitemapController` (XML dynamique) |
-| `/dashboard`   | `auth`                  | redirige vers l'espace selon le rôle |
+| `/formations/{slug}/commencer` | — | bouton « S'inscrire » de la page de vente : invité → création de compte puis paiement (ou cours si gratuit) ; membre → directement au paiement / au cours |
+| `/login`, `/register`, `/forgot-password` | `guest` | redirigent vers les écrans Filament `/mon-espace/connexion`, `/inscription`, `/mot-de-passe/oublie` |
+| `/dashboard`   | `auth`                  | redirige vers l'espace selon le rôle (`/admin` ou `/mon-espace`) |
 | `/auth/google/{redirect,callback}` | `guest` | connexion Google (si `GOOGLE_CLIENT_ID` défini) |
-| `/mon-compte`  | `auth`, `active`        | Mon compte (apprenant & admin) — `Livewire\Account\Settings` |
-| `/mon-espace/…` (catalogue, formations/{f}, formations/{f}/paiement, boutique/{p}/paiement, progression, marketplace, commandes, communaute) | `auth`, `active` | espace apprenant Livewire (`app/Livewire/Learner/`) |
+| `/mon-compte`  | `auth`, `active`        | redirige vers « Mon compte » Filament (`/mon-espace/compte`, ou `/admin/compte` pour un admin) |
+| `/mon-espace/…` | panneau Filament (compte **actif**) | espace membre officiel (`app/Filament/Espace/`) |
+| `/mon-espace-ancien/…`, `/mon-compte-ancien` | `auth`, `active` | ancien espace Livewire (`app/Livewire/Learner/`…), en sursis — à supprimer après validation |
 | `/paiements/{payment}/preuve` | `auth` | capture de paiement — admin ou propriétaire uniquement |
-| `/admin/…` (paiements, commandes, membres, contenu, formations, formations/{f}/lecons, marketplace, boutique, evenements, communaute, parametres) | `auth`, `admin` | back-office Livewire (`app/Livewire/Admin/`) |
+| `/admin/…` | panneau Filament (admin **actif** uniquement) | back-office officiel (`app/Filament/`) |
+| `/admin/exports/…` (infolettre, prospects, modèle d'import) | `auth`, `admin` | téléchargements CSV |
+| `/admin-ancien/…` | `auth`, `admin` | ancien back-office Livewire (`app/Livewire/Admin/`), en sursis — à supprimer après validation |
+| `/certificats/{code}` | `throttle` | certificat de fin de formation imprimable (vérification d'authenticité) |
 
-Back-office et espace apprenant : composants Livewire *classe*, layouts
-`components.layouts.{admin,learner}`, assets partagés `resources/{css/admin.css,js/admin.js}`.
-Le CMS « Contenu du site » (`ContentManager`) édite `site_contents.data` puis vide le cache
+Ancien espace apprenant (et ancien back-office) : composants Livewire *classe*, layouts
+`components.layouts.{learner,admin}`, assets partagés `resources/{css/admin.css,js/admin.js}`.
+Le CMS (Filament → Contenu du site → Textes & images) édite `site_contents.data` puis vide le cache
 `site_content` → la vitrine se met à jour immédiatement. Formation gratuite → inscription
 immédiate ; premium → `Checkout` (Enrollment `paiement` + Payment `a_verifier`, confirmation
 admin en Phase 5).
@@ -155,21 +178,141 @@ du back-office).
 
 ## Déploiement LWS
 
-Voir `.env.production.example`. Points clés :
+Cible : **hébergement mutualisé LWS** (Terminal SSH + Composer disponibles depuis le Panel,
+section *Logiciels* — confirmé par la doc officielle LWS). `.env.production.example` liste
+toutes les variables ; ce qui suit est la checklist complète, dans l'ordre.
 
-- `NODE_ENV=development npm run build` **en local**, puis uploader `public/build/`
-- `composer install --no-dev --optimize-autoloader` (ou uploader `vendor/` si pas de Composer sur le serveur)
-- Racine web du domaine → `/public`
-- Cron `schedule:run` : `* * * * * php /chemin/artisan schedule:run` → lance backup:run, activitylog:clean et payments:expire-pending
-  (03h00, → `storage/app/backups/`) et `activitylog:clean` (lundi). Régler `DB_DUMP_BINARY`
-  si `mysqldump` n'est pas dans le PATH.
-- File d'attente : `QUEUE_CONNECTION=database` + cron `queue:work --stop-when-empty --max-time=55`
-- `php artisan migrate --force` puis `php artisan db:seed --force` (⚠️ le `DemoSeeder` ne
-  s'exécute **pas** hors `local`/`testing`)
-- `php artisan config:cache route:cache view:cache event:cache` (la route `/dashboard` est
-  désormais un contrôleur → `route:cache` OK)
-- Vérifier les en-têtes de sécurité (`SecurityHeaders`) et `SESSION_SECURE_COOKIE=true` sous HTTPS
-- Vidéos : renseigner `BUNNY_STREAM_*` pour des lectures signées (sinon YouTube/Vimeo restent gérés)
+Un paquet prêt à l'emploi (**`roidumanioc.zip`** : code source, `vendor/` en mode production,
+assets compilés `public/build/` et `public/{css,js,fonts}/filament`) se génère **localement** —
+il n'est **plus versionné** (`*.zip` dans `.gitignore`) : une copie de travail contenait
+`storage/app/private` (vidéos de formations payantes, preuves de paiement de clients), qui ne
+doit jamais partir dans git ni dans un paquet. Il exclut `.git`, `node_modules`, `tests/`, la
+doc interne et tout `.env` réel, et ne garde de `storage/` que l'arborescence vide :
+
+```bash
+NODE_ENV=development npm run build
+php artisan filament:assets
+rsync -a --exclude={.git,node_modules,tests,vendor,stitch_le_roi_du_manioc,'*.zip','.env'} \
+      --exclude='storage/app/private/*/' --exclude='storage/app/public/*/' \
+      --exclude='storage/logs/*.log' --exclude='storage/framework/*/*' . /tmp/stage/
+cd /tmp/stage && composer install --no-dev --optimize-autoloader
+# puis zipper /tmp/stage (chemins UNIX avec "/", jamais "\" — un zip généré sous Windows
+# avec System.IO.Compression peut produire des entrées "public\index.php" illisibles par
+# unzip sous Linux ; vérifier avec `unzip -l` avant d'uploader)
+```
+
+### 1. Côté panel LWS
+
+- Créer la base **MySQL** (Panel → Bases de données) : noter host/nom/utilisateur/mot de passe.
+- Choisir **PHP 8.3** pour le domaine (Panel → Gérer le domaine → version PHP).
+- Activer le **Terminal SSH** (Panel → Logiciels → Terminal SSH) — permet Composer et `artisan`
+  en ligne de commande plutôt qu'un upload FTP de `vendor/`.
+
+### 2. Racine du site → dossier `public/`
+
+Le point le plus important : **le visiteur ne doit jamais atteindre autre chose que le contenu
+de `public/`** (jamais `app/`, `vendor/`, `.env`…).
+
+- **Si le panel LWS permet de choisir un dossier racine pour le (sous-)domaine** (Gérer mes
+  domaines → dossier racine) : pointer directement sur `public/`. C'est la méthode propre —
+  rien d'autre à faire, tout le reste de l'appli reste hors de portée du web.
+- **Sinon** (repli documenté par LWS pour Laravel en mutualisé) : déposer toute l'appli à la
+  racine du domaine, puis ajouter un `.htaccess` À LA RACINE (à côté de `app/`, PAS dans
+  `public/`) :
+  ```apache
+  RewriteEngine On
+  RewriteRule ^(.*)$ public/$1 [L]
+  ```
+  ⚠️ Dans ce cas précis, `app/`, `vendor/`, `.env`, `storage/`… deviennent des dossiers
+  *physiquement* servis par Apache si rien ne les bloque explicitement — la règle ci-dessus ne
+  redirige que les URLs qui ne correspondent à AUCUN fichier réel, donc une requête directe sur
+  `/.env` ou `/composer.json` resterait servie telle quelle. Ajouter impérativement, dans le
+  même `.htaccess` racine :
+  ```apache
+  <FilesMatch "^\.env|composer\.(json|lock)|artisan|package\.json$">
+    Require all denied
+  </FilesMatch>
+  RewriteRule ^(app|bootstrap|config|database|lang|resources|routes|storage|tests|vendor)/ - [F,L]
+  ```
+  Préférer la première méthode si le panel le permet — c'est la seule qui rend cette
+  précaution inutile par construction.
+
+### 3. Envoyer les fichiers
+
+- **Avec Terminal SSH + Composer** (recommandé) : `git clone`/upload du zip puis, sur le
+  serveur, `composer install --no-dev --optimize-autoloader` — pas besoin d'uploader `vendor/`
+  par FTP (des milliers de petits fichiers, lent en FTP).
+- **FTP seul** : décompresser `roidumanioc.zip` (déjà avec `vendor/` et `public/build/` dedans)
+  et uploader l'ensemble.
+
+### 4. Configuration
+
+```bash
+cp .env.production.example .env
+php artisan key:generate   # ⚠️ ne jamais réutiliser une clé d'un autre environnement
+```
+
+Puis éditer `.env` : `APP_URL`, `DB_*` (valeurs notées à l'étape 1), `MAIL_*` (SMTP LWS,
+`mail.VOTRE-DOMAINE` ou `mailXX.lwspanel.com` selon le panel), `DB_DUMP_BINARY` si `mysqldump`
+n'est pas dans le `PATH`, `GOOGLE_CLIENT_ID/SECRET` si la connexion Google est activée,
+`BUNNY_STREAM_*` si les vidéos passent par Bunny.
+
+**Upload de fichiers** (captures de paiement, vidéos de leçon) : sur du mutualisé, créer un
+`.user.ini` à la racine de `public/` si les valeurs par défaut du serveur sont trop basses :
+
+```ini
+upload_max_filesize = 128M
+post_max_size = 130M
+max_input_time = 1800
+```
+
+Garder `upload_max_filesize` ≥ `MEDIA_VIDEO_MAX_MB` (128 dans `.env.production.example`) : le
+back-office accepte les vidéos jusqu'à cette taille (`config/livewire.php` suit la même valeur),
+encore faut-il que PHP laisse passer la requête. `max_input_time` laisse le temps d'envoyer une
+grosse vidéo depuis une connexion lente.
+
+### 5. Initialisation
+
+```bash
+php artisan migrate --force
+php artisan db:seed --force        # catalogue/CMS de départ — le DemoSeeder ne tourne PAS hors local/testing
+php artisan app:create-admin       # crée le tout premier compte admin (prompts interactifs, mot de passe fort exigé)
+php artisan storage:link
+php artisan config:cache route:cache view:cache event:cache
+```
+
+⚠️ **Avant d'accepter un vrai paiement** : `PaymentSettingSeeder` pose des numéros
+**placeholder** (Wave/Orange/MTN/Moov, RIB, lien Flutterwave) — à remplacer par les vraies
+coordonnées depuis Admin → Paramètres. Un client qui paierait sur un numéro placeholder
+perdrait réellement son argent.
+
+### 6. Tâche planifiée (cron)
+
+Une seule entrée cron suffit — `routes/console.php` définit tout ce qu'elle déclenche
+(sauvegarde quotidienne 03h00, purge du journal d'activité le lundi, expiration des paiements/
+commandes/besoins non honorés, notification des leçons programmées qui s'ouvrent à 07h00) :
+
+```cron
+* * * * * php /home/xxx/artisan schedule:run >> /dev/null 2>&1
+```
+
+File d'attente (e-mails de paiement) — `QUEUE_CONNECTION=database` déjà dans `.env` — ajouter :
+
+```cron
+* * * * * php /home/xxx/artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1
+```
+
+### 7. Vérifications finales
+
+- HTTPS actif (LWS fournit Let's Encrypt gratuit) → `SESSION_SECURE_COOKIE=true` déjà dans
+  `.env.production.example`.
+- `APP_DEBUG=false` impérativement (sinon la moindre erreur affiche la stack trace + le `.env`
+  en clair aux visiteurs).
+- Se connecter avec le compte créé par `app:create-admin`, vérifier `/admin` (panneau Filament :
+  si la page est sans style, relancer `php artisan filament:assets`).
+- Tester un parcours complet (inscription formation gratuite, dépôt d'une annonce, formulaire
+  de contact) et vérifier la réception des e-mails.
+- Vérifier les en-têtes de sécurité (`SecurityHeaders`) via un simple `curl -I`.
 
 ---
 

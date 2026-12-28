@@ -1,0 +1,354 @@
+/*
+ * Monde CSS "marketplace" — le CORPS des pages du Marché (grilles de produits et de
+ * producteurs, filtres, fiche produit, fiche producteur) et les blocs `.mkt` de l'espace
+ * membre. Reprend le design system Stitch "AgriTrade B2B Pure" (cartes/tableaux denses).
+ * Depuis la refonte « un seul site », ces pages n'ont plus d'en-tête, de pied de page ni de
+ * bandeau à elles : tout cela vient de vitrine.css (components.public-layout + <x-page-hero>
+ * + <x-market-nav>). Tout est scoppé sous `.mkt` (jamais de règle globale sur body/html).
+ */
+.mkt{
+  /* Vert restauré sur demande client — même famille de couleur que soil/leaf/leaf-600 de
+     vitrine.css/admin.css/auth.css (palette d'avant la refonte Stitch), une échelle
+     p900→p50 dérivée de cette même teinte plutôt que du vert institutionnel Material. */
+  --mkt-p900:#16271c; --mkt-p800:#1e3a29; --mkt-p700:#2f7a41; --mkt-p600:#3b9a4f;
+  --mkt-p500:#43b268; --mkt-p200:#cbe6d4; --mkt-p100:#e8f2eb; --mkt-p50:#f5f9f7;
+  --mkt-bg:#f1efe4; --mkt-card:#fffdf7;
+  --mkt-border:#e4dcc6; --mkt-border-strong:#c9bb95;
+  --mkt-text:#1b2a1d; --mkt-text-muted:#5c6a5c; --mkt-text-subtle:#8f9a83;
+  --mkt-success:#15803d; --mkt-success-bg:#dcfce7; --mkt-success-bd:#bbf7d0;
+  --mkt-warning:#b45309; --mkt-warning-bg:#fef3c7; --mkt-warning-bd:#fde68a;
+  --mkt-danger:#b91c1c; --mkt-danger-bg:#fee2e2; --mkt-danger-bd:#fecaca;
+  --mkt-info:#0369a1; --mkt-info-bg:#e0f2fe; --mkt-info-bd:#bae6fd;
+  --mkt-r-sm:.25rem; --mkt-r:.375rem; --mkt-r-md:.5rem; --mkt-r-lg:.75rem; --mkt-r-xl:1rem; --mkt-r-2xl:1.25rem;
+  --mkt-shadow:0 1px 2px rgba(27,42,29,.04),0 1px 3px rgba(27,42,29,.06);
+  --mkt-shadow-md:0 4px 12px -4px rgba(27,42,29,.10),0 2px 4px -2px rgba(27,42,29,.06);
+  --mkt-maxw:1280px;
+
+  background:var(--mkt-bg);
+  color:var(--mkt-text);
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
+  font-size:15px;
+  line-height:1.55;
+}
+/* Utilisé dans les tableaux de bord (layouts admin/learner) : pas de header fixe à
+   dégager, le conteneur `.view` gère déjà son propre padding. */
+.mkt.mkt-embedded{padding-top:0;background:transparent;}
+/* Pages publiques du Marché (produits, producteurs, besoins) : servies par l'en-tête et le
+   pied de page DU SITE (components.public-layout) — leur corps est un `.mkt.mkt-embedded
+   .mkt-site`. Boutons en pilule comme le reste du site public (.btn de vitrine.css), pour
+   qu'aucun écran ne paraisse appartenir à une autre application. */
+/* Même largeur et mêmes marges que le reste du site (.wrap de vitrine.css), pour que la
+   grille s'aligne sur le bandeau au-dessus. */
+.mkt-site .mkt-wrap{max-width:var(--maxw,1180px);padding-inline:var(--pad,clamp(1.25rem,5vw,3.25rem));}
+.mkt-site .mkt-btn,.mkt-site .mkt-btn.sm{border-radius:999px;font-weight:700;}
+.mkt-site .mkt-btn:hover{transform:translateY(-1px);}
+.mkt-site .mkt-btn:active{transform:scale(.98);}
+/* Refonte « Terre & prestige » (vitrine.css) : sur le site public, les cartes du Marché
+   suivent le reste du site — blanches, bien arrondies, ombre douce, elles se soulèvent au
+   survol et leur photo zoome ; titres de section et prix en Fraunces. Rien ne change dans
+   les tableaux de bord (`.mkt-embedded` sans `.mkt-site`). */
+.mkt-site{--mkt-border:#e7dec9;--mkt-p50:#f4eee1;}
+.mkt-site .mkt-h2{font-family:"Fraunces",Georgia,serif;font-weight:600;letter-spacing:-.02em;}
+.mkt-site .mkt-product-card,.mkt-site .mkt-supplier-card,.mkt-site .mkt-card,.mkt-site .mkt-filters{
+  border-radius:20px;box-shadow:0 1px 2px rgba(22,39,28,.05),0 10px 24px -18px rgba(22,39,28,.3);}
+.mkt-site .mkt-product-card,.mkt-site .mkt-supplier-card{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s ease;}
+.mkt-site .mkt-product-card:hover,.mkt-site .mkt-supplier-card:hover{transform:translateY(-6px);box-shadow:0 30px 60px -28px rgba(22,39,28,.42);}
+.mkt-site .mkt-product-photo img{transition:transform .7s cubic-bezier(.2,.7,.2,1);}
+.mkt-site .mkt-product-card:hover .mkt-product-photo img{transform:scale(1.07);}
+.mkt-site .mkt-product-body{padding:1.2rem 1.25rem;}
+.mkt-site .mkt-product-actions{padding:0 1.25rem 1.25rem;}
+.mkt-site .mkt-product-title{font-size:1.04rem;}
+.mkt-site .mkt-product-meta{font-size:.82rem;}
+.mkt-site .mkt-product-price b{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:1.3rem;font-variant-numeric:lining-nums;}
+@media (prefers-reduced-motion:reduce){
+  .mkt-site .mkt-product-card,.mkt-site .mkt-supplier-card,.mkt-site .mkt-product-photo img{transition:none;}
+  .mkt-site .mkt-product-card:hover,.mkt-site .mkt-supplier-card:hover{transform:none;}
+  .mkt-site .mkt-product-card:hover .mkt-product-photo img{transform:none;}
+}
+
+.mkt *,.mkt *::before,.mkt *::after{box-sizing:border-box;}
+.mkt h1,.mkt h2,.mkt h3,.mkt h4{
+  font-family:"Plus Jakarta Sans",sans-serif;
+  color:var(--mkt-text);
+  margin:0;
+  letter-spacing:-.01em;
+  line-height:1.15;
+}
+.mkt p{margin:0;}
+.mkt a{color:inherit;text-decoration:none;}
+.mkt img{display:block;max-width:100%;height:auto;}
+.mkt-wrap{max-width:var(--mkt-maxw);margin:0 auto;padding-inline:clamp(1.1rem,4vw,2.5rem);}
+.mkt-section{padding-block:clamp(2rem,5vw,3.5rem);}
+
+/* ---------- typographie ---------- */
+.mkt-h1{font-weight:800;font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.02em;}
+.mkt-h2{font-weight:700;font-size:clamp(1.2rem,2.2vw,1.5rem);}
+.mkt-eyebrow{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mkt-p700);}
+.mkt-muted{color:var(--mkt-text-muted);}
+.mkt-subtle{color:var(--mkt-text-subtle);font-size:.82rem;}
+.mkt-mono{font-family:ui-monospace,"JetBrains Mono",monospace;}
+
+/* ---------- boutons ---------- */
+.mkt-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+  padding:.65rem 1.2rem;border-radius:var(--mkt-r-lg);
+  font-weight:600;font-size:.86rem;font-family:inherit;
+  background:var(--mkt-p700);color:#fff;border:1px solid var(--mkt-p700);
+  cursor:pointer;transition:background .15s ease,transform .1s ease,box-shadow .15s ease;
+  white-space:nowrap;
+}
+/* Bug de spécificité : `.mkt a{color:inherit}` (une classe + un élément = 0,1,1) l'emportait
+   sur `.mkt-btn{color:#fff}` (une seule classe = 0,1,0) chaque fois que .mkt-btn était posé
+   sur un <a> plutôt qu'un <button> — texte sombre hérité sur fond vert, illisible, sur
+   ~30 boutons/liens du site (Commander, Créer un compte, Demander un devis...). Les
+   variantes .secondary/.ghost/.danger n'étaient pas touchées (deux classes = 0,2,0, déjà
+   suffisant) — seul le bouton de base l'était. `.mkt .mkt-btn` (0,2,0) référence sa propre
+   couleur explicitement, quel que soit l'élément HTML. */
+.mkt .mkt-btn{color:#fff;}
+.mkt-btn:hover{background:var(--mkt-p800);border-color:var(--mkt-p800);}
+.mkt-btn:active{transform:scale(.98);}
+.mkt-btn:focus-visible{outline:2px solid var(--mkt-p700);outline-offset:2px;}
+.mkt-btn[disabled]{opacity:.55;cursor:not-allowed;pointer-events:none;}
+.mkt-btn.secondary{background:#fff;color:var(--mkt-text-muted);border-color:var(--mkt-border-strong);}
+.mkt-btn.secondary:hover{background:#f8fafc;border-color:var(--mkt-text-subtle);color:var(--mkt-text);}
+.mkt-btn.ghost{background:transparent;color:var(--mkt-p700);border-color:transparent;}
+.mkt-btn.ghost:hover{background:var(--mkt-p50);}
+.mkt-btn.danger{background:#fef2f2;color:var(--mkt-danger);border-color:var(--mkt-danger-bd);}
+.mkt-btn.danger:hover{background:#fee2e2;}
+.mkt-btn.sm{padding:.45rem .85rem;font-size:.78rem;border-radius:var(--mkt-r-md);}
+.mkt-btn.lg{padding:.85rem 1.6rem;font-size:.94rem;}
+.mkt-btn.block{width:100%;}
+.mkt-btn svg{width:16px;height:16px;flex:none;}
+.mkt-btn.sm svg{width:14px;height:14px;}
+
+/* ---------- badges / pastilles de statut ---------- */
+.mkt-badge{
+  display:inline-flex;align-items:center;gap:.35rem;
+  padding:.28rem .65rem;border-radius:999px;
+  font-size:.72rem;font-weight:600;line-height:1;white-space:nowrap;
+  background:var(--mkt-p50);color:var(--mkt-p700);border:1px solid var(--mkt-p200);
+}
+.mkt-badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;}
+.mkt-badge.success{background:var(--mkt-success-bg);color:var(--mkt-success);border-color:var(--mkt-success-bd);}
+.mkt-badge.warning{background:var(--mkt-warning-bg);color:var(--mkt-warning);border-color:var(--mkt-warning-bd);}
+.mkt-badge.danger{background:var(--mkt-danger-bg);color:var(--mkt-danger);border-color:var(--mkt-danger-bd);}
+.mkt-badge.info{background:var(--mkt-info-bg);color:var(--mkt-info);border-color:var(--mkt-info-bd);}
+.mkt-badge.neutral{background:#f1f5f9;color:var(--mkt-text-muted);border-color:var(--mkt-border-strong);}
+
+/* ---------- cartes ---------- */
+.mkt-card{
+  background:var(--mkt-card);border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);
+  box-shadow:var(--mkt-shadow);
+}
+.mkt-card.pad{padding:1.25rem;}
+.mkt-card.pad-lg{padding:1.75rem;}
+.mkt-card-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;}
+
+/* ---------- KPI ---------- */
+.mkt-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;}
+.mkt-kpi{background:var(--mkt-card);border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);padding:1.25rem;box-shadow:var(--mkt-shadow);}
+.mkt-kpi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;}
+.mkt-kpi-label{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mkt-text-muted);}
+.mkt-kpi-ic{width:32px;height:32px;border-radius:var(--mkt-r-md);background:var(--mkt-p50);color:var(--mkt-p700);display:flex;align-items:center;justify-content:center;flex:none;}
+.mkt-kpi-ic svg{width:16px;height:16px;}
+.mkt-kpi-value{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;}
+.mkt-kpi-hint{display:flex;align-items:center;gap:.4rem;margin-top:.4rem;font-size:.78rem;font-weight:600;color:var(--mkt-success);}
+.mkt-kpi-hint.down{color:var(--mkt-danger);}
+.mkt-kpi-hint.flat{color:var(--mkt-text-subtle);}
+/* Variantes de couleur du badge d'icône — une couleur par catégorie de métrique plutôt que
+   le vert unique par défaut (tableau de bord apprenant, demande explicite de refonte). */
+.mkt-kpi-ic.blue{background:#dbeafe;color:#2563eb;}
+.mkt-kpi-ic.purple{background:#ede9fe;color:#7c3aed;}
+.mkt-kpi-ic.amber{background:#fef3c7;color:#b45309;}
+.mkt-kpi-ic.red{background:#fee2e2;color:#dc2626;}
+
+/* ---------- tableau de bord apprenant : disposition à 2 colonnes + hero ---------- */
+.mkt-dash-grid{display:grid;grid-template-columns:1fr 300px;gap:1.4rem;align-items:start;}
+@media(max-width:960px){.mkt-dash-grid{grid-template-columns:1fr;}}
+.mkt-dash-main{display:flex;flex-direction:column;gap:1.4rem;min-width:0;}
+.mkt-dash-side{display:flex;flex-direction:column;gap:1.2rem;}
+
+.mkt-dash-hero{
+  position:relative;overflow:hidden;border-radius:var(--mkt-r-xl);
+  background:linear-gradient(135deg,var(--mkt-p700) 0%,var(--mkt-p900) 100%);
+  color:#fff;padding:1.8rem 2.1rem;display:flex;align-items:center;justify-content:space-between;gap:1.6rem;flex-wrap:wrap;
+}
+.mkt-dash-hero h2{color:#fff;font-size:1.5rem;margin:0 0 .4rem;}
+.mkt-dash-hero p{color:rgba(255,255,255,.85);margin:0;font-size:.9rem;}
+.mkt-dash-hero-quote{margin-top:.8rem;font-style:italic;color:rgba(255,255,255,.68);font-size:.84rem;}
+.mkt-dash-hero-photo{flex:none;width:130px;height:130px;border-radius:50%;overflow:hidden;border:4px solid rgba(255,255,255,.25);display:none;}
+.mkt-dash-hero-photo img{width:100%;height:100%;object-fit:cover;}
+@media(min-width:720px){.mkt-dash-hero-photo{display:block;}}
+
+.mkt-btn.white{background:#fff;color:var(--mkt-p700);border-color:#fff;}
+.mkt-btn.white:hover{background:var(--mkt-p100);border-color:var(--mkt-p100);}
+
+.mkt-status-card{background:var(--mkt-card);border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);padding:1.2rem;box-shadow:var(--mkt-shadow);}
+.mkt-status-top{display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem;}
+.mkt-status-top b{font-size:.92rem;flex:1;}
+.mkt-status-card p{font-size:.8rem;color:var(--mkt-text-muted);margin:0 0 .9rem;}
+
+.mkt-shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.mkt-shortcut{
+  display:flex;flex-direction:column;align-items:center;gap:.4rem;text-align:center;
+  padding:.9rem .5rem;border-radius:var(--mkt-r-lg);border:1px solid var(--mkt-border);
+  background:var(--mkt-p50);color:var(--mkt-p700);font-size:.76rem;font-weight:700;
+  transition:background .15s ease;
+}
+.mkt-shortcut svg{width:20px;height:20px;}
+.mkt-shortcut:hover{background:var(--mkt-p100);}
+
+/* ---------- chips de filtre rapide ---------- */
+.mkt-chips{display:flex;gap:.5rem;flex-wrap:wrap;}
+.mkt-chip{
+  padding:.45rem .9rem;border-radius:999px;font-size:.78rem;font-weight:600;
+  background:#fff;border:1px solid var(--mkt-border-strong);color:var(--mkt-text-muted);
+  cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease;
+}
+.mkt-chip:hover{border-color:var(--mkt-p700);color:var(--mkt-p700);}
+.mkt-chip.on{background:var(--mkt-p700);border-color:var(--mkt-p700);color:#fff;}
+
+/* ---------- rail de filtres ---------- */
+/* F10 (audit Stitch) : tiroir de filtres mobile — le bouton n'existe qu'en dessous de
+   960px ; au-dessus, .mkt-filters reste affiché
+   en continu comme avant. */
+.mkt-filters-toggle{display:none;margin-bottom:1rem;}
+@media (max-width:960px){
+  .mkt-filters-toggle{display:inline-flex;}
+  .mkt-filters{display:none;}
+  .mkt-filters.is-open{display:block;margin-bottom:1.25rem;}
+}
+.mkt-filters{background:#fff;border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);padding:1.25rem;}
+.mkt-filter-group{padding-block:1rem;border-bottom:1px solid var(--mkt-border);}
+.mkt-filter-group:last-child{border-bottom:none;}
+.mkt-filter-group h4{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mkt-text-muted);margin-bottom:.7rem;}
+.mkt-filter-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.32rem 0;font-size:.84rem;cursor:pointer;}
+.mkt-filter-row input{accent-color:var(--mkt-p700);}
+.mkt-filter-row .count{color:var(--mkt-text-subtle);font-size:.76rem;}
+
+/* ---------- grille produits ---------- */
+.mkt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.25rem;}
+.mkt-product-card{
+  background:#fff;border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);overflow:hidden;
+  box-shadow:var(--mkt-shadow);transition:box-shadow .2s ease,transform .2s ease;
+  display:flex;flex-direction:column;
+}
+.mkt-product-card:hover{box-shadow:var(--mkt-shadow-md);transform:translateY(-2px);}
+.mkt-product-photo{position:relative;aspect-ratio:4/3;background:var(--mkt-p50);overflow:hidden;}
+.mkt-product-photo img{width:100%;height:100%;object-fit:cover;}
+.mkt-product-photo .mkt-badge{position:absolute;top:.7rem;left:.7rem;}
+.mkt-product-body{padding:1.1rem;display:flex;flex-direction:column;gap:.5rem;flex:1;}
+.mkt-product-title{font-weight:700;font-size:.95rem;line-height:1.3;}
+.mkt-product-meta{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--mkt-text-muted);}
+.mkt-product-meta svg{width:13px;height:13px;flex:none;}
+.mkt-rating{display:inline-flex;align-items:center;gap:.25rem;color:var(--mkt-warning);font-weight:700;font-size:.8rem;}
+.mkt-rating svg{width:13px;height:13px;fill:currentColor;}
+.mkt-product-price{margin-top:auto;padding-top:.6rem;border-top:1px solid var(--mkt-border);}
+.mkt-product-price b{font-size:1.05rem;font-weight:800;color:var(--mkt-p700);}
+.mkt-product-price .unit{font-size:.74rem;color:var(--mkt-text-subtle);}
+.mkt-product-stock{font-size:.74rem;color:var(--mkt-text-muted);}
+.mkt-product-actions{display:flex;gap:.5rem;padding:0 1.1rem 1.1rem;}
+.mkt-product-actions .mkt-btn{flex:1;}
+/* 3 actions (tableau de bord acheteur : Voir le produit / Demander un devis / Commander) —
+   avec .mkt-btn en white-space:nowrap, 3 boutons flex:1 dépassaient la largeur de la carte
+   (overflow:hidden la coupait, "Commander" invisible). Modificateur scopé, .mkt-product-
+   actions "nu" (catalogue public, 2 boutons) reste inchangé. */
+.mkt-product-actions.stack-3{flex-wrap:wrap;}
+.mkt-product-actions.stack-3 .mkt-btn{flex:1 1 calc(50% - .25rem);}
+.mkt-product-actions.stack-3 .mkt-btn:last-child{flex:1 1 100%;}
+
+/* ---------- fournisseurs vérifiés ---------- */
+.mkt-supplier-card{background:#fff;border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);padding:1.4rem;box-shadow:var(--mkt-shadow);}
+.mkt-supplier-top{display:flex;align-items:center;gap:.9rem;margin-bottom:1rem;}
+.mkt-avatar{width:52px;height:52px;border-radius:50%;background:var(--mkt-p700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;flex:none;overflow:hidden;}
+.mkt-avatar img{width:100%;height:100%;object-fit:cover;}
+.mkt-supplier-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;text-align:center;margin-top:.9rem;padding-top:.9rem;border-top:1px solid var(--mkt-border);}
+.mkt-supplier-stats b{display:block;font-size:.92rem;font-weight:800;}
+.mkt-supplier-stats span{font-size:.68rem;color:var(--mkt-text-subtle);}
+
+/* ---------- stepper "comment ça marche" ---------- */
+.mkt-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1.5rem;text-align:center;}
+.mkt-step-num{width:44px;height:44px;border-radius:50%;background:var(--mkt-p700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;margin:0 auto .8rem;}
+.mkt-step h4{font-size:.92rem;margin-bottom:.35rem;}
+.mkt-step p{font-size:.8rem;color:var(--mkt-text-muted);}
+
+/* ---------- onglets ---------- */
+.mkt-tabs{display:flex;gap:.3rem;border-bottom:1px solid var(--mkt-border);flex-wrap:wrap;}
+.mkt-tab{padding:.7rem 1.1rem;font-size:.84rem;font-weight:600;color:var(--mkt-text-muted);border-bottom:2px solid transparent;cursor:pointer;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit;}
+.mkt-tab:hover{color:var(--mkt-p700);}
+.mkt-tab.on{color:var(--mkt-p700);border-bottom-color:var(--mkt-p700);}
+
+/* ---------- galerie produit ---------- */
+.mkt-gallery-main{aspect-ratio:1/1;border-radius:var(--mkt-r-xl);overflow:hidden;background:var(--mkt-p50);border:1px solid var(--mkt-border);}
+.mkt-gallery-main img{width:100%;height:100%;object-fit:cover;}
+.mkt-gallery-thumbs{display:flex;gap:.6rem;margin-top:.6rem;}
+.mkt-gallery-thumb{width:64px;height:64px;border-radius:var(--mkt-r-md);overflow:hidden;border:2px solid transparent;cursor:pointer;flex:none;background:var(--mkt-p50);}
+.mkt-gallery-thumb.on{border-color:var(--mkt-p700);}
+.mkt-gallery-thumb img{width:100%;height:100%;object-fit:cover;}
+
+/* ---------- grille tarifaire dégressive ---------- */
+.mkt-tier-table{width:100%;border-collapse:collapse;font-size:.86rem;}
+.mkt-tier-table th{text-align:left;padding:.6rem .8rem;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mkt-text-muted);border-bottom:1px solid var(--mkt-border);}
+.mkt-tier-table td{padding:.7rem .8rem;border-bottom:1px solid var(--mkt-border);}
+.mkt-tier-table tr:last-child td{border-bottom:none;}
+.mkt-tier-table tr.on td{background:var(--mkt-p50);}
+.mkt-tier-table .price{font-weight:800;color:var(--mkt-p700);}
+
+/* ---------- tableaux de données ---------- */
+.mkt-table-wrap{overflow-x:auto;border:1px solid var(--mkt-border);border-radius:var(--mkt-r-xl);background:#fff;}
+.mkt-table{width:100%;border-collapse:collapse;font-size:.84rem;min-width:640px;}
+.mkt-table thead{background:#f8fafc;}
+.mkt-table th{text-align:left;padding:.75rem 1rem;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mkt-text-muted);white-space:nowrap;}
+.mkt-table td{padding:.85rem 1rem;border-top:1px solid var(--mkt-border);vertical-align:middle;}
+.mkt-table tbody tr:hover{background:#f8fafc;}
+
+/* ---------- simulateur de commande ---------- */
+.mkt-qty-stepper{display:inline-flex;align-items:center;border:1px solid var(--mkt-border-strong);border-radius:var(--mkt-r-lg);overflow:hidden;}
+.mkt-qty-stepper button{width:36px;height:36px;border:none;background:#f8fafc;color:var(--mkt-text);font-size:1.1rem;cursor:pointer;font-family:inherit;}
+.mkt-qty-stepper button:hover{background:var(--mkt-p50);color:var(--mkt-p700);}
+.mkt-qty-stepper input{width:64px;height:36px;text-align:center;border:none;border-left:1px solid var(--mkt-border-strong);border-right:1px solid var(--mkt-border-strong);font-family:inherit;font-weight:700;}
+.mkt-qty-stepper input:focus{outline:none;}
+
+/* ---------- pagination ---------- */
+.mkt-pagination{display:flex;align-items:center;justify-content:center;gap:.35rem;flex-wrap:wrap;margin-top:1.5rem;}
+.mkt-pagination a,.mkt-pagination span{
+  min-width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:var(--mkt-r-md);font-size:.82rem;font-weight:600;padding-inline:.5rem;
+  color:var(--mkt-text-muted);border:1px solid transparent;
+}
+.mkt-pagination a:hover{border-color:var(--mkt-border-strong);}
+.mkt-pagination .on{background:var(--mkt-p700);color:#fff;}
+.mkt-pagination .disabled{color:var(--mkt-text-subtle);}
+
+/* ---------- kv (fiche technique) ---------- */
+.mkt-kv{display:grid;grid-template-columns:1fr auto;gap:.55rem 1rem;font-size:.86rem;}
+.mkt-kv dt{color:var(--mkt-text-muted);}
+.mkt-kv dd{margin:0;font-weight:600;text-align:right;}
+
+/* ---------- responsive layout helpers ---------- */
+.mkt-cols-2{display:grid;grid-template-columns:2fr 1fr;gap:2rem;}
+.mkt-cols-8-4{display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;}
+@media (max-width:900px){
+  .mkt-cols-2,.mkt-cols-8-4{grid-template-columns:1fr;}
+}
+.mkt .muted{color:var(--mkt-text-muted);} /* compat avec <x-adm.loading-note>, réutilisé tel quel sur ces pages */
+/* État "favori actif" du bouton cœur (mkt-btn.is-fav) — même sémantique que .btn.is-fav
+   côté vitrine, juste retint dans la palette marketplace. */
+.mkt-btn.is-fav{background:var(--mkt-danger-bg);color:var(--mkt-danger);border-color:var(--mkt-danger-bd);}
+.mkt-btn.is-fav:hover{background:#fee2e2;}
+.mkt-empty{text-align:center;padding:3rem 1.5rem;color:var(--mkt-text-muted);}
+
+/* ---------- pages "embarquées" dans le layout learner/admin (dashboard, CropOrder\Show,
+   Collaboration\Show...) : en-tête de page + formulaires simples, dans le même esprit
+   visuel que le reste du monde marketplace sans dépendre de admin.css. ---------- */
+.mkt-page-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:.2rem;}
+.mkt-page-intro h2{font-size:1.4rem;font-weight:800;color:var(--mkt-text);}
+.mkt-page-intro p{color:var(--mkt-text-muted);margin:.3rem 0 0;font-size:.86rem;}
+.mkt .field{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.9rem;}
+.mkt .field label{font-size:.8rem;font-weight:600;color:var(--mkt-text);}
+.mkt .field input,.mkt .field textarea,.mkt .field select{padding:.6rem .75rem;border-radius:var(--mkt-r-md);border:1px solid var(--mkt-border-strong);font-family:inherit;font-size:.86rem;background:#fff;color:var(--mkt-text);}
+.mkt .field input:focus,.mkt .field textarea:focus,.mkt .field select:focus{outline:2px solid var(--mkt-p700);outline-offset:1px;}
+.mkt .field-row{display:flex;gap:1rem;flex-wrap:wrap;}
+.mkt .field-row .field{flex:1;min-width:180px;}
+.mkt .inline-err{color:var(--mkt-danger);font-size:.78rem;font-weight:600;}
+.mkt-empty svg{width:40px;height:40px;margin:0 auto 1rem;color:var(--mkt-text-subtle);}

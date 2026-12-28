@@ -21,7 +21,7 @@
   @if ($method === 'carte')
     <p style="font-size:.86rem;margin:0 0 .9rem">Paiement par <b>carte bancaire</b> (Visa / Mastercard) — pratique depuis l'étranger.</p>
     @if ($accountValue)
-      <a class="btn gold" href="{{ $accountValue }}" target="_blank" rel="noopener">Payer {{ $money($amountExpected) }} par carte →</a>
+      <a class="mkt-btn" href="{{ $accountValue }}" target="_blank" rel="noopener">Payer {{ $money($amountExpected) }} par carte →</a>
     @endif
     <ol style="margin:.8rem 0 0;padding-left:1.2rem;line-height:1.75">
       <li>Réglez sur la page sécurisée.</li>
@@ -39,7 +39,7 @@
       <li>Envoyez la capture du reçu sur WhatsApp puis déclarez le paiement ci-dessous.</li>
     </ol>
     @if ($whatsapp)
-      <a class="btn wa" style="margin-top:1rem" href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode('Bonjour, paiement pour : '.$itemLabel) }}" target="_blank" rel="noopener">
+      <a class="mkt-btn secondary" style="margin-top:1rem" href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode('Bonjour, paiement pour : '.$itemLabel) }}" target="_blank" rel="noopener">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-4 4V5z"/></svg>
         Envoyer la preuve sur WhatsApp
       </a>

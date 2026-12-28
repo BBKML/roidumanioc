@@ -6,8 +6,8 @@ use App\Enums\ActivityType;
 use App\Enums\ReviewDirection;
 use App\Models\CropOffer;
 use App\Models\ProducerProfile;
+use App\Models\SiteContent;
 use Illuminate\Database\Eloquent\Builder;
-use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -18,7 +18,6 @@ use Livewire\WithPagination;
  * personnelle n'est exposée ici (§8.2) ; pas de fiche détaillée ni de mise en relation
  * (Phase 5), uniquement un annuaire filtrable.
  */
-#[Layout('components.public-layout', ['title' => 'Producteurs', 'description' => 'Le catalogue des producteurs agricoles et éleveurs vérifiés du Roi du Manioc : récoltes, boutures, produits transformés, intrants et élevage.'])]
 class Producers extends Component
 {
     use WithPagination;
@@ -136,7 +135,15 @@ class Producers extends Component
             ->orderBy('business_name')
             ->paginate(12);
 
+        $marche = SiteContent::section('marche', []);
+        // Chiffres réels du bandeau (jamais inventés) : producteurs visibles dans ce
+        // catalogue — compte actif et au moins une offre publiée — dont vérifiés.
+        $listed = ProducerProfile::query()->active()->whereHas('cropOffers', fn (Builder $q) => $q->published());
+
         return view('livewire.public.producers', [
+            'marche' => $marche,
+            'producersTotal' => (clone $listed)->count(),
+            'verifiedTotal' => (clone $listed)->verified()->count(),
             'producers' => $producers,
             'activityTypes' => ActivityType::cases(),
             // Filtres « zone » et « produit » : de vraies listes déroulantes plutôt que du
@@ -157,6 +164,9 @@ class Producers extends Component
             'favoriteIds' => auth()->check()
                 ? auth()->user()->favoriteProducers()->pluck('producer_profiles.id')->all()
                 : [],
+        ])->layout('components.public-layout', [
+            'title' => filled($marche['producers_title'] ?? null) ? $marche['producers_title'] : 'Producteurs',
+            'description' => 'Le catalogue des producteurs agricoles et éleveurs vérifiés du Roi du Manioc : récoltes, boutures, produits transformés, intrants et élevage.',
         ]);
     }
 }

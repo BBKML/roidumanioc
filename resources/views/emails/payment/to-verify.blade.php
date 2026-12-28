@@ -22,7 +22,7 @@ Le contrôle automatique porte uniquement sur les informations saisies par le cl
 **Confirmez seulement après avoir vu l'argent sur le compte marchand {{ $payment->method->label() }}.**
 </x-mail::panel>
 
-<x-mail::button :url="route('admin.payments')">
+<x-mail::button :url="\App\Filament\Resources\Payments\PaymentResource::getUrl('view', ['record' => $payment], panel: 'admin')">
 Ouvrir la file de vérification
 </x-mail::button>
 </x-mail::message>

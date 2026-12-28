@@ -1,24 +1,24 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Infolettre</h2>
       <p>{{ $stats['active'] }} abonné(s) actif(s) · {{ $stats['unsubscribed'] }} désinscrit(s).
         Collecte des e-mails depuis le pied de page du site. L'envoi des campagnes se fait avec un outil externe (Brevo, Mailchimp…) — exportez la liste ici.</p>
     </div>
-    <a class="btn ghost" href="{{ route('admin.newsletter.export') }}">
+    <a class="mkt-btn secondary" href="{{ route('admin.newsletter.export') }}">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>
       Exporter (CSV)
     </a>
   </div>
 
-  <form wire:submit="add" class="card" style="display:flex;gap:.7rem;flex-wrap:wrap;align-items:end">
+  <form wire:submit="add" class="mkt-card" style="display:flex;gap:.7rem;flex-wrap:wrap;align-items:end">
     <div class="field" style="margin:0;flex:1;min-width:220px">
       <label>Ajouter un e-mail manuellement</label>
       <input type="email" wire:model="newEmail" placeholder="contact@exemple.ci">
       @error('newEmail') <span class="inline-err">{{ $message }}</span> @enderror
     </div>
-    <button type="submit" class="btn">Ajouter</button>
+    <button type="submit" class="mkt-btn">Ajouter</button>
   </form>
 
   <div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:center">
@@ -53,9 +53,9 @@
             <td class="card-actions">
               <div class="row-actions">
                 @if ($sub->isActive())
-                  <button class="btn sm ghost" wire:click="unsubscribe({{ $sub->id }})">Désinscrire</button>
+                  <button class="mkt-btn sm secondary" wire:click="unsubscribe({{ $sub->id }})">Désinscrire</button>
                 @else
-                  <button class="btn sm ghost" wire:click="resubscribe({{ $sub->id }})">Réinscrire</button>
+                  <button class="mkt-btn sm secondary" wire:click="resubscribe({{ $sub->id }})">Réinscrire</button>
                 @endif
                 <button class="iact danger" wire:click="delete({{ $sub->id }})" data-confirm="Supprimer cet abonné ?" title="Supprimer">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>

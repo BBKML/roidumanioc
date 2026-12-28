@@ -294,8 +294,8 @@ class PublicMarketplaceTest extends TestCase
     {
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Devenir producteur')
-            ->assertSee('Devenir acheteur')
+            ->assertSee('Je suis producteur')
+            ->assertSee('Je suis acheteur')
             ->assertSee(route('producers.index'), false)
             ->assertSee(route('needs.index'), false);
     }

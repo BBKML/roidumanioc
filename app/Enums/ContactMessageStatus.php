@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum ContactMessageStatus: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum ContactMessageStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Nouveau = 'nouveau';
     case Lu = 'lu';
     case Traite = 'traite';

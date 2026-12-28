@@ -2,10 +2,9 @@
 
 namespace App\Livewire\Admin;
 
+use App\Actions\Admin\HandleOrder;
 use App\Enums\OrderStatus;
-use App\Mail\OrderUpdateMail;
 use App\Models\Order;
-use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -61,16 +60,14 @@ class Orders extends Component
     public function ship(int $orderId): void
     {
         $order = Order::where('status', OrderStatus::Validee)->findOrFail($orderId);
-        $order->markShipped(auth()->user());
-        $this->mailClient($order, 'shipped');
+        HandleOrder::ship($order, auth()->user());
         $this->dispatch('notify', message: "Commande {$order->reference} en livraison.");
     }
 
     public function deliver(int $orderId): void
     {
         $order = Order::whereIn('status', [OrderStatus::Expediee, OrderStatus::Validee])->findOrFail($orderId);
-        $order->markDelivered(auth()->user());
-        $this->mailClient($order, 'delivered');
+        HandleOrder::deliver($order, auth()->user());
         $this->dispatch('notify', message: "Commande {$order->reference} livrée.");
     }
 
@@ -78,34 +75,12 @@ class Orders extends Component
     {
         $order = Order::with('user')->findOrFail($orderId);
 
-        if (! $order->status->isOpen()) {
+        if (! HandleOrder::cancel($order, auth()->user(), $reason)) {
             return;
         }
 
-        $order->cancel(auth()->user());
-
-        // Livraison refusée par le client -> un « strike » (2 = plus de paiement à la livraison).
-        if ($reason === 'no_show' && $order->user) {
-            $order->user->increment('delivery_strikes');
-            activity('order')->performedOn($order)->causedBy(auth()->user())->log('cancelled_no_show');
-        }
-
-        $this->mailClient($order, 'cancelled');
         $this->cancelling = null;
         $this->dispatch('notify', message: "Commande {$order->reference} annulée. Stock réintégré.");
-    }
-
-    private function mailClient(Order $order, string $stage): void
-    {
-        if (! $order->user) {
-            return;
-        }
-
-        try {
-            Mail::to($order->user->email)->send(new OrderUpdateMail($order->fresh(), $stage));
-        } catch (\Throwable $e) {
-            report($e);
-        }
     }
 
     public function render()

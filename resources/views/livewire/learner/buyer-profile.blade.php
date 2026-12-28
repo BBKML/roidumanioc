@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Profil acheteur</h2>
       <p>
@@ -13,8 +13,8 @@
     </div>
   </div>
 
-  <form wire:submit="save" class="card pad-lg" style="max-width:640px">
-    <div class="card-head"><h3>Profil acheteur</h3></div>
+  <form wire:submit="save" class="mkt-card pad-lg" style="max-width:640px">
+    <div class="mkt-card-head"><h3>Profil acheteur</h3></div>
 
     <div class="field">
       <label>Entreprise / structure <span class="muted">(facultatif)</span></label>
@@ -57,7 +57,7 @@
       </div>
     @endunless
 
-    <button type="submit" class="btn" wire:loading.attr="disabled" wire:target="save">
+    <button type="submit" class="mkt-btn" wire:loading.attr="disabled" wire:target="save">
       {{ $exists ? 'Enregistrer' : 'Devenir acheteur' }}
     </button>
   </form>

@@ -6,9 +6,9 @@
         'password_reset_by_admin' => 'Réinit. mot de passe (admin)',
     ];
 @endphp
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Journal d'activité</h2>
       <p>Trace des actions sensibles : confirmations et refus de paiement, changements de rôle, suspensions, réinitialisations de mot de passe.</p>

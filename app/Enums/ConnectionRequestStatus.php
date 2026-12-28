@@ -2,15 +2,24 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
 /**
  * Machine à états de la mise en relation (cahier des charges §14). Chemin nominal :
- * EnAttente -> Acceptee -> Negociation -> Proposition -> CollaborationConfirmee.
+ * EnAttente -> Acceptee -> Negociation -> Proposition -> CollaborationConfirmee. Les membres
+ * n'en voient que 4 étapes simples (Demande → Discussion → Accord → Reçu, voir
+ * ConnectionRequest::stage()) : Acceptee/Negociation/Proposition sont toutes « Discussion »,
+ * et accepter une demande passe directement en négociation (AcceptConnectionRequest).
  * Refusee (déclin par l'une des parties) et Annulee (retrait par le demandeur, possible
  * uniquement depuis EnAttente) sont deux issues terminales négatives, atteignables
  * depuis plusieurs étapes du chemin nominal — voir App\Models\ConnectionRequest.
  */
-enum ConnectionRequestStatus: string
+enum ConnectionRequestStatus: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case EnAttente = 'en_attente';
     case Acceptee = 'acceptee';
     case Refusee = 'refusee';
@@ -25,9 +34,9 @@ enum ConnectionRequestStatus: string
             self::EnAttente => 'En attente',
             self::Acceptee => 'Acceptée',
             self::Refusee => 'Refusée',
-            self::Negociation => 'Négociation',
-            self::Proposition => 'Proposition',
-            self::CollaborationConfirmee => 'Collaboration confirmée',
+            self::Negociation => 'En discussion',
+            self::Proposition => 'Proposition à valider',
+            self::CollaborationConfirmee => 'Accord conclu',
             self::Annulee => 'Annulée',
         };
     }

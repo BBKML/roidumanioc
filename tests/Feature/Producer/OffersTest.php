@@ -326,4 +326,134 @@ class OffersTest extends TestCase
 
         $this->assertSame(6, CropOffer::count());
     }
+
+    /**
+     * F15 (audit Stitch) : les colonnes quality_grade/min_order_quantity/crop_offer_price_tiers
+     * étaient affichées publiquement (Public\Catalogue/ProductShow) sans aucun formulaire pour
+     * les renseigner — comblé ici.
+     */
+    public function test_producer_sets_quality_grade_moq_and_price_tiers(): void
+    {
+        $user = $this->makeProducer();
+
+        Livewire::actingAs($user)->test(OfferForm::class)
+            ->set('product_name', 'Manioc frais')
+            ->set('quantity', '300')
+            ->set('unit', 'sac')
+            ->set('location', 'Daloa')
+            ->set('quality_grade', 'Grade A Export')
+            ->set('min_order_quantity', '10')
+            ->call('addPriceTier')
+            ->set('priceTiers.0.min_quantity', '10')
+            ->set('priceTiers.0.price', '8000')
+            ->call('addPriceTier')
+            ->set('priceTiers.1.min_quantity', '50')
+            ->set('priceTiers.1.price', '7500')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $offer = CropOffer::firstOrFail();
+        $this->assertSame('Grade A Export', $offer->quality_grade);
+        $this->assertSame('10.00', $offer->min_order_quantity);
+        $this->assertCount(2, $offer->priceTiers);
+        $this->assertSame('10.00', $offer->priceTiers[0]->min_quantity);
+        $this->assertSame(8000, $offer->priceTiers[0]->price);
+        $this->assertSame('50.00', $offer->priceTiers[1]->min_quantity);
+        $this->assertSame(7500, $offer->priceTiers[1]->price);
+    }
+
+    public function test_price_tiers_reject_a_duplicate_minimum_quantity(): void
+    {
+        $user = $this->makeProducer();
+
+        Livewire::actingAs($user)->test(OfferForm::class)
+            ->set('product_name', 'Manioc frais')
+            ->set('quantity', '300')
+            ->set('location', 'Daloa')
+            ->call('addPriceTier')
+            ->set('priceTiers.0.min_quantity', '10')
+            ->set('priceTiers.0.price', '8000')
+            ->call('addPriceTier')
+            ->set('priceTiers.1.min_quantity', '10')
+            ->set('priceTiers.1.price', '7500')
+            ->call('save')
+            ->assertHasErrors(['priceTiers']);
+
+        $this->assertSame(0, CropOffer::count());
+    }
+
+    public function test_price_tiers_reject_a_non_ascending_order(): void
+    {
+        $user = $this->makeProducer();
+
+        Livewire::actingAs($user)->test(OfferForm::class)
+            ->set('product_name', 'Manioc frais')
+            ->set('quantity', '300')
+            ->set('location', 'Daloa')
+            ->call('addPriceTier')
+            ->set('priceTiers.0.min_quantity', '50')
+            ->set('priceTiers.0.price', '7500')
+            ->call('addPriceTier')
+            ->set('priceTiers.1.min_quantity', '10')
+            ->set('priceTiers.1.price', '8000')
+            ->call('save')
+            ->assertHasErrors(['priceTiers']);
+
+        $this->assertSame(0, CropOffer::count());
+    }
+
+    public function test_price_tiers_reject_a_non_positive_price(): void
+    {
+        $user = $this->makeProducer();
+
+        Livewire::actingAs($user)->test(OfferForm::class)
+            ->set('product_name', 'Manioc frais')
+            ->set('quantity', '300')
+            ->set('location', 'Daloa')
+            ->call('addPriceTier')
+            ->set('priceTiers.0.min_quantity', '10')
+            ->set('priceTiers.0.price', '0')
+            ->call('save')
+            ->assertHasErrors(['priceTiers.0.price']);
+
+        $this->assertSame(0, CropOffer::count());
+    }
+
+    public function test_producer_edits_their_offer_and_removes_a_price_tier(): void
+    {
+        $user = $this->makeProducer();
+        $offer = CropOffer::create([
+            'producer_profile_id' => $user->producerProfile->id,
+            'product_name' => 'Manioc frais', 'quantity' => 10, 'unit' => 'kg',
+            'location' => 'Daloa', 'status' => 'brouillon', 'is_available' => true,
+        ]);
+        $offer->priceTiers()->create(['min_quantity' => 10, 'price' => 8000, 'position' => 0]);
+        $offer->priceTiers()->create(['min_quantity' => 50, 'price' => 7500, 'position' => 1]);
+
+        Livewire::actingAs($user)->test(OfferForm::class, ['offer' => $offer])
+            ->assertSet('priceTiers.0.min_quantity', '10.00')
+            ->call('removePriceTier', 0)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertCount(1, $offer->fresh()->priceTiers);
+        $this->assertSame('50.00', $offer->fresh()->priceTiers->first()->min_quantity);
+    }
+
+    public function test_a_producer_cannot_edit_another_producers_price_tiers(): void
+    {
+        $owner = $this->makeProducer();
+        $intruder = $this->makeProducer();
+        $offer = CropOffer::create([
+            'producer_profile_id' => $owner->producerProfile->id,
+            'product_name' => 'Manioc du propriétaire', 'quantity' => 10, 'unit' => 'kg',
+            'location' => 'Daloa', 'status' => 'brouillon',
+        ]);
+        $offer->priceTiers()->create(['min_quantity' => 10, 'price' => 8000, 'position' => 0]);
+
+        Livewire::actingAs($intruder)->test(OfferForm::class, ['offer' => $offer])
+            ->assertForbidden();
+
+        $this->assertCount(1, $offer->fresh()->priceTiers);
+    }
 }

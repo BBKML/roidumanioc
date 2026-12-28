@@ -3,15 +3,11 @@
 namespace Tests\Feature\CropOrder;
 
 use App\Actions\CreateCropOrder;
-use App\Enums\DeliveryAssistStatus;
 use App\Mail\CropOrderConfirmedMail;
-use App\Mail\CropOrderDeliveryConditionsRejectedMail;
-use App\Mail\CropOrderDeliveryConditionsToReviewMail;
-use App\Mail\CropOrderDeliveryFeeProposedMail;
+use App\Mail\CropOrderPriceProposedMail;
 use App\Mail\CropOrderRefusedMail;
 use App\Mail\DeliveryDoneMail;
 use App\Mail\NewCropOrderMail;
-use App\Mail\NewDeliveryAssistRequestMail;
 use App\Models\BuyerProfile;
 use App\Models\CropOffer;
 use App\Models\CropOrder;
@@ -20,7 +16,7 @@ use App\Models\User;
 use App\Notifications\CropOrderAcceptedNotification;
 use App\Notifications\CropOrderCreatedNotification;
 use App\Notifications\CropOrderDeliveredNotification;
-use App\Notifications\CropOrderSelfArrangedDeliveryDeclaredNotification;
+use App\Notifications\CropOrderPriceRefusedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -68,6 +64,24 @@ class CropOrderNotificationsTest extends TestCase
         );
     }
 
+    protected function acceptedOrder(): CropOrder
+    {
+        $order = $this->makeOrder();
+        $order->accept($this->producerUser);
+
+        return $order->fresh();
+    }
+
+    protected function confirmedOrder(): CropOrder
+    {
+        $order = $this->acceptedOrder();
+        $order->submitPriceProposal($this->producerUser, 100000, 10000);
+        $order = $order->fresh();
+        $order->acceptPriceProposal($this->buyerUser);
+
+        return $order->fresh();
+    }
+
     public function test_creating_an_order_notifies_the_producer_in_app_and_by_email(): void
     {
         Notification::fake();
@@ -102,60 +116,42 @@ class CropOrderNotificationsTest extends TestCase
         Mail::assertSent(CropOrderRefusedMail::class, fn ($mail) => $mail->hasTo($this->buyerUser->email));
     }
 
-    public function test_submitting_delivery_conditions_notifies_active_admins_by_email(): void
+    public function test_submitting_a_price_proposal_notifies_the_buyer_only_by_email(): void
     {
         Notification::fake();
         Mail::fake();
 
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 100000, 10000);
+        $order = $this->acceptedOrder();
+        $order->submitPriceProposal($this->producerUser, 100000, 10000);
 
-        Mail::assertSent(CropOrderDeliveryConditionsToReviewMail::class, fn ($mail) => $mail->hasTo($this->admin->email));
-        // Rien n'est encore envoyé à l'acheteur — pas encore validé.
-        Mail::assertNotSent(CropOrderDeliveryFeeProposedMail::class);
+        Mail::assertSent(CropOrderPriceProposedMail::class, fn ($mail) => $mail->hasTo($this->buyerUser->email));
+        Mail::assertNotSent(CropOrderPriceProposedMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email));
     }
 
-    public function test_rejecting_delivery_conditions_notifies_the_producer(): void
+    public function test_refusing_a_price_proposal_notifies_the_producer_in_app_only(): void
     {
         Notification::fake();
         Mail::fake();
 
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 100000, 10000);
-        $order->fresh()->rejectDeliveryConditions($this->admin, 'Frais trop élevés');
+        $order = $this->acceptedOrder();
+        $order->submitPriceProposal($this->producerUser, 100000, 10000);
+        $order->fresh()->refusePriceProposal($this->buyerUser);
 
-        Mail::assertSent(CropOrderDeliveryConditionsRejectedMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email));
+        Notification::assertSentTo($this->producerUser, CropOrderPriceRefusedNotification::class);
+        Mail::assertNotSent(CropOrderPriceProposedMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email));
     }
 
-    public function test_approving_delivery_conditions_notifies_the_buyer_only(): void
+    public function test_resubmitting_a_price_after_a_refusal_notifies_the_buyer_again(): void
     {
         Notification::fake();
         Mail::fake();
 
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 100000, 10000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
+        $order = $this->acceptedOrder();
+        $order->submitPriceProposal($this->producerUser, 100000, 10000);
+        $order->fresh()->refusePriceProposal($this->buyerUser);
+        $order->fresh()->submitPriceProposal($this->producerUser, 90000, 10000);
 
-        Mail::assertSent(CropOrderDeliveryFeeProposedMail::class, fn ($mail) => $mail->hasTo($this->buyerUser->email));
-        Mail::assertNotSent(CropOrderDeliveryFeeProposedMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email));
-    }
-
-    public function test_a_counter_proposal_notifies_the_other_party_only(): void
-    {
-        Notification::fake();
-        Mail::fake();
-
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 100000, 10000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
-        $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 5000);
-
-        Mail::assertSent(CropOrderDeliveryFeeProposedMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email));
+        Mail::assertSent(CropOrderPriceProposedMail::class, fn ($mail) => $mail->hasTo($this->buyerUser->email), 2);
     }
 
     public function test_confirming_the_order_notifies_both_parties(): void
@@ -163,107 +159,24 @@ class CropOrderNotificationsTest extends TestCase
         Notification::fake();
         Mail::fake();
 
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 100000, 10000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
+        $order = $this->acceptedOrder();
+        $order->submitPriceProposal($this->producerUser, 100000, 10000);
         $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 5000);
-        $order = $order->fresh();
-        $order->acceptDeliveryFee($this->producerUser);
+        $order->acceptPriceProposal($this->buyerUser);
 
         Mail::assertSent(CropOrderConfirmedMail::class, fn ($mail) => $mail->hasTo($this->buyerUser->email));
         Mail::assertSent(CropOrderConfirmedMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email));
     }
 
-    public function test_requesting_delivery_assistance_notifies_active_admins(): void
+    public function test_marking_delivered_notifies_the_producer_by_email(): void
     {
         Notification::fake();
         Mail::fake();
 
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 100000, 10000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
-        $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 5000);
-        $order = $order->fresh();
-        $order->acceptDeliveryFee($this->producerUser);
-        $order = $order->fresh();
-        $order->requestDeliveryAssistance($this->buyerUser);
-
-        Mail::assertSent(NewDeliveryAssistRequestMail::class, fn ($mail) => $mail->hasTo($this->admin->email));
-    }
-
-    public function test_declaring_self_arranged_delivery_notifies_the_other_party_in_app_only(): void
-    {
-        Notification::fake();
-        Mail::fake();
-
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 100000, 10000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
-        $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 5000);
-        $order = $order->fresh();
-        $order->acceptDeliveryFee($this->producerUser);
-        $order = $order->fresh();
-
-        $order->declareSelfArrangedDelivery($this->buyerUser, 'acheteur');
-
-        Notification::assertSentTo($this->producerUser, CropOrderSelfArrangedDeliveryDeclaredNotification::class);
-        Notification::assertNotSentTo($this->buyerUser, CropOrderSelfArrangedDeliveryDeclaredNotification::class);
-    }
-
-    public function test_confirming_a_self_arranged_delivery_notifies_the_producer_by_email(): void
-    {
-        Notification::fake();
-        Mail::fake();
-
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 100000, 10000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
-        $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 5000);
-        $order = $order->fresh();
-        $order->acceptDeliveryFee($this->producerUser);
-        $order = $order->fresh();
-        $order->declareSelfArrangedDelivery($this->buyerUser, 'acheteur');
-        $order = $order->fresh();
-
-        $order->confirmSelfArrangedDelivery($this->buyerUser);
+        $order = $this->confirmedOrder();
+        $order->markDelivered($this->buyerUser);
 
         Notification::assertSentTo($this->producerUser, CropOrderDeliveredNotification::class);
-        Mail::assertSent(DeliveryDoneMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email));
-    }
-
-    public function test_only_the_final_delivered_step_sends_an_email(): void
-    {
-        Notification::fake();
-        Mail::fake();
-
-        $order = $this->makeOrder();
-        $order->accept($this->producerUser);
-        $order->fresh()->submitDeliveryConditionsForReview($this->producerUser, 100000, 10000);
-        $order->fresh()->approveDeliveryConditions($this->admin);
-        $order = $order->fresh();
-        $order->proposeDeliveryFee($this->buyerUser, 5000);
-        $order = $order->fresh();
-        $order->acceptDeliveryFee($this->producerUser);
-        $order = $order->fresh();
-        $order->requestDeliveryAssistance($this->buyerUser);
-        $order = $order->fresh();
-
-        $order->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::EnPreparation);
-        Mail::assertNotSent(DeliveryDoneMail::class);
-
-        $order->fresh()->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::LivreurContacte);
-        $order->fresh()->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::EnCours);
-        $order->fresh()->markDeliveryAssistStep($this->admin, DeliveryAssistStatus::Livree);
-
-        Mail::assertSent(DeliveryDoneMail::class, fn ($mail) => $mail->hasTo($this->buyerUser->email));
         Mail::assertSent(DeliveryDoneMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email));
     }
 

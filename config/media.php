@@ -28,4 +28,17 @@ return [
     'attachment_max_mb' => (int) env('MEDIA_ATTACHMENT_MAX_MB', 25),
     'attachment_mimetypes' => ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sachet de Placali en 3D (bandeau de /placali)
+    |--------------------------------------------------------------------------
+    |
+    | Modèle glTF construit par script dans Blender (resources/3d/placali/) et son
+    | affiche (rendu fixe du même sachet, même cadrage que la caméra 3D), dans public/.
+    | La vue « En 3D » n'apparaît que si le modèle existe : vider la valeur la retire.
+    |
+    */
+    'placali_model' => 'models/placali-du-roi.glb',
+    'placali_model_poster' => 'models/placali-du-roi.webp',
+
 ];

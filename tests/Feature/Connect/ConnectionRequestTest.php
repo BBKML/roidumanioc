@@ -180,7 +180,32 @@ class ConnectionRequestTest extends TestCase
         $collaboration = Collaboration::where('connection_request_id', $cr->id)->firstOrFail();
         $this->assertSame(8.0, (float) $collaboration->agreed_quantity);
         $this->assertSame(120000, $collaboration->agreed_price_total);
-        $this->assertNotNull($collaboration->delivery);
+        $this->assertSame('en_cours', $collaboration->status->value);
+    }
+
+    /**
+     * Régression (bug signalé en usage réel, même défaut que CropOrder\Show) : une fois
+     * `collaboration_confirmee` atteint (état terminal pour ConnectionRequest, cf.
+     * ConnectionRequestStatus::isTerminal()), la dernière étape du stepper doit s'afficher
+     * comme ACQUISE (coche verte), jamais comme "étape actuelle" (cercle vide).
+     */
+    public function test_the_last_stepper_step_shows_as_done_once_the_collaboration_is_confirmed(): void
+    {
+        Livewire::actingAs($this->buyerUser)->test(RequestOffer::class, ['offer' => $this->offer])
+            ->set('quantity', 8)
+            ->set('priceTotal', 120000)
+            ->call('send');
+
+        $cr = ConnectionRequest::firstOrFail();
+
+        Livewire::actingAs($this->producerUser)->test(Show::class, ['connectionRequest' => $cr])
+            ->call('accept');
+
+        $cr->refresh();
+        $this->assertSame('collaboration_confirmee', $cr->status->value);
+
+        Livewire::actingAs($this->producerUser)->test(Show::class, ['connectionRequest' => $cr])
+            ->assertDontSee('Étape actuelle');
     }
 
     /**

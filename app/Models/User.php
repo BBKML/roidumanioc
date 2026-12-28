@@ -7,6 +7,11 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Support\PhoneNumber;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,12 +20,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 // Vérification e-mail non requise en v1 (cf. maquette). Pour l'activer :
 // implements \Illuminate\Contracts\Auth\MustVerifyEmail + remettre 'verified' sur les routes.
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasAvatar
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, LogsActivity, Notifiable;
@@ -37,12 +43,27 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name', 'email', 'password', 'password_changed_at',
-        'phone', 'city',
+        'phone', 'city', 'avatar_path',
         'provider', 'provider_id', 'joined_at',
     ];
 
     protected $hidden = [
         'password', 'remember_token', 'provider_id',
+        'app_authentication_secret', 'app_authentication_recovery_codes',
+    ];
+
+    /**
+     * Mêmes valeurs par défaut que la base (apprenant / actif). Sans elles, un compte tout
+     * juste créé par `User::create()` avait `role`/`status` à null EN MÉMOIRE (hors de
+     * `$fillable`, remplis par la base sans que le modèle le sache) : l'e-mail « nouveau
+     * membre » (`$user->role->label()`) plantait alors en silence (try/catch) et l'admin
+     * n'était jamais prévenu. Une valeur par défaut n'est pas une valeur reçue du client :
+     * la règle « role/status jamais depuis une requête » tient toujours.
+     */
+    protected $attributes = [
+        'role' => 'apprenant',
+        'status' => 'actif',
+        'delivery_strikes' => 0,
     ];
 
     protected function casts(): array
@@ -53,6 +74,8 @@ class User extends Authenticatable
             'password_changed_at' => 'datetime',
             'delivery_strikes' => 'integer',
             'password' => 'hashed',
+            'app_authentication_secret' => 'encrypted',
+            'app_authentication_recovery_codes' => 'encrypted:array',
             'role' => UserRole::class,
             'status' => UserStatus::class,
         ];
@@ -72,6 +95,71 @@ class User extends Authenticatable
     /* ----------------------------------------------------------------
      |  Rôles
      |---------------------------------------------------------------- */
+
+    /**
+     * Accès aux panneaux Filament : back-office (`/admin`) = administrateur ET compte actif
+     * (même règle que l’ancien middleware `admin`, EnsureUserIsAdmin) ; « Mon espace »
+     * (`/mon-espace`) = tout compte actif.
+     */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return match ($panel->getId()) {
+            'admin' => $this->isAdmin() && $this->isActive(),
+            // « Mon espace » : tout compte actif (apprenant, producteur, acheteur — et
+            // l'administrateur, qui peut y consulter les écrans partagés en lecture seule).
+            'espace' => $this->isActive(),
+            default => false,
+        };
+    }
+
+    /* ----------------------------------------------------------------
+     |  Connexion en deux étapes (Filament, application d'authentification)
+     |---------------------------------------------------------------- */
+
+    /**
+     * Proposée aux administrateurs dans « Mon compte » (jamais imposée). Le code est demandé
+     * par la page de connexion de « Mon espace », la seule par laquelle un compte protégé
+     * peut se connecter — la connexion Google et l'ancien formulaire le renvoient vers elle
+     * (cf. `hasTwoFactorLogin()`).
+     */
+    public function getAppAuthenticationSecret(): ?string
+    {
+        return $this->app_authentication_secret;
+    }
+
+    public function saveAppAuthenticationSecret(#[\SensitiveParameter] ?string $secret): void
+    {
+        $this->app_authentication_secret = $secret;
+        $this->save();
+    }
+
+    public function getAppAuthenticationHolderName(): string
+    {
+        return $this->email ?: ($this->phone ?: $this->name);
+    }
+
+    /** @return array<string>|null */
+    public function getAppAuthenticationRecoveryCodes(): ?array
+    {
+        return $this->app_authentication_recovery_codes;
+    }
+
+    /** @param  array<string>|null  $codes */
+    public function saveAppAuthenticationRecoveryCodes(#[\SensitiveParameter] ?array $codes): void
+    {
+        $this->app_authentication_recovery_codes = $codes;
+        $this->save();
+    }
+
+    public function hasTwoFactorLogin(): bool
+    {
+        return filled($this->app_authentication_secret);
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        return $this->avatarUrl();
+    }
 
     public function isAdmin(): bool
     {
@@ -97,14 +185,20 @@ class User extends Authenticatable
         return $this->hasMany(Enrollment::class);
     }
 
+    /** Inscriptions qui donnent accès AUJOURD'HUI : validées et non expirées. */
     public function validEnrollments(): HasMany
     {
-        return $this->enrollments()->where('status', EnrollmentStatus::Validee);
+        return $this->enrollments()->active();
     }
 
     public function lessonProgress(): HasMany
     {
         return $this->hasMany(LessonProgress::class);
+    }
+
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(Certificate::class);
     }
 
     public function orders(): HasMany
@@ -163,6 +257,12 @@ class User extends Authenticatable
             ->take(2)
             ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
             ->implode('');
+    }
+
+    /** Photo de profil facultative (« Mon compte ») — null tant qu'elle n'a jamais été renseignée. */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path ? Storage::url($this->avatar_path) : null;
     }
 
     public function isEnrolledIn(Formation $formation): bool

@@ -30,6 +30,8 @@ return [
         'submit' => 'Log in',
         'no_account' => "Don't have an account yet?",
         'create_account' => 'Create a free account',
+        'identifier_placeholder' => 'you@example.ci or 07 00 00 00 00',
+        'suspended' => 'This account is suspended. Please contact the administrator.',
     ],
     'register' => [
         'title' => 'Create an account',
@@ -52,6 +54,10 @@ return [
         'submit' => 'Create my account',
         'already_registered' => 'Already registered?',
         'login_link' => 'Log in',
+        'name_placeholder' => 'E.g. Aïcha Coulibaly',
+        'city_placeholder' => 'E.g. Daloa',
+        'phone_taken' => 'This phone number is already in use.',
+        'email_taken' => 'This e-mail address is already in use.',
     ],
     'forgot_password' => [
         'title' => 'Forgot password',

@@ -1,9 +1,13 @@
 @php
     $section = \App\Models\SiteContent::section('evenements_section', []);
     $img = fn ($path, $fallback = 'img/ceremonie-attestations.jpg') => asset($path ?: $fallback);
+    $text = fn (string $field, string $fallbackKey) => filled($section[$field] ?? null) ? $section[$field] : __($fallbackKey);
+    // Nettoyé aussi à l'affichage (l'ancien back-office enregistrait ce HTML tel quel).
+    $heading = Str::sanitizeHtml((string) $text('title', 'site.pages.events_title'));
     // Le titre du hero peut contenir <br>/<em> (champ CMS "html") : jamais utilisé tel
-    // quel dans <title>/meta, qui doivent rester du texte brut.
-    $titlePlain = trim(strip_tags(str_replace('<br>', ' ', $section['title'] ?? 'Les prochains rendez-vous du royaume.')));
+    // quel dans <title>/meta, qui doivent rester du texte brut (le HTML est nettoyé à
+    // l'enregistrement : `<br>` y devient `<br />`, les apostrophes des entités).
+    $titlePlain = trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', ' ', $heading)), ENT_QUOTES | ENT_HTML5));
 
     // Pas de dépendance à l'extension intl (souvent absente/incomplète sous Windows) :
     // les noms de jours/mois sont mappés à la main plutôt que via Carbon::translatedFormat().
@@ -29,45 +33,41 @@
 <main id="main">
 <span id="top"></span>
 
-{{-- Hero distinct des autres pages : fil d'ariane + badge pilule + titre bicolore sur
-     photo plein cadre à bord diagonal (même esprit que la carte "vraie donnée" du
-     Marketplace : le prochain événement réel reste visible via le petit compte à
-     rebours sous les boutons, plutôt que dans un grand panneau séparé). --}}
-<section class="events-hero">
-  <img class="events-hero-bg" src="{{ $img(data_get($section, 'image.src')) }}" alt="" fetchpriority="high">
-  <div class="events-hero-scrim" aria-hidden="true"></div>
-  <div class="events-hero-content">
-    <nav class="events-breadcrumb" aria-label="Fil d'ariane">
-      <a href="{{ route('home') }}">Accueil</a><span>›</span><span>Événements</span>
-    </nav>
-    <span class="events-pill">{{ $section['eyebrow'] ?? 'Événements & rencontres' }}</span>
-    <h1>{!! $section['title'] ?? 'Les prochains<br><em>rendez-vous</em> du royaume.' !!}</h1>
-    <p class="lead">{{ $section['lead'] ?? '' }}</p>
-    <div class="hero-actions">
-      <a href="#evenements" class="btn">Voir les événements</a>
-      <a href="{{ route('contact') }}" class="btn on-dark ghost">Nous contacter</a>
-    </div>
-    @if ($spotlight && $spotlight->starts_at && $spotlight->starts_at->isFuture())
-      <div class="events-hero-countdown" data-event-deadline="{{ $spotlight->starts_at->toIso8601String() }}">
-        <span class="events-hero-countdown-label">⏳ Prochain événement : {{ $spotlight->title }}</span>
-        <div class="event-countdown">
-          <div><b data-unit="days">00</b><span>Jours</span></div>
-          <div><b data-unit="hours">00</b><span>Heures</span></div>
-          <div><b data-unit="minutes">00</b><span>Min</span></div>
-        </div>
-        <p class="event-countdown-ended" hidden>📍 C'est aujourd'hui !</p>
+{{-- Bandeau commun (<x-page-hero>) ; le prochain événement réel reste mis en avant par un
+     petit compte à rebours sous les boutons. Le titre CMS peut contenir <br>/<em>. --}}
+<x-page-hero
+    :eyebrow="$text('eyebrow', 'site.pages.events_eyebrow')"
+    :lead="$section['lead'] ?? null"
+    :image="$img(data_get($section, 'image.src'))"
+    :image-alt="data_get($section, 'image.alt', '')"
+    :crumbs="[[__('site.nav.events')]]">
+  <x-slot:heading>{!! $heading !!}</x-slot:heading>
+  <x-slot:actions>
+    <a href="#evenements" class="btn">{{ $text('button1', 'site.pages.events_list_button') }}</a>
+    <a href="{{ route('contact') }}" class="btn ghost">{{ $text('button2', 'site.pages.events_contact_button') }}</a>
+  </x-slot:actions>
+  <x-slot:after>
+  @if ($spotlight && $spotlight->starts_at && $spotlight->starts_at->isFuture())
+    <div class="hero-countdown" data-event-deadline="{{ $spotlight->starts_at->toIso8601String() }}">
+      <span class="hero-countdown-label">⏳ Prochain événement : {{ $spotlight->title }}</span>
+      <div class="event-countdown">
+        <div><b data-unit="days">00</b><span>Jours</span></div>
+        <div><b data-unit="hours">00</b><span>Heures</span></div>
+        <div><b data-unit="minutes">00</b><span>Min</span></div>
       </div>
-    @elseif ($events->count())
-      <p class="events-hero-countdown-label" style="margin-top:.5rem;color:rgba(246,242,230,.7);font-size:.85rem">
-        <b class="count-up" style="color:var(--gold-soft)">{{ $events->count() }}</b> événement{{ $events->count() > 1 ? 's' : '' }} à venir
-      </p>
-    @endif
-  </div>
-</section>
+      <p class="event-countdown-ended" hidden>📍 C'est aujourd'hui !</p>
+    </div>
+  @elseif ($events->count())
+    <p class="hero-countdown-note"><b class="count-up">{{ $events->count() }}</b> événement{{ $events->count() > 1 ? 's' : '' }} à venir</p>
+  @endif
+  </x-slot:after>
+</x-page-hero>
 
-<section class="section" id="evenements">
+<x-custom-blocks page="evenements" placement="top" />
+
+<section class="section after-hero" id="evenements">
   <div class="wrap">
-    <div class="events-list reveal">
+    <div class="events-list reveal stagger">
       @forelse ($events as $event)
         <article class="event-row">
           <div class="event-row-media">
@@ -110,6 +110,8 @@
     </div>
   </div>
 </section>
+
+<x-custom-blocks page="evenements" />
 
 </main>
 

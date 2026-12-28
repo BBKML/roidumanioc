@@ -62,18 +62,17 @@ class AppServiceProvider extends ServiceProvider
                 return null;
             }
 
-            $collaborationPartyOnly = ['declarePayment', 'confirmPayment', 'contestPayment', 'markDeliveryStep', 'cancel'];
+            $collaborationPartyOnly = ['markReceived', 'cancel'];
             if (in_array($ability, $collaborationPartyOnly, true) && $subject instanceof Collaboration) {
                 return null;
             }
 
-            // Parcours de commande CropOrder (§14 bis, distinct du chat) — markDeliveryAssistStep
-            // reste hors de cette liste : c'est le seul pouvoir propre de l'admin sur CropOrder,
-            // symétrique de markDisputed() sur Collaboration.
+            // Parcours de commande CropOrder (§14 bis, distinct du chat) — simplifié (audit
+            // produit) : markDisputed/resolveDispute restent hors de cette liste, seuls
+            // pouvoirs propres de l'admin sur CropOrder (§7, litige uniquement).
             $cropOrderPartyOnly = [
-                'accept', 'refuse', 'submitDeliveryConditions', 'proposeDeliveryFee', 'acceptDeliveryFee',
-                'cancel', 'requestDeliveryAssistance', 'declareSelfArrangedDelivery',
-                'confirmSelfArrangedDelivery', 'cancelSelfArrangedDelivery',
+                'accept', 'refuse', 'cancel', 'submitPriceProposal', 'acceptPriceProposal',
+                'refusePriceProposal', 'markDelivered', 'declarePayment', 'confirmPayment', 'contestPayment',
             ];
             if (in_array($ability, $cropOrderPartyOnly, true) && $subject instanceof CropOrder) {
                 return null;

@@ -3,13 +3,12 @@
 namespace Tests\Feature\Connect;
 
 use App\Actions\CreateConnectionRequest;
-use App\Enums\CollaborationDeliveryStatus;
+use App\Filament\Espace\Pages\ConnectionRequestDetail;
 use App\Livewire\Connect\Conversation as ConversationComponent;
 use App\Livewire\Connect\ReviewForm;
 use App\Livewire\Connect\Show as ConnectShow;
 use App\Livewire\Learner\NotificationBell;
 use App\Mail\CollaborationConfirmedMail;
-use App\Mail\CollaborationPaymentDeclaredMail;
 use App\Mail\NewConnectionRequestMail;
 use App\Models\BuyerProfile;
 use App\Models\Collaboration;
@@ -113,7 +112,7 @@ class NotificationsTest extends TestCase
         $notification = $this->producerUser->notifications()->first();
         $this->assertSame('connection_request_created', $notification->data['type']);
         $this->assertStringContainsString('Acheteuse Traore', $notification->data['message']);
-        $this->assertSame(route('learner.requests.show', $connectionRequest), $notification->data['url']);
+        $this->assertSame(ConnectionRequestDetail::getUrl(['connectionRequest' => $connectionRequest]), $notification->data['url']);
 
         Mail::assertSent(NewConnectionRequestMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email)
             && $mail->connectionRequest->is($connectionRequest));
@@ -131,7 +130,7 @@ class NotificationsTest extends TestCase
 
         $this->assertStringNotContainsString($this->buyerUser->email, $rendered);
         $this->assertStringNotContainsString($this->buyerUser->phone, $rendered);
-        $this->assertStringContainsString(route('learner.requests.show', $connectionRequest), $rendered);
+        $this->assertStringContainsString(ConnectionRequestDetail::getUrl(['connectionRequest' => $connectionRequest]), $rendered);
     }
 
     public function test_a_failing_smtp_never_blocks_the_connection_request_creation(): void
@@ -210,52 +209,33 @@ class NotificationsTest extends TestCase
         Mail::assertSent(CollaborationConfirmedMail::class, fn ($mail) => $mail->hasTo($this->buyerUser->email));
     }
 
+    public function test_confirmed_mail_never_exposes_personal_contact(): void
+    {
+        $this->buyerUser->update(['phone' => '0500000044']);
+        $collaboration = $this->confirmAndGetCollaboration();
+
+        $rendered = (new CollaborationConfirmedMail($collaboration->connectionRequest))->render();
+
+        $this->assertStringContainsString('Accord conclu', $rendered);
+        $this->assertStringNotContainsString($this->producerUser->email, $rendered);
+        $this->assertStringNotContainsString('0500000044', $rendered);
+    }
+
     /* ------------------------------------------------------------------ *
-     |  5. Paiement déclaré — fort enjeu (in-app + e-mail), toujours vers le producteur
+     |  5. Marchandise reçue — in-app uniquement, vers le producteur
      * ------------------------------------------------------------------ */
 
-    public function test_payment_declared_notifies_the_producer_in_app_and_by_mail(): void
+    public function test_goods_received_notifies_the_producer_in_app_only(): void
     {
         $collaboration = $this->confirmAndGetCollaboration();
 
         Mail::fake();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
+        $collaboration->markReceived($this->buyerUser);
 
         $this->producerUser->refresh();
-        $this->assertSame(1, $this->notificationsOfType($this->producerUser, 'collaboration_payment_declared'));
-
-        Mail::assertSent(CollaborationPaymentDeclaredMail::class, fn ($mail) => $mail->hasTo($this->producerUser->email));
-    }
-
-    public function test_payment_declared_mail_never_exposes_personal_contact(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-
-        $rendered = (new CollaborationPaymentDeclaredMail($collaboration))->render();
-
-        $this->assertStringNotContainsString($this->buyerUser->email, $rendered);
-        $this->assertStringNotContainsString($this->buyerUser->phone, $rendered);
-    }
-
-    /* ------------------------------------------------------------------ *
-     |  6. Étape de livraison franchie — in-app uniquement, l'autre partie
-     * ------------------------------------------------------------------ */
-
-    public function test_delivery_step_notifies_the_other_party(): void
-    {
-        $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-        $collaboration->confirmPayment($this->producerUser);
-
-        Mail::fake();
-        // Le producteur marque "en_cours" -> l'acheteur (qui n'a pas agi) est notifié.
-        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours);
-
         $this->buyerUser->refresh();
-        $this->producerUser->refresh();
-        $this->assertSame(1, $this->notificationsOfType($this->buyerUser, 'collaboration_delivery_step_marked'));
-        $this->assertSame(0, $this->notificationsOfType($this->producerUser, 'collaboration_delivery_step_marked'));
+        $this->assertSame(1, $this->notificationsOfType($this->producerUser, 'collaboration_received'));
+        $this->assertSame(0, $this->notificationsOfType($this->buyerUser, 'collaboration_received'));
 
         Mail::assertNothingSent();
     }
@@ -267,16 +247,12 @@ class NotificationsTest extends TestCase
     public function test_review_submitted_notifies_the_ratee(): void
     {
         $collaboration = $this->confirmAndGetCollaboration();
-        $collaboration->declarePayment($this->buyerUser, 100000, 'Espèces');
-        $collaboration->confirmPayment($this->producerUser);
-        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours);
-        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::Effectuee);
-        $collaboration->markDeliveryStep($this->buyerUser, CollaborationDeliveryStatus::Receptionnee);
+        $collaboration->markReceived($this->buyerUser);
         $collaboration->refresh();
 
         Mail::fake();
 
-        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['collaboration' => $collaboration])
+        Livewire::actingAs($this->buyerUser)->test(ReviewForm::class, ['subject' => $collaboration])
             ->set('rating', 5)
             ->set('criteria.qualite', 5)
             ->set('criteria.quantite', 4)

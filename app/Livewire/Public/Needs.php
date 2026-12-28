@@ -5,7 +5,6 @@ namespace App\Livewire\Public;
 use App\Models\BuyerNeed;
 use App\Models\SiteContent;
 use Illuminate\Database\Eloquent\Builder;
-use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -15,7 +14,6 @@ use Livewire\WithPagination;
  * l'acheteur n'est exposée (§8.2) ; la mise en relation (bouton « Répondre via la
  * plateforme ») est amorcée ici mais reste inactive tant que la Phase 5 n'existe pas.
  */
-#[Layout('components.public-layout', ['title' => 'Besoins des acheteurs', 'description' => "Les besoins d'achat publiés par les acheteurs du Roi du Manioc : produits recherchés, quantités, zones."])]
 class Needs extends Component
 {
     use WithPagination;
@@ -62,10 +60,9 @@ class Needs extends Component
             ->latest()
             ->paginate(12);
 
-        // Hero de page (même gabarit .page-hero que Formations/Marketplace) : contenu de la
-        // section CMS « producteurs_section » (déjà utilisée sur l'accueil et sur /producteurs),
-        // plus des chiffres réels, jamais inventés.
-        $section = SiteContent::payload()['producteurs_section'] ?? [];
+        // Bandeau de page (<x-page-hero>, comme toutes les pages du Marché) : textes de la
+        // section CMS « marche », plus des chiffres réels, jamais inventés.
+        $marche = SiteContent::section('marche', []);
         $openCount = BuyerNeed::open()->count();
         $zonesCount = BuyerNeed::open()->distinct()->count('location');
         // Filtres « zone » et « produit » : listes déroulantes construites depuis les
@@ -78,6 +75,10 @@ class Needs extends Component
             ->whereNotNull('product_wanted')->where('product_wanted', '!=', '')
             ->distinct()->orderBy('product_wanted')->pluck('product_wanted');
 
-        return view('livewire.public.needs', compact('needs', 'section', 'openCount', 'zonesCount', 'zones', 'products'));
+        return view('livewire.public.needs', compact('needs', 'marche', 'openCount', 'zonesCount', 'zones', 'products'))
+            ->layout('components.public-layout', [
+                'title' => filled($marche['needs_title'] ?? null) ? $marche['needs_title'] : 'Besoins des acheteurs',
+                'description' => "Les besoins d'achat publiés par les acheteurs du Roi du Manioc : produits recherchés, quantités, zones.",
+            ]);
     }
 }

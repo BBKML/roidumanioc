@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <a class="link-btn" href="{{ route('learner.marketplace') }}" wire:navigate>← Retour à la marketplace</a>
       <h2>Commander — {{ $listing->title }}</h2>
@@ -9,7 +9,7 @@
   </div>
 
   <div class="pay-grid">
-    <form wire:submit="placeOrder" class="card pad-lg">
+    <form wire:submit="placeOrder" class="mkt-card pad-lg">
       <div class="field">
         <label>Quantité souhaitée</label>
         <input type="text" wire:model="quantityText" placeholder="Ex : 500 kg, 2 sacs, 300 unités…">
@@ -46,9 +46,9 @@
       </div>
 
       <div class="hero-actions" style="display:flex;gap:.6rem;flex-wrap:wrap">
-        <button type="submit" class="btn" wire:loading.attr="disabled" wire:target="placeOrder">Envoyer ma demande</button>
+        <button type="submit" class="mkt-btn" wire:loading.attr="disabled" wire:target="placeOrder">Envoyer ma demande</button>
         @if ($this->sellerWhatsapp())
-          <a class="btn wa" href="{{ $this->sellerWhatsapp() }}" target="_blank" rel="noopener">
+          <a class="mkt-btn secondary" href="{{ $this->sellerWhatsapp() }}" target="_blank" rel="noopener">
             <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-4 4V5z"/></svg>
             Discuter sur WhatsApp
           </a>
@@ -56,8 +56,8 @@
       </div>
     </form>
 
-    <div class="card pad-lg pay-summary">
-      <div class="card-head"><h3>L'annonce</h3></div>
+    <div class="mkt-card pad-lg pay-summary">
+      <div class="mkt-card-head"><h3>L'annonce</h3></div>
       @if ($listing->image_path)
         <img src="{{ asset($listing->image_path) }}" alt="" style="width:100%;border-radius:10px;margin-bottom:.8rem">
       @endif

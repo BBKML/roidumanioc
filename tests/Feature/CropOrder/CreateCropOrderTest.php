@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class CreateCropOrderTest extends TestCase
@@ -96,7 +97,7 @@ class CreateCropOrderTest extends TestCase
 
     public function test_a_producer_cannot_order_their_own_offer(): void
     {
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectException(HttpException::class);
 
         app(CreateCropOrder::class)->handle(
             $this->producerUser,
@@ -116,7 +117,7 @@ class CreateCropOrderTest extends TestCase
     {
         $this->offer->update(['status' => 'brouillon']);
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectException(HttpException::class);
         $this->placeOrder();
     }
 
@@ -124,7 +125,7 @@ class CreateCropOrderTest extends TestCase
     {
         $noProfileBuyer = User::factory()->create();
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectException(HttpException::class);
 
         app(CreateCropOrder::class)->handle(
             $noProfileBuyer,

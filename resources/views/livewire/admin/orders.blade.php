@@ -1,7 +1,7 @@
 @php $money = fn ($n) => number_format((int) $n, 0, ',', ' ').' FCFA'; @endphp
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Commandes</h2>
       <p>Produits de la boutique. Les commandes <b>payées en ligne</b> passent en « à préparer » après confirmation du paiement (<a class="link-btn" href="{{ route('admin.payments') }}" wire:navigate>Paiements à vérifier</a>). Les commandes <b>à la livraison</b> arrivent directement en « à préparer » — l'argent s'encaisse à la remise.</p>
@@ -47,13 +47,13 @@
               <div class="row-actions">
                 @switch($order->status->value)
                   @case('paiement')
-                    <a class="btn sm ghost" href="{{ route('admin.payments') }}" wire:navigate>Voir le paiement</a>
+                    <a class="mkt-btn sm secondary" href="{{ route('admin.payments') }}" wire:navigate>Voir le paiement</a>
                     @break
                   @case('validee')
-                    <button class="btn sm" wire:click="ship({{ $order->id }})">{{ $order->payment_mode->value === 'direct' ? 'Marquer en cours' : 'Marquer expédiée' }}</button>
+                    <button class="mkt-btn sm" wire:click="ship({{ $order->id }})">{{ $order->payment_mode->value === 'direct' ? 'Marquer en cours' : 'Marquer expédiée' }}</button>
                     @break
                   @case('expediee')
-                    <button class="btn sm" wire:click="deliver({{ $order->id }})"
+                    <button class="mkt-btn sm" wire:click="deliver({{ $order->id }})"
                             data-confirm="{{ $order->isPayOnDelivery() ? 'Confirmer la livraison ET l\'encaissement de '.$money($order->total()).' ?' : 'Marquer cette commande comme conclue ?' }}">
                       {{ $order->payment_mode->value === 'direct' ? 'Marquer conclue' : 'Marquer livrée' }}
                     </button>
@@ -82,9 +82,9 @@
               <td colspan="7" style="background:var(--danger-bg)">
                 <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;padding:.4rem 0">
                   <b style="font-size:.85rem">Annuler {{ $order->reference }} :</b>
-                  <button class="btn sm ghost" wire:click="cancel({{ $order->id }}, 'other')">Annulation simple</button>
-                  <button class="btn sm ghost" wire:click="cancel({{ $order->id }}, 'unpaid')">Paiement non reçu</button>
-                  <button class="btn sm danger" wire:click="cancel({{ $order->id }}, 'no_show')"
+                  <button class="mkt-btn sm secondary" wire:click="cancel({{ $order->id }}, 'other')">Annulation simple</button>
+                  <button class="mkt-btn sm secondary" wire:click="cancel({{ $order->id }}, 'unpaid')">Paiement non reçu</button>
+                  <button class="mkt-btn sm danger" wire:click="cancel({{ $order->id }}, 'no_show')"
                           data-confirm="Client absent / a refusé la livraison ? Cela ajoute un avertissement à son compte.">
                     Client absent (avertissement)
                   </button>

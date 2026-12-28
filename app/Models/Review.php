@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\ReviewDirection;
+use App\Filament\Espace\Pages\CollaborationDetail;
+use App\Filament\Espace\Pages\CropOrderDetail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
@@ -22,7 +24,9 @@ class Review extends Model
 {
     use LogsActivity;
 
-    protected $fillable = ['collaboration_id', 'rater_id', 'ratee_id', 'direction', 'rating', 'criteria', 'comment'];
+    protected $fillable = [
+        'collaboration_id', 'crop_order_id', 'rater_id', 'ratee_id', 'direction', 'rating', 'criteria', 'comment',
+    ];
 
     protected function casts(): array
     {
@@ -32,6 +36,21 @@ class Review extends Model
             'criteria' => 'array',
             'hidden_at' => 'datetime',
         ];
+    }
+
+    /** Exactement l'une des deux origines — jamais les deux, jamais aucune (même garde que ConnectionRequest::booted()). */
+    protected static function booted(): void
+    {
+        static::creating(function (self $review) {
+            $hasCollaboration = filled($review->collaboration_id);
+            $hasCropOrder = filled($review->crop_order_id);
+
+            if ($hasCollaboration === $hasCropOrder) {
+                throw new \InvalidArgumentException(
+                    'Un avis doit porter sur exactement une collaboration OU une commande.'
+                );
+            }
+        });
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -46,6 +65,31 @@ class Review extends Model
     public function collaboration(): BelongsTo
     {
         return $this->belongsTo(Collaboration::class);
+    }
+
+    public function cropOrder(): BelongsTo
+    {
+        return $this->belongsTo(CropOrder::class);
+    }
+
+    /** L'objet d'origine, quelle que soit la FK renseignée — pour un affichage générique (notifications, admin). */
+    public function subject(): Collaboration|CropOrder
+    {
+        return $this->collaboration_id ? $this->collaboration : $this->cropOrder;
+    }
+
+    public function subjectProductLabel(): string
+    {
+        $subject = $this->subject();
+
+        return $subject instanceof Collaboration ? $subject->agreed_product : $subject->product_name;
+    }
+
+    public function subjectUrl(): string
+    {
+        return $this->collaboration_id
+            ? CollaborationDetail::getUrl(['collaboration' => $this->collaboration_id])
+            : CropOrderDetail::getUrl(['cropOrder' => $this->crop_order_id]);
     }
 
     public function rater(): BelongsTo

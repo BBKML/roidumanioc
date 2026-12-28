@@ -107,7 +107,7 @@ class ConnectConnectionRequestsTest extends TestCase
             ->assertOk();
 
         $response->assertSee('Vue administrateur — lecture seule.')
-            ->assertSee(route('admin.connection-requests'), false)
+            ->assertSee(\App\Filament\Resources\ConnectionRequests\ConnectionRequestResource::getUrl(), false)
             ->assertSee('Administrateur')
             ->assertDontSee('Devenir producteur')
             ->assertDontSee('Devenir acheteur');

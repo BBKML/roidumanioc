@@ -25,6 +25,20 @@ return Application::configure(basePath: dirname(__DIR__))
             'buyer' => EnsureUserIsBuyer::class,
         ]);
 
+        // Domaine refusé s'il n'est pas celui du site (APP_URL, sous-domaines et version avec
+        // ou sans « www » compris) : sinon un en-tête Host forgé ferait pointer les liens des
+        // e-mails (mot de passe oublié…) vers un autre site. Sans effet en local et en test.
+        $middleware->trustHosts(at: function (): array {
+            $host = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+            return $host ? ['^(.+\\.)?'.preg_quote(preg_replace('/^www\\./i', '', $host)).'$'] : [];
+        });
+
+        // Changer son mot de passe déconnecte ses autres appareils PARTOUT (Auth::
+        // logoutOtherDevices) : les panneaux Filament le font déjà, ceci couvre aussi les
+        // routes du site (vidéos de leçon, preuves de paiement…).
+        $middleware->authenticateSessions();
+
         $middleware->web(append: [
             SecurityHeaders::class,
             SetLocale::class,

@@ -169,7 +169,9 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Par défaut : cookie « Secure » dès que le site est en HTTPS (APP_URL en https://) —
+    // il n'est alors jamais envoyé sur une connexion non chiffrée.
+    'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL'), 'https://')),
 
     /*
     |--------------------------------------------------------------------------

@@ -8,6 +8,12 @@
     $zoom = (int) ($pied['map_zoom'] ?? 14) ?: 14;
     $hasMap = $lat !== null && $lng !== null;
 
+    // Bandeau : « Page Contact » (Contenu du site, onglet « Pages du site ») ; champ vide = texte par défaut.
+    $page = $content['contact'] ?? [];
+    $heroText = fn (string $field, string $fallbackKey) => filled($page[$field] ?? null)
+        ? $page[$field]
+        : html_entity_decode(__($fallbackKey), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
     $waRaw = trim($pied['whatsapp'] ?? '');
     $waLink = $waRaw === ''
         ? null
@@ -17,14 +23,20 @@
 <main id="main">
 <span id="top"></span>
 
-<section class="contact-hero">
-  <div class="wrap">
-    <div class="section-head reveal" style="margin-bottom:2.6rem">
-      <p class="eyebrow">{{ __('site.contact.eyebrow') }}</p>
-      <h1>{{ __('site.contact.heading') }}</h1>
-      <p class="lead">{!! __('site.contact.lead') !!}</p>
-    </div>
+<x-page-hero
+  variant="compact"
+  :eyebrow="$heroText('eyebrow', 'site.contact.eyebrow')"
+  :title="$heroText('title', 'site.contact.heading')"
+  :lead="$heroText('lead', 'site.contact.lead')"
+  :image="asset(data_get($page, 'image.src') ?: 'img/intrant-bidon.jpg')"
+  :image-alt="data_get($page, 'image.alt', '')"
+  :crumbs="[[__('site.contact.eyebrow')]]"
+/>
 
+<x-custom-blocks page="contact" placement="top" />
+
+<section class="section after-hero">
+  <div class="wrap">
     <div class="contact-grid">
       <div class="reveal">
         @if (session('contact_sent'))
@@ -120,6 +132,8 @@
     </div>
   </div>
 </section>
+
+<x-custom-blocks page="contact" />
 
 </main>
 

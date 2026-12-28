@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\ConnectionRequestDetail;
 use App\Models\ConversationMessage;
 use Illuminate\Notifications\Notification;
 
@@ -34,7 +35,7 @@ class ConversationMessageSentNotification extends Notification
                 $this->message->sender->name,
                 $connectionRequest->productLabel(),
             ),
-            'url' => route('learner.requests.show', $connectionRequest),
+            'url' => ConnectionRequestDetail::getUrl(['connectionRequest' => $connectionRequest]),
         ];
     }
 }

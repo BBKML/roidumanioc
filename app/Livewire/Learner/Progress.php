@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Learner;
 
-use App\Enums\EnrollmentStatus;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -14,7 +13,7 @@ class Progress extends Component
         $user = auth()->user();
 
         $rows = $user->enrollments()
-            ->where('status', EnrollmentStatus::Validee)
+            ->active()
             ->with('formation.lessons')
             ->get()
             ->map(fn ($enrollment) => [

@@ -53,9 +53,12 @@
     // plus consommé ici. `$connectLink.active` réagit aussi à `/marketplace` pour que la nav
     // reste bien surlignée quand on y arrive.
     $connectLink = [
-        'url' => route('producers.index'),
+        // « Marché » : une seule rubrique du site, à 4 onglets (Produits, Producteurs,
+        // Besoins des acheteurs, Boutique officielle — <x-market-nav>), tous servis par CE
+        // layout. Le lien mène aux produits et reste allumé sur les quatre.
+        'url' => route('products.index'),
         'label' => __('site.nav.connect'),
-        'active' => request()->routeIs('producers.*') || request()->routeIs('needs.*') || request()->routeIs('marketplace.index'),
+        'active' => request()->routeIs('products.*') || request()->routeIs('producers.*') || request()->routeIs('needs.*') || request()->routeIs('marketplace.index'),
         'highlight' => true,
     ];
     $navLinks = [
@@ -71,6 +74,12 @@
             'label' => $menu[$i] ?? $anchorRoutes[$i]['url'],
             'active' => $anchorRoutes[$i]['active'],
         ], [3]),
+        // Événements (demande explicite) : la page publique existait déjà (PageController::
+        // evenements, /evenements) mais n'avait jusqu'ici aucune entrée de menu — même
+        // traitement "structurel" qu'Accueil/Contact (libellé dans lang/site.php, pas dans
+        // le tableau positionnel CMS `entete.menu`), placé après Communauté avec qui les
+        // événements sont déjà associés (§ tableau de bord apprenant, "Prochains événements").
+        ['url' => route('events.index'), 'label' => __('site.nav.events'), 'active' => request()->routeIs('events.index')],
         ['url' => route('contact'), 'label' => __('site.nav.contact'), 'active' => request()->routeIs('contact')],
     ];
 
@@ -98,8 +107,8 @@
 <link rel="canonical" href="{{ url()->current() }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap">
-@vite(['resources/css/vitrine.css', 'resources/js/vitrine.js'])
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+@vite(['resources/css/vitrine.css', 'resources/js/vitrine.js', 'resources/css/marketplace.css', 'resources/js/marketplace.js'])
 @livewireStyles
 </head>
 <body>
@@ -131,7 +140,12 @@
         <a href="{{ route('locale.switch', 'fr') }}" class="{{ app()->getLocale() === 'fr' ? 'active' : '' }}" hreflang="fr" aria-label="Français" title="Français"><x-flag-icon code="fr" /></a>
         <a href="{{ route('locale.switch', 'en') }}" class="{{ app()->getLocale() === 'en' ? 'active' : '' }}" hreflang="en" aria-label="English" title="English"><x-flag-icon code="en" /></a>
       </div>
-      <a href="{{ route('register') }}" class="btn gold sm">{{ $entete['cta'] ?? 'Rejoindre le royaume' }}</a>
+      {{-- Un membre connecté ne doit plus se voir proposer de « rejoindre » : il retourne à son espace. --}}
+      @auth
+        <a href="{{ route('dashboard') }}" class="btn gold sm">{{ __('site.nav.my_space') }}</a>
+      @else
+        <a href="{{ route('register') }}" class="btn gold sm">{{ $entete['cta'] ?? 'Rejoindre le royaume' }}</a>
+      @endauth
       <button class="nav-toggle" id="navToggle" aria-label="{{ __('site.nav.open_menu') }}" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
@@ -139,7 +153,7 @@
   </div>
 </header>
 
-<nav class="mobile-menu" id="mobileMenu" aria-label="Menu mobile">
+<nav class="mobile-menu" id="mobileMenu" aria-label="Menu mobile" aria-hidden="true">
   @foreach ($navLinks as $link)
     <a href="{{ $link['url'] }}" @if (! empty($link['highlight'])) class="is-highlight" @endif @if ($link['active']) aria-current="page" @endif>{{ $link['label'] }}</a>
   @endforeach
@@ -147,7 +161,11 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
     {{ __('site.nav.login') }}
   </a>
-  <a href="{{ route('register') }}" class="btn gold">{{ $entete['cta'] ?? 'Rejoindre le royaume' }}</a>
+  @auth
+    <a href="{{ route('dashboard') }}" class="btn gold">{{ __('site.nav.my_space') }}</a>
+  @else
+    <a href="{{ route('register') }}" class="btn gold">{{ $entete['cta'] ?? 'Rejoindre le royaume' }}</a>
+  @endauth
   <div class="lang-switch" role="group" aria-label="Langue / Language">
     <a href="{{ route('locale.switch', 'fr') }}" class="{{ app()->getLocale() === 'fr' ? 'active' : '' }}" hreflang="fr" aria-label="Français" title="Français"><x-flag-icon code="fr" /></a>
     <a href="{{ route('locale.switch', 'en') }}" class="{{ app()->getLocale() === 'en' ? 'active' : '' }}" hreflang="en" aria-label="English" title="English"><x-flag-icon code="en" /></a>
@@ -188,13 +206,19 @@
       </div>
       <div class="footer-col">
         <h4>{{ __('site.footer.explore') }}</h4>
-        <a href="{{ route('placali.show') }}">Placali du Roi</a>
-        <a href="{{ route('formations.index') }}">Formations</a>
-        <a href="{{ route('marketplace.index') }}">Marketplace</a>
-        <a href="{{ route('events.index') }}">Événements</a>
-        <a href="{{ route('producers.index') }}">Producteurs</a>
-        <a href="{{ route('needs.index') }}">Besoins des acheteurs</a>
-        <a href="{{ route('communaute.show') }}">Communauté</a>
+        <a href="{{ route('formations.index') }}">{{ __('site.footer.formations') }}</a>
+        <a href="{{ route('events.index') }}">{{ __('site.nav.events') }}</a>
+        <a href="{{ route('communaute.show') }}">{{ __('site.footer.community') }}</a>
+        <a href="{{ route('placali.show') }}">{{ __('site.footer.placali') }}</a>
+        <a href="{{ route('fondateur.show') }}">{{ __('site.footer.founder') }}</a>
+      </div>
+      {{-- Les 4 rubriques du Marché, dans le même ordre que ses onglets (<x-market-nav>). --}}
+      <div class="footer-col">
+        <h4>{{ __('site.footer.market') }}</h4>
+        <a href="{{ route('products.index') }}">{{ __('site.market.products') }}</a>
+        <a href="{{ route('producers.index') }}">{{ __('site.market.producers') }}</a>
+        <a href="{{ route('needs.index') }}">{{ __('site.market.needs') }}</a>
+        <a href="{{ route('marketplace.index') }}">{{ __('site.market.shop') }}</a>
       </div>
       <div class="footer-col">
         <h4>Contact</h4>

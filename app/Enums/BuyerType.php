@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum BuyerType: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum BuyerType: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Transformateur = 'transformateur';
     case Commercant = 'commercant';
     case Restaurant = 'restaurant';

@@ -1,9 +1,12 @@
 <?php
 
+use App\Filament\Espace\Pages\ContactOffer;
+use App\Http\Controllers\AccountRedirectController;
 use App\Http\Controllers\Admin\NewsletterExportController;
 use App\Http\Controllers\Admin\RegistrationLeadExportController;
 use App\Http\Controllers\Admin\RegistrationLeadTemplateController;
 use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FavoriteController;
@@ -28,7 +31,6 @@ use App\Livewire\Admin\Conversations as AdminConversations;
 use App\Livewire\Admin\CropOffers as AdminCropOffers;
 use App\Livewire\Admin\CropOrders as AdminCropOrders;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
-use App\Livewire\Admin\DeliveryAssists as AdminDeliveryAssists;
 use App\Livewire\Admin\Events as AdminEvents;
 use App\Livewire\Admin\Formations as AdminFormations;
 use App\Livewire\Admin\LessonManager;
@@ -46,9 +48,9 @@ use App\Livewire\Admin\RegistrationForms as AdminRegistrationForms;
 use App\Livewire\Admin\RegistrationLeads as AdminRegistrationLeads;
 use App\Livewire\Admin\Reviews as AdminReviews;
 use App\Livewire\Admin\ShopProducts;
-use App\Livewire\Buyer\CropOrderForm as BuyerCropOrderForm;
 use App\Livewire\Buyer\Favorites as BuyerFavorites;
 use App\Livewire\Buyer\NeedForm as BuyerNeedForm;
+use App\Livewire\Buyer\NeedQuotes as BuyerNeedQuotes;
 use App\Livewire\Buyer\Needs as BuyerNeeds;
 use App\Livewire\Buyer\Requests as BuyerRequests;
 use App\Livewire\Collaboration\Show as CollaborationShow;
@@ -71,9 +73,12 @@ use App\Livewire\Learner\ShopCheckout;
 use App\Livewire\Producer\OfferForm as ProducerOfferForm;
 use App\Livewire\Producer\Offers as ProducerOffers;
 use App\Livewire\Producer\Requests as ProducerRequests;
+use App\Livewire\Public\Catalogue as PublicCatalogue;
 use App\Livewire\Public\Needs as PublicNeeds;
 use App\Livewire\Public\Producers as PublicProducers;
 use App\Livewire\Public\ProducerShow as PublicProducerShow;
+use App\Livewire\Public\ProductShow as PublicProductShow;
+use App\Models\CropOffer;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Route;
 
@@ -89,7 +94,12 @@ Route::get('/langue/{locale}', function (string $locale) {
 
     Cookie::queue(Cookie::forever('locale', $locale));
 
-    return back();
+    // Retour à la page d'où l'on vient — seulement si elle est sur ce site : la page
+    // précédente vient de l'en-tête Referer, qu'un autre site peut choisir.
+    $previous = url()->previous();
+    $sameSite = parse_url($previous, PHP_URL_HOST) === request()->getHost();
+
+    return redirect()->to($sameSite ? $previous : route('home'));
 })->name('locale.switch');
 
 Route::get('/contact', [ContactController::class, 'show'])->name('contact');
@@ -101,6 +111,7 @@ Route::post('/contact', [ContactController::class, 'send'])
 // qu'au moment de s'inscrire à une formation ou de commander) + pages dédiées ex-ancres.
 Route::get('/formations', [FormationsController::class, 'index'])->name('formations.index');
 Route::get('/formations/{formation:slug}', [FormationsController::class, 'show'])->name('formations.show');
+Route::get('/formations/{formation:slug}/commencer', [FormationsController::class, 'start'])->name('formations.start');
 Route::get('/marketplace', [MarketplaceController::class, 'index'])->name('marketplace.index');
 // Catalogues producteurs / besoins (Phase 4) : distincts de /marketplace (MarketplaceListing
 // reste le panneau d'annonces existant), structurés et filtrables, alimentés par
@@ -109,6 +120,12 @@ Route::get('/producteurs', PublicProducers::class)->name('producers.index');
 // Fiche publique d'un producteur : toutes ses offres publiées (pas de plafond à 3 comme sur
 // la carte du catalogue), aucune coordonnée personnelle (§8.2, même garde que le catalogue).
 Route::get('/producteurs/{producerProfile}', PublicProducerShow::class)->name('producers.show');
+// Catalogue PRODUITS (par offre, pas par producteur) + fiche produit dédiée — reprise
+// fidèle des écrans Stitch « catalogue_produits_b2b »/« détail_produit », distincte de
+// /producteurs (annuaire producteurs) : même donnée sous-jacente (CropOffer::published()),
+// point d'entrée différent (on cherche un produit, pas un fournisseur en premier).
+Route::get('/produits', PublicCatalogue::class)->name('products.index');
+Route::get('/produits/{cropOffer}', PublicProductShow::class)->name('products.show');
 Route::get('/besoins', PublicNeeds::class)->name('needs.index');
 // Favoris (§11) : ouvert à tout utilisateur connecté (pas seulement un buyer_profiles déjà
 // créé) — contrôleur classique plutôt qu'une action Livewire pour profiter gratuitement du
@@ -135,6 +152,10 @@ Route::post('/newsletter', [NewsletterController::class, 'store'])
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 
+// Certificat de réussite : version imprimable + page de vérification publique (code non devinable).
+Route::get('/certificats/{certificate:code}', [CertificateController::class, 'show'])
+    ->middleware('throttle:30,1')->name('certificates.show');
+
 // Pages d'inscription publiques (campagnes réseaux sociaux) — lien partagé, contenu géré
 // depuis l'admin (Admin\RegistrationForms).
 Route::get('/inscription/{form:slug}', [RegistrationFormController::class, 'show'])->name('inscription.show');
@@ -152,10 +173,15 @@ Route::get('/dashboard', DashboardController::class)->middleware('auth')->name('
 
 /*
 |--------------------------------------------------------------------------
-| Espace apprenant
+| Espace apprenant — ANCIENNE version Livewire (en sursis)
 |--------------------------------------------------------------------------
+|
+| « Mon espace » est désormais le panneau Filament servi sur /mon-espace
+| (App\Providers\Filament\EspacePanelProvider, écrans dans app/Filament/Espace). L'ancienne
+| version reste joignable sur /mon-espace-ancien pendant la transition — mêmes noms de routes
+| learner.* — puis sera supprimée, comme /admin-ancien.
 */
-Route::middleware(['auth', 'active'])->prefix('mon-espace')->name('learner.')->group(function () {
+Route::middleware(['auth', 'active'])->prefix('mon-espace-ancien')->name('learner.')->group(function () {
     Route::get('/', LearnerDashboard::class)->name('dashboard');
     Route::get('/catalogue', Catalog::class)->name('catalog');
     Route::get('/formations/{formation}', CourseViewer::class)->name('course');
@@ -192,14 +218,16 @@ Route::middleware(['auth', 'active'])->prefix('mon-espace')->name('learner.')->g
         Route::get('/besoins/creer', BuyerNeedForm::class)
             ->middleware('throttle:6,1')->name('needs.create');
         Route::get('/besoins/{need}/modifier', BuyerNeedForm::class)->name('needs.edit');
+        // Comparaison des devis reçus pour ce besoin (§7 — plusieurs producteurs répondent).
+        Route::get('/besoins/{need}/devis', BuyerNeedQuotes::class)->name('needs.quotes');
         // L'acheteur contacte une offre producteur (amorce une mise en relation, Phase 5).
         Route::get('/offres/{offer}/contacter', ConnectRequestOffer::class)
             ->middleware('throttle:10,1')->name('offers.contact');
         Route::get('/demandes', BuyerRequests::class)->name('requests');
-        // Parcours de commande structuré (§1/§2) — distinct de la mise en relation par chat
-        // ci-dessus : formulaire de commande, jamais acceptée automatiquement.
-        Route::get('/offres/{offer}/commander', BuyerCropOrderForm::class)
-            ->middleware('throttle:10,1')->name('crop-orders.create');
+        // Ancienne commande directe : un seul bouton « Commander » ouvre désormais une
+        // demande (parcours Demande → Discussion → Accord → Reçu) — l'adresse y renvoie.
+        Route::get('/offres/{offer}/commander', fn (CropOffer $offer) => redirect()->to(ContactOffer::getUrl(['offer' => $offer])))
+            ->name('crop-orders.create');
     });
 
     // Détail d'une demande de mise en relation — partagé, gardé par ConnectionRequestPolicy
@@ -246,15 +274,40 @@ Route::middleware('guest')->group(function () {
 |--------------------------------------------------------------------------
 | Mon compte (apprenant & admin)
 |--------------------------------------------------------------------------
+| La page « Mon compte » vit désormais dans Filament (/mon-espace/compte, et /admin/compte
+| pour un admin). /mon-compte reste une adresse stable qui y renvoie ; l'ancien écran
+| Livewire reste joignable sur /mon-compte-ancien (nom `account.edit`, utilisé par les
+| anciens layouts) le temps de la validation client.
 */
-Route::middleware(['auth', 'active'])->get('/mon-compte', AccountSettings::class)->name('account.edit');
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/mon-compte', AccountRedirectController::class)->name('account');
+    Route::get('/mon-compte-ancien', AccountSettings::class)->name('account.edit');
+});
+
+/*
+| Téléchargements CSV du back-office (infolettre, prospects) : routes Laravel classiques
+| plutôt qu'actions Filament, pour que le navigateur télécharge un vrai fichier. Hors du
+| groupe /admin-ancien (appelées par les écrans Filament), elles survivront à sa suppression.
+*/
+Route::middleware(['auth', 'admin'])->prefix('admin/exports')->name('admin.')->group(function () {
+    Route::get('/infolettre', NewsletterExportController::class)->name('newsletter.export');
+    Route::get('/prospects', RegistrationLeadExportController::class)->name('registration-leads.export');
+    Route::get('/prospects/modele', RegistrationLeadTemplateController::class)->name('registration-leads.template');
+});
 
 /*
 |--------------------------------------------------------------------------
-| Administration
+| Administration — ANCIEN back-office Livewire (en sursis)
 |--------------------------------------------------------------------------
+|
+| Le back-office officiel est désormais le panneau Filament servi sur /admin
+| (App\Providers\Filament\AdminPanelProvider, écrans dans app/Filament). L'ancien
+| back-office reste joignable sur /admin-ancien pendant la période de validation par le
+| client — mêmes noms de routes admin.* (ses liens internes et ses tests continuent de
+| fonctionner), puis il sera supprimé (routes, app/Livewire/Admin, vues, tests liés).
+| Aucun lien hors de ce back-office ne doit plus pointer vers ces routes.
 */
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'admin'])->prefix('admin-ancien')->name('admin.')->group(function () {
     Route::get('/', AdminDashboard::class)->name('dashboard');
 
     // Phase 5 — vérification des paiements & commandes
@@ -295,24 +348,21 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // contenu déposé (cf. Review, immuable).
     Route::get('/avis', AdminReviews::class)->name('reviews');
 
-    // Parcours de commande structuré (§10) — distinct de la mise en relation ci-dessus.
-    // /commandes-produits : supervision en lecture seule. /aide-livraison : seul pouvoir
-    // propre de l'admin sur App\Models\CropOrder (markDeliveryAssistStep).
+    // Parcours de commande structuré (§1/§2/§7) — distinct de la mise en relation ci-dessus.
+    // Supervision en lecture seule + résolution des litiges : seul pouvoir propre de l'admin
+    // sur App\Models\CropOrder depuis la simplification du parcours (plus d'aide livraison,
+    // plus de validation admin des conditions — producteur et acheteur s'accordent seuls).
     Route::get('/commandes-produits', AdminCropOrders::class)->name('crop-orders');
-    Route::get('/aide-livraison', AdminDeliveryAssists::class)->name('delivery-assists');
 
     // Site dynamique — messages & infolettre
     Route::get('/messages', AdminMessages::class)->name('messages');
     Route::get('/infolettre', AdminNewsletter::class)->name('newsletter');
-    Route::get('/infolettre/export', NewsletterExportController::class)->name('newsletter.export');
 
     // Campagnes — formulaires d'inscription publics & prospects captés
     Route::get('/inscriptions/formulaires', AdminRegistrationForms::class)->name('registration-forms');
     Route::get('/inscriptions/formulaires/nouveau', RegistrationFormBuilder::class)->name('registration-forms.create');
     Route::get('/inscriptions/formulaires/{form:slug}/edition', RegistrationFormBuilder::class)->name('registration-forms.edit');
     Route::get('/inscriptions/prospects', AdminRegistrationLeads::class)->name('registration-leads');
-    Route::get('/inscriptions/prospects/export', RegistrationLeadExportController::class)->name('registration-leads.export');
-    Route::get('/inscriptions/prospects/modele', RegistrationLeadTemplateController::class)->name('registration-leads.template');
 });
 
 require __DIR__.'/auth.php';

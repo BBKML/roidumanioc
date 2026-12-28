@@ -1,42 +1,40 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded">
 
-  <div class="page-intro">
+  <div class="mkt-card-head">
     <div>
-      <h2>Mes demandes</h2>
-      <p>Les demandes de mise en relation reçues ou envoyées à propos de vos offres.</p>
+      <h2 class="mkt-h2">Mes demandes</h2>
+      <p class="mkt-muted" style="font-size:.86rem;margin-top:.3rem">Les demandes de mise en relation reçues ou envoyées à propos de vos offres.</p>
     </div>
   </div>
 
-  <div class="tabs">
-    <button class="{{ $filter === 'tous' ? 'on' : '' }}" wire:click="$set('filter', 'tous')">Toutes</button>
+  <div class="mkt-chips">
+    <button type="button" class="mkt-chip {{ $filter === 'tous' ? 'on' : '' }}" wire:click="$set('filter', 'tous')">Toutes</button>
     @foreach ($statuses as $s)
-      <button class="{{ $filter === $s->value ? 'on' : '' }}" wire:click="$set('filter', '{{ $s->value }}')">{{ $s->label() }}</button>
+      <button type="button" class="mkt-chip {{ $filter === $s->value ? 'on' : '' }}" wire:click="$set('filter', '{{ $s->value }}')">{{ $s->label() }}</button>
     @endforeach
   </div>
   <x-adm.loading-note target="filter" />
 
-  <div class="table-wrap">
-    <table>
+  <div class="mkt-table-wrap">
+    <table class="mkt-table">
       <thead><tr><th>Objet</th><th>Acheteur</th><th>Statut</th><th></th></tr></thead>
       <tbody>
         @forelse ($requests as $r)
-          <tr class="row" wire:key="req-{{ $r->id }}">
+          <tr wire:key="req-{{ $r->id }}">
             <td>{{ $r->cropOffer->product_name ?? $r->buyerNeed?->product_wanted }}</td>
-            <td class="muted">{{ $r->buyerProfile->company_name ?: 'Acheteur' }}</td>
-            <td><x-adm.pill :status="$r->status" /></td>
-            <td>
-              <a class="iact" href="{{ route('learner.requests.show', $r) }}" wire:navigate title="Voir la demande">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-              </a>
+            <td class="mkt-muted">{{ $r->buyerProfile->company_name ?: 'Acheteur' }}</td>
+            <td><x-adm.mkt-badge :status="$r->status" /></td>
+            <td style="text-align:right">
+              <a href="{{ route('learner.requests.show', $r) }}" wire:navigate class="mkt-btn secondary sm">Voir →</a>
             </td>
           </tr>
         @empty
-          <tr><td colspan="4"><div class="empty"><p>Aucune demande pour l'instant.</p></div></td></tr>
+          <tr><td colspan="4"><div class="mkt-empty"><p>Aucune demande pour l'instant.</p></div></td></tr>
         @endforelse
       </tbody>
     </table>
   </div>
 
-  {{ $requests->links() }}
+  {{ $requests->links('vendor.pagination.marketplace') }}
 
 </div>

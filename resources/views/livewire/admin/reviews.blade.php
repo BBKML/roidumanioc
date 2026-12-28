@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Avis & évaluations</h2>
       <p>{{ $counts['tous'] }} avis au total · {{ $counts['masques'] }} masqué(s). Le contenu d'un avis n'est jamais modifié ni supprimé — seul son affichage public peut être masqué.</p>
@@ -35,9 +35,9 @@
             <td class="card-actions">
               <div class="icon-actions">
                 @if ($r->isHidden())
-                  <button class="btn sm ghost" wire:click="unhide({{ $r->id }})" data-confirm="Réafficher cet avis ?">Réafficher</button>
+                  <button class="mkt-btn sm secondary" wire:click="unhide({{ $r->id }})" data-confirm="Réafficher cet avis ?">Réafficher</button>
                 @else
-                  <button class="btn sm" wire:click="startHiding({{ $r->id }})">Masquer</button>
+                  <button class="mkt-btn sm" wire:click="startHiding({{ $r->id }})">Masquer</button>
                 @endif
               </div>
             </td>
@@ -45,15 +45,15 @@
           @if ($hidingId === $r->id)
             <tr wire:key="hide-{{ $r->id }}">
               <td colspan="6">
-                <div class="card pad-lg" style="border-color:var(--leaf)">
+                <div class="mkt-card pad-lg" style="border-color:var(--leaf)">
                   <div class="field">
                     <label>Motif du masquage — avis de {{ $r->rater->name }}</label>
                     <textarea wire:model="hideReason" rows="2" placeholder="Ex. contenu injurieux, coordonnées personnelles, avis manifestement faux…"></textarea>
                     @error('hideReason') <span class="inline-err">{{ $message }}</span> @enderror
                   </div>
                   <div style="display:flex;gap:.6rem">
-                    <button class="btn" wire:click="hide" data-confirm="Masquer cet avis de l'affichage public ?">Confirmer le masquage</button>
-                    <button type="button" class="btn ghost" wire:click="cancelHiding">Annuler</button>
+                    <button class="mkt-btn" wire:click="hide" data-confirm="Masquer cet avis de l'affichage public ?">Confirmer le masquage</button>
+                    <button type="button" class="mkt-btn secondary" wire:click="cancelHiding">Annuler</button>
                   </div>
                 </div>
               </td>

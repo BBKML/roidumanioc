@@ -3,7 +3,6 @@
 namespace Tests\Feature\Admin;
 
 use App\Actions\CreateConnectionRequest;
-use App\Enums\CollaborationDeliveryStatus;
 use App\Livewire\Admin\Reviews as AdminReviews;
 use App\Livewire\Connect\Show;
 use App\Livewire\Public\Producers;
@@ -63,11 +62,7 @@ class ReviewsTest extends TestCase
             ->call('confirmCollaboration');
 
         $collaboration = Collaboration::where('connection_request_id', $connectionRequest->id)->firstOrFail();
-        $collaboration->declarePayment($buyerUser, 100000, 'Espèces');
-        $collaboration->confirmPayment($this->producerUser);
-        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::EnCours);
-        $collaboration->markDeliveryStep($this->producerUser, CollaborationDeliveryStatus::Effectuee);
-        $collaboration->markDeliveryStep($buyerUser, CollaborationDeliveryStatus::Receptionnee);
+        $collaboration->markReceived($buyerUser);
 
         $this->review = Review::create([
             'collaboration_id' => $collaboration->fresh()->id,

@@ -4,15 +4,25 @@ Application Laravel 13 (Blade + Livewire 4, MySQL). Reconstruit la maquette
 `../index.html` (vitrine) et `../tableau-de-bord.html` (admin + apprenant).
 Voir `README.md` pour l'installation et le mapping des tables.
 
+**Back-office = Filament 5 sur `/admin`** (thème Filament, voir la section « Back-office
+Filament ») ; l'ancien back-office Livewire reste sur `/admin-ancien` le temps de la
+validation client. **Espace membre = un 2ᵉ panneau Filament « Mon espace » sur
+`/mon-espace`** (apprenants, producteurs, acheteurs — connexion/inscription comprises, voir
+la section « Panneau Filament Mon espace ») ; l'ancien espace Livewire reste sur
+`/mon-espace-ancien` (mêmes noms de routes `learner.*`) le temps de la validation.
+
 **4 « mondes » CSS/JS séparés (entrées Vite)** — pas de Tailwind côté app :
 `vitrine.{css,js}` (site public), `admin.{css,js}` (back-office **et** espace apprenant),
 `auth.{css,js}` (connexion/inscription, layout `layouts/guest.blade.php` à 2 colonnes repris
 de la maquette). `app.{css,js}` (Tailwind Breeze) est résiduel et n'est plus chargé nulle part.
-Le monde vitrine reste 100 % `vitrine.{css,js}` — mais depuis la Phase 4, `components.public-
-layout` charge aussi `@livewireStyles`/`@livewireScripts` (+ meta `csrf-token`) car deux pages
-publiques (`/producteurs`, `/besoins`) sont des composants Livewire (recherche/filtres avec
-pagination, cf. plus bas) ; toutes les autres pages publiques restent des contrôleurs Blade
-classiques, ce n'est pas un changement d'architecture générale.
+**Un seul site public** (Phase « Site unifié », voir sa section) : TOUTES les pages publiques
+passent par `components.public-layout` (même en-tête, même pied de page), y compris le Marché
+(`/produits`, `/producteurs`, `/besoins`, fiches produit et producteur — composants Livewire
+`App\Livewire\Public\*`, `->layout('components.public-layout', [...])` dans `render()`).
+Ce layout charge `vitrine.{css,js}` **et** `marketplace.{css,js}` (le contenu `.mkt-*` du
+Marché) plus `@livewireStyles`/`@livewireScripts` (+ meta `csrf-token`). L'ancien
+`components/marketplace-layout.blade.php` (en-tête/pied propres au Marché) est supprimé — ne
+pas le recréer.
 
 ## Conventions
 
@@ -54,16 +64,14 @@ classiques, ce n'est pas un changement d'architecture générale.
   via `Http::`), `Auth\GoogleController`. `state` anti-CSRF, `email_verified` obligatoire,
   liaison par e-mail vérifié, compte créé = apprenant actif (jamais admin), compte suspendu
   refusé. Désactivé si `GOOGLE_CLIENT_ID` vide (bouton masqué + routes 404).
-- **Google Sign-In** : `App\Services\GoogleOAuth` (OAuth2 « authorization code » sans dépendance,
-  via `Http::`), `Auth\GoogleController`. `state` anti-CSRF, `email_verified` obligatoire,
-  liaison par e-mail vérifié, compte créé = apprenant actif (jamais admin), compte suspendu
-  refusé. Désactivé si `GOOGLE_CLIENT_ID` vide (bouton masqué + routes 404).
 - **Vitrine 100 % base de données** : `SiteContent` (CMS, 1 ligne/section), `Testimonial`,
   `Award`, + les modèles catalogue. Rien en dur dans les vues. Layout unique
   `resources/views/components/public-layout.blade.php` (en-tête/pied + SEO/OG dynamiques) ;
   assets `resources/{css/vitrine.css,js/vitrine.js}` (entrées Vite séparées).
   - **Mise à niveau design des 6 pages publiques + Contact** (chantier dédié, sans refonte
-    de palette ni de typographie — Fraunces/Manrope inchangés) : chaque page dédiée
+    de palette ni de typographie — Fraunces/Manrope inchangés à cette époque ; **devenu
+    obsolète depuis la Phase Stitch** ci-dessous, qui a retinté la palette et changé la
+    police du corps de `vitrine.css` pour Plus Jakarta Sans) : chaque page dédiée
     (`/formations`, `/marketplace`, `/communaute`) a désormais son propre hero composé
     via un nouveau bloc réutilisable **`.page-hero`** (même langage visuel que `.hero` de
     l'accueil — cadre photo à ombre/bordure identique, padding-top compensant le header
@@ -266,7 +274,9 @@ classiques, ce n'est pas un changement d'architecture générale.
   - Écran admin `Admin\Payments` : verdict + signaux, capture via route gardée
     `payments.proof` (admin **ou** propriétaire), **case « j'ai vérifié la réception »
     obligatoire** avant de confirmer. 4 e-mails (`app/Mail/Payment*`).
-- **Back-office = Livewire** dans `app/Livewire/Admin/` (composants *classe*, pas SFC),
+- **Back-office officiel = Filament sur `/admin`** (voir « Back-office Filament » plus bas).
+  Ce qui suit décrit l'**ancien back-office Livewire, en sursis sur `/admin-ancien`** jusqu'à
+  validation du client : `app/Livewire/Admin/` (composants *classe*, pas SFC),
   layout `components.layouts.admin`, assets `resources/{css/admin.css,js/admin.js}`.
   Routes nommées `admin.*` sous middleware `['auth','admin']`. Feedback via
   `$this->dispatch('notify', message: …)` (toast JS). Modale réutilisable : `<x-adm.modal>`,
@@ -499,9 +509,15 @@ classiques, ce n'est pas un changement d'architecture générale.
   - **`livraison_confirmee` n'est jamais une valeur persistée** : le dernier maillon de la
     livraison (`receptionnee`) fait directement passer `Collaboration.status` à `terminee`
     (rien ne distingue les deux dans cette V1). Le stepper (même algorithme `furthestIndex`/
-    `currentIndex` que `Connect\Show`, Phase 5) l'affiche quand même comme « acquis » dès que
-    `terminee` est atteint, purement via la position de `terminee` dans
-    `CollaborationStatus::happyPath()` — voir `App\Enums\CollaborationStatus` pour le détail.
+    `currentIndex` que `Connect\Show`, Phase 5) affiche la dernière étape comme « acquise »
+    (coche verte) dès que `terminee` est atteint — **correctif ⚠️ (bug signalé en usage
+    réel)** : contrairement à ce qu'affirmait cette section avant l'audit, ce n'était PAS
+    le cas — la formule `is-current`/`is-done` d'origine traitait la DERNIÈRE étape
+    atteinte comme « en cours » même une fois le parcours terminé (aucune coche, cercle
+    vide affiché indéfiniment). Corrigé dans `Connect\Show`/`Collaboration\Show`/
+    `CropOrder\Show` (même défaut copié-collé dans les trois stepper) : une étape n'est
+    `is-current` que si elle n'est PAS la dernière du parcours — la dernière étape,
+    une fois atteinte, est toujours `is-done`, jamais `is-current`.
   - **`refuse`/`cancel` d'un paiement, deux issues différentes** : `contestPayment()` (producteur,
     « je n'ai rien reçu ») **ne bascule PAS en `litige`** — retour direct à `en_cours` pour que
     l'acheteur redéclare (`CollaborationPaymentStatus::Conteste` reste sur CE paiement précis,
@@ -731,7 +747,8 @@ classiques, ce n'est pas un changement d'architecture générale.
 - `SecurityHeaders` (append au groupe `web`) : nosniff, `X-Frame-Options`, `Referrer-Policy`,
   `Permissions-Policy`, CSP modérée (`object-src 'none'`, `frame-ancestors 'self'`, `frame-src`
   limité à YouTube/Vimeo/Bunny ; pas de restriction `script-src` — Livewire/Alpine). HSTS si HTTPS.
-  Les réponses `Content-Disposition` (preuves) sont exclues.
+  Les réponses `Content-Disposition` (preuves, pièces jointes, CSV) n'ont pas la CSP (elle
+  casserait le lecteur PDF) mais gardent nosniff / `X-Frame-Options` (Phase « Sécurité »).
 - `Password::defaults()` : 8+ caractères, lettres + chiffres ; `uncompromised()` en production.
 - `/dashboard` = `DashboardController` invocable (plus de closure) → `route:cache` fonctionne.
 - Journal d'audit : `Admin\ActivityLog` (`/admin/journal`), lit `spatie/activitylog`
@@ -1050,53 +1067,164 @@ correct).
   vraie fusion qui a suivi (les deux `Livewire\Producer\Dashboard`/`Buyer\Dashboard`
   créés en Phase 13 ont été supprimés au profit d'un seul écran).
 
-## Commandes structurées producteur↔acheteur — CropOrder (§10)
+## Commandes structurées producteur↔acheteur — CropOrder (§1/§2/§7)
 
-**Absente de ce document jusqu'à l'audit qui l'a ajoutée** (les migrations datent du
-2026-09-28/29, juste après la Phase 14 ci-dessus) : un parcours de commande structuré
-façon « bouton Commander », **délibérément séparé** du système de mise en relation par
-chat (`ConnectionRequest`/`Conversation`/`Collaboration`) — pas de discussion libre ici,
-un objet métier à statuts explicites (`App\Enums\CropOrderStatus`, 13 états).
+Un parcours de commande structuré façon « bouton Commander », **délibérément séparé** du
+système de mise en relation par chat (`ConnectionRequest`/`Conversation`/`Collaboration`) —
+pas de discussion libre ici, un objet métier à statuts explicites
+(`App\Enums\CropOrderStatus`).
 
-- **Flux** : l'acheteur passe commande sur une offre (`App\Livewire\Buyer\CropOrderForm`,
-  action `App\Actions\CreateCropOrder`) → le producteur accepte/refuse → le producteur
-  soumet en privé (admin + producteur uniquement, jamais visible de l'acheteur) un prix
-  total et des frais de livraison proposés → **l'admin valide ou renvoie** ces conditions
-  (`CropOrder::approveDeliveryConditions()`/`rejectDeliveryConditions()`, pouvoir admin
-  exclusif) → une fois validées, acheteur et producteur négocient les frais de livraison
-  par contre-propositions successives (`crop_order_delivery_proposals`, historique
-  append-only, jamais écrasé — `App\Enums\DeliveryProposalStatus`) → acceptation → commande
-  `confirmee` avec un total figé (`total_amount`) → puis soit une **« Aide livraison »**
-  suivie par l'admin (`App\Models\DeliveryAssist`, 6 statuts, checklist manuelle —
-  *aucun* transporteur réel, aucune géolocalisation/calcul d'itinéraire, juste un suivi
-  administratif : les colonnes `courier_name`/`courier_contact` existent en base mais ne
-  sont écrites/affichées nulle part, vestige inerte à ne pas réactiver sans un vrai besoin),
-  soit une **livraison auto-organisée** déclarée directement par l'une des parties sans
-  admin (`declareSelfArrangedDelivery`/`confirmSelfArrangedDelivery`/
-  `cancelSelfArrangedDelivery`).
-- **Ne contredit pas le périmètre hors-scope du §33** (audité explicitement : pas de
-  gestion de transporteurs, pas de calcul d'itinéraire) — c'est un tracker de
-  checkout/exécution manuel, pas une intégration logistique.
-- **Même doctrine de garde-fous que Collaboration/ConnectionRequest** : chaque transition
-  a son `canXxxBy()`, `CropOrderPolicy` délègue 1:1, et `AppServiceProvider::boot()`
-  exclut les actions « une partie agit » (`$cropOrderPartyOnly`) du contournement admin
-  générique — seuls `approveDeliveryConditions`/`rejectDeliveryConditions`/
-  `markDeliveryAssistStep` restent des pouvoirs admin propres.
-- **Supervision admin** : `Admin\CropOrders` (`/admin/commandes-produits`, lecture seule +
-  validation des conditions) et `Admin\DeliveryAssists` (`/admin/aide-livraison`, la
-  checklist). Nav sous le groupe « Mise en relation ».
-- **Bug corrigé (audit)** : `requestDeliveryAssistance()` utilisait `firstOrCreate([], ...)`
-  sur une relation 1-ligne-par-commande — si une aide avait déjà été annulée
-  (`markDeliveryAssistStep(..., Annulee)`) puis redemandée, `firstOrCreate` réutilisait la
-  ligne figée à `annulee` au lieu d'en réinitialiser une nouvelle, et aucune transition ne
-  permettant de sortir de `annulee`, la commande restait bloquée dans `aide_livraison`
-  **définitivement** (et disparaissait du filtre admin par défaut, qui exclut
-  `annulee`/`livree`). Remplacé par `updateOrCreate([], [...])` qui remet explicitement
-  `status`/`requested_at` à `demande_aide` et vide `delivered_at`/`cancelled_at`.
+**Simplifié à l'extrême (audit produit ultérieur, cf. section suivante)** : la version
+initiale (13 statuts, validation admin des conditions de livraison, négociation des frais
+ligne par ligne, « Aide livraison » suivie par l'admin, mode auto-organisé distinct) a été
+entièrement retirée au profit du flux ci-dessous — **cette section ne décrit QUE l'état
+actuel**, voir la section suivante pour l'historique du changement et pourquoi.
+
+- **Flux (8 statuts)** : l'acheteur passe commande sur une offre
+  (`App\Livewire\Buyer\CropOrderForm`, action `App\Actions\CreateCropOrder`) → le
+  producteur accepte/refuse → (si accepté) le producteur soumet un prix total + des frais
+  de livraison (`CropOrder::submitPriceProposal()`), **visibles IMMÉDIATEMENT de
+  l'acheteur** (aucune étape admin entre les deux) → l'acheteur accepte
+  (`acceptPriceProposal()` → commande `confirmee`, `total_amount` figé pour de bon) ou
+  refuse (`refusePriceProposal()` → retour à `acceptee`, le producteur peut simplement
+  resoumettre un nouveau prix — pas de contre-propositions tracées, un aller-retour
+  simple) → une fois confirmée, **producteur et acheteur organisent la livraison
+  directement entre eux** (aucun suivi applicatif, juste un lien de contact WhatsApp,
+  `CropOrder::whatsappLinkFor()`, même mécanique que `Order::whatsappLink()`) → l'acheteur
+  marque la commande reçue (`markDelivered()`, seul geste de livraison qui subsiste) →
+  `livree`.
+- **Paiement, inchangé** : toujours un side channel pair-à-pair
+  (`declarePayment()`/`confirmPayment()`/`contestPayment()`, table `crop_order_payments`,
+  Phase 22 ci-dessous) — ne bloque jamais la livraison, Le Roi du Manioc ne touche pas
+  l'argent (§8).
+- **Litige, inchangé dans son principe mais SEUL pouvoir normal de l'admin restant** :
+  `markDisputed()`/`resolveDispute()`, pouvoir admin exclusif, gèle/restaure le statut
+  (`disputed_from_status`). En dehors d'un litige, **l'admin n'intervient jamais** dans le
+  déroulement d'une commande (§7 : « fonctionnement normal = admin aucune intervention »).
+- **Même doctrine de garde-fous que Collaboration/ConnectionRequest** : chaque transition a
+  son `canXxxBy()`, `CropOrderPolicy` délègue 1:1, et `AppServiceProvider::boot()` exclut
+  les actions « une partie agit » (`$cropOrderPartyOnly`) du contournement admin générique
+  — seuls `markDisputed`/`resolveDispute` restent des pouvoirs admin propres.
+- **Supervision admin** : `Admin\CropOrders` (`/admin/commandes-produits`) — lecture seule +
+  résolution des litiges, SEULE action de mutation possible depuis cet écran. Plus d'écran
+  `Admin\DeliveryAssists` (supprimé). Nav sous le groupe « Mise en relation ».
 
 Tests : `tests/Feature/CropOrder/{CreateCropOrderTest,CropOrderFormAndListsTest,
-CropOrderNotificationsTest,CropOrderShowTest,CropOrderTransitionsTest}.php`,
-`tests/Feature/Admin/{AdminCropOrdersTest,AdminDeliveryAssistsTest}.php`.
+CropOrderNotificationsTest,CropOrderShowTest,CropOrderTransitionsTest,
+CropOrderDisputeTest,CropOrderPaymentTest,CropOrderReviewTest}.php`,
+`tests/Feature/Admin/AdminCropOrdersTest.php`.
+
+### Simplification radicale du parcours (audit produit)
+
+Demande directe, formulée après usage réel du parcours initial (13 statuts) : « Le Roi du
+Manioc est uniquement une marketplace qui met en relation producteur et acheteur —
+producteur et acheteur s'accordent directement sur le produit, le prix, la livraison et le
+paiement [...] L'admin ne doit donc plus intervenir dans le déroulement normal d'une
+commande ». Diagnostic : le parcours initial avait fini par ressembler à un gestionnaire
+logistique (validation admin obligatoire du prix, négociation de frais tracée ligne par
+ligne, checklist de livraison suivie par l'admin, 3 sous-modes de livraison) — exactement
+ce que le cahier des charges (§33) excluait déjà du périmètre V1 en esprit, même si
+techniquement rien n'y contredisait *littéralement* le hors-scope (pas de vrai
+transporteur, pas de calcul d'itinéraire).
+
+- **Retiré entièrement** : `CropOrderStatus::{EnAttenteValidationAdmin,NegociationLivraison,
+  AccordFinal,AideLivraison,LivraisonEnPreparation,LivraisonEnCours,LivraisonAutoOrganisee}` ;
+  `App\Models\DeliveryAssist` (+ table `delivery_assists`, + `App\Enums\DeliveryAssistStatus`) ;
+  `App\Models\CropOrderDeliveryProposal` (+ table `crop_order_delivery_proposals`, +
+  `App\Enums\DeliveryProposalStatus`) ; `App\Livewire\Admin\DeliveryAssists` (+ sa vue, + sa
+  route `admin.delivery-assists`) ; les méthodes `CropOrder::{approveDeliveryConditions,
+  rejectDeliveryConditions,proposeDeliveryFee,acceptDeliveryFee,requestDeliveryAssistance,
+  declareSelfArrangedDelivery,confirmSelfArrangedDelivery,cancelSelfArrangedDelivery,
+  markDeliveryAssistStep}` (et leurs abilities `CropOrderPolicy` correspondantes) ; les
+  colonnes `crop_orders.{pending_product_price_total,pending_delivery_fee,admin_review_note,
+  self_arranged_mode,self_arranged_by,self_arranged_at,delivery_assist_requested_at}` ; les
+  events/listeners/notifications/mails dédiés à l'admin-validation, la négociation de frais,
+  l'aide livraison et le mode auto-organisé.
+- **Renommé/repurposé plutôt que dupliqué** : `CropOrderDeliveryFeeProposed` (event +
+  listener + notification + mail) devient `CropOrderPriceProposed` — même mécanique
+  (in-app + e-mail, fort enjeu), mais déclenché par `submitPriceProposal()` et adressé
+  UNIQUEMENT à l'acheteur (avant : `otherParty()` générique, pertinent pour une négociation
+  à deux sens qui n'existe plus). Nouveau `CropOrderPriceRefused` (in-app seulement, pas de
+  mail — pas fort enjeu, le producteur n'a qu'à resoumettre) pour l'aller-retour
+  acheteur-refuse/producteur-resoumet. `CropOrderDelivered`/`DeliveryDoneMail` inchangés,
+  simplement déclenchés par `markDelivered()` au lieu de `confirmSelfArrangedDelivery()`.
+- **Migration de données** (`2026_10_02_000001_remap_removed_crop_order_statuses`, doit
+  s'exécuter AVANT les migrations de suppression de colonnes/tables) : toute commande
+  encore dans un statut retiré au moment de la migration est remappée vers son équivalent
+  le plus proche plutôt que laissée dans un état invalide pour l'enum PHP —
+  `en_attente_validation_admin`/`negociation_livraison`/`accord_final` → `proposition_
+  envoyee` (le prix en attente devient le prix réel) ; `aide_livraison`/`livraison_en_
+  preparation`/`livraison_en_cours`/`livraison_auto_organisee` → `commande_confirmee` (déjà
+  confirmée, seul le suivi disparaît) ; un `disputed_from_status` pointant vers l'un de ces
+  statuts est remappé de la même façon. `down()` volontairement no-op (perte d'information
+  assumée, même doctrine que `2026_09_13_000002_localize_site_content_data`).
+- **Contact post-confirmation** : `CropOrder::whatsappLinkFor(User $viewer)` — lien wa.me
+  vers l'AUTRE partie, même construction que `Order::whatsappLink()` (`users.phone` garde
+  le `0` initial d'un numéro local, `ltrim($phone, '0')` avant de préfixer `225`). Affiché
+  sur `CropOrder\Show` dès `commande_confirmee`, jamais avant — cohérent avec §8.2 (aucune
+  coordonnée personnelle avant un accord réel entre les deux parties).
+- **Refus du prix → retour au producteur, pas une fin de parcours** (décision explicite,
+  option choisie parmi 2) : contrairement au refus initial (`EnAttenteProducteur →
+  Refusee`, terminal), un refus de prix (`PropositionEnvoyee → Acceptee`) permet au
+  producteur de simplement resoumettre — pas de négociation tracée, juste « nouveau prix,
+  nouvelle réponse ».
+- **Le litige (Phase 22 ci-dessous) et le paiement pair-à-pair (Phase 22) sont INCHANGÉS
+  dans leur mécanique** — seul le nombre de statuts « normaux » que `disputed_from_status`
+  peut restaurer a diminué (8 au lieu de 13), et `canDeclarePaymentBy()` continue de
+  fonctionner à l'identique (dépend de `total_amount !== null`, pas d'un statut précis).
+- **`Admin\Dashboard`/`Admin\Nav`** : les compteurs `cropOrdersInNegotiation`/
+  `cropOrdersInDelivery`/`deliveryAssistsPending` disparaissent (remplacés par
+  `cropOrdersAwaitingBuyer` et `cropOrdersDisputed`) — le badge de nav `admin.crop-orders`
+  ne compte plus que les litiges (avant : comptait aussi les commandes en attente de
+  validation admin, pouvoir qui n'existe plus).
+
+Migrations : `2026_10_02_000001_remap_removed_crop_order_statuses`,
+`2026_10_02_000002_drop_delivery_admin_columns_from_crop_orders_table`,
+`2026_10_02_000003_drop_crop_order_delivery_proposals_table`,
+`2026_10_02_000004_drop_delivery_assists_table`.
+
+## Refonte visuelle du tableau de bord apprenant (mockup Stitch appliqué)
+
+Demande directe à partir d'une capture d'écran d'une maquette Stitch (dossier non versionné
+`stitch_le_roi_du_manioc/`) montrant un tableau de bord à 2 colonnes (bandeau d'accueil,
+tuiles KPI à icônes colorées, colonne latérale statut/communauté/raccourcis). Constat avant
+d'agir : la coquille (sidebar `components/layouts/learner.blade.php`, groupes « Ma
+formation »/« Le royaume »/« Mon royaume », topbar avec cloche) correspondait déjà presque
+mot pour mot à la maquette — seul le CONTENU de la page (`livewire/learner/dashboard.blade.php`,
+jusque-là un simple empilement de `.mkt-card`) ne reprenait pas son langage visuel. La
+fusion producteur+acheteur+apprenant sur une seule page (Phase 15/16 ci-dessous) n'a PAS été
+défaite — la maquette montrant un espace producteur isolé a été adaptée à cette architecture
+déjà actée, pas l'inverse.
+
+- **Bandeau d'accueil** (`.mkt-dash-hero`) : dégradé `--mkt-p700`→`--mkt-p900`, citation
+  motivante, CTA `.mkt-btn.white` (nouveau modificateur — bouton blanc/texte vert, pour rester
+  lisible sur fond coloré, `.mkt-btn` classique se fondant dans le dégradé) + photo ronde
+  (`img/producteur-agent.jpg`, asset déjà existant — aucune illustration inventée, masquée
+  sous 720px).
+- **Tuiles KPI recolorées** : `.mkt-kpi-ic` gagne des variantes `.blue`/`.purple`/`.amber`/
+  `.red` (une couleur par catégorie de métrique — demandes/collaborations/note/commandes)
+  au lieu du badge vert unique précédent. Purement additif : `.mkt-kpi-ic` nu (admin,
+  ailleurs) reste inchangé.
+- **Colonne latérale** (`.mkt-dash-grid`/`.mkt-dash-side`, nouveau — grid CSS 2 colonnes,
+  1 seule sous 960px) : visible uniquement si `$isProducer || $isBuyer` (jamais pour un
+  apprenant pur, testé explicitement) — carte(s) de statut d'espace (« Actif » + CTA),
+  widget « Communauté » (**nombre réel** de publications visibles postées cette semaine,
+  `CommunityPost::visible()->where('created_at','>=',now()->subWeek())->count()` — jamais un
+  chiffre inventé comme « nouveaux membres », donnée qui n'existe pas dans ce modèle), et un
+  bloc « Raccourcis » (grille de 4 liens, adaptés au(x) rôle(s) actif(s) : « Publier un
+  produit »/« Publier un besoin » selon producteur ou acheteur, + Mes commandes/Mes
+  demandes/Mon profil communs).
+- **Tableaux avec en-têtes explicites** : les listes « Demandes des acheteurs »/« Commandes
+  en cours » (producteur et acheteur) gagnent un vrai `<thead>` (Produit/Quantité/Statut/
+  Date/Action, `.mkt-table thead` déjà stylé ailleurs) au lieu de 3 colonnes sans en-tête —
+  Quantité affichée seulement pour `CropOrder` (champ réel disponible), pas pour
+  `ConnectionRequest`/`Collaboration` (pas de quantité unique propre à ces modèles).
+- **`Dashboard::render()`** gagne `communityPostsThisWeekCount` (calculé seulement si
+  `$isProducer || $isBuyer`, comme `connectUnreadNotificationsCount`/`unreadMessages`).
+
+Tests : `tests/Feature/Learner/DashboardTest.php` étendu
+(`test_the_producer_sees_the_redesigned_hero_and_side_rail`, plus l'assertion sur l'absence
+de `.mkt-dash-side` ajoutée au test apprenant-pur existant).
 
 ## Tableau de bord UNIQUE par compte (Phase 15)
 
@@ -1350,6 +1478,1033 @@ correspond pas.
   (Transformateur/Commerçant/Restaurant/Grossiste/Distributeur/Autre) était déjà
   générique et couvre un acheteur de bétail sans modification.
 
+## Marketplace B2B façon Alibaba — écarts comblés (Phase 22)
+
+Demande explicite d'aligner le fonctionnement de la marketplace producteur↔acheteur sur
+la logique fonctionnelle d'Alibaba.com (recherche → devis/RFQ → négociation → commande →
+paiement → expédition → litige), tout en restant adaptée à l'agricole. Audit préalable :
+le workflow existant (CropOffer/BuyerNeed/ConnectionRequest/Conversation/Collaboration +
+CropOrder, cf. sections ci-dessus) correspondait déjà à ~90 % du modèle cible — les DEUX
+modes demandés (achat direct / devis-négociation, §6 du cahier) existaient déjà sous les
+noms `CropOrder` et `ConnectionRequest`+`Collaboration` respectivement. Seuls 4 écarts
+réels ont été comblés, validés un par un avec l'utilisateur avant tout code :
+
+- **Litige sur `CropOrder`** (§14/§25) : `CropOrderStatus::Litige` (nouveau case, absent
+  de `happyPath()`/`isTerminal()`) + `CropOrder::markDisputed()`/`resolveDispute()`,
+  calqués sur `Collaboration::markDisputed()`/`resolveDispute()` — pouvoir admin exclusif
+  (jamais dans `$cropOrderPartyOnly`, comme son pendant Collaboration), motif/résolution
+  journalisés via l'activity log (pas de colonne dédiée). Différence structurelle
+  nécessaire : `CropOrder` n'a pas un unique statut « actif » comme
+  `Collaboration::EnCours` (plusieurs statuts « normaux » possibles selon l'avancement —
+  initialement 13, réduits à 8 par la simplification du parcours ci-dessus, mais le
+  principe reste) — `resolveDispute()` ne peut donc pas remettre un statut fixe. Nouvelle
+  colonne `disputed_from_status` (retient le statut
+  juste avant le litige) que `resolveDispute()` restaure exactement. UI : bouton
+  « Signaler un litige » sur `CropOrder\Show` réservé à `isViewerAdmin` (même patron que
+  Collaboration\Show) ; résolution depuis `Admin\CropOrders` (nouvel onglet « Litiges »,
+  action `resolveDispute`, calquée sur `Admin\Collaborations::resolveDispute()`).
+- **Paiement pair-à-pair sur `CropOrder`** (§12/§18) : jusqu'ici `total_amount` était
+  calculé (prix produit + frais de livraison acceptés) mais rien ne traçait le règlement
+  réel, contrairement à `Collaboration` (`CollaborationPayment` déclaré/confirmé/
+  contesté). Nouvelle table `crop_order_payments` (même structure, réutilise
+  `App\Enums\CollaborationPaymentStatus` — vocabulaire identique, aucune sémantique
+  propre à Collaboration à dupliquer) + `CropOrder::declarePayment()`/`confirmPayment()`/
+  `contestPayment()`/`amountPaid()`/`amountRemaining()`. **Différence volontaire avec
+  Collaboration** : ceci reste un SIDE CHANNEL — contrairement à `CollaborationStatus`
+  (où `paiement_declare`/`paiement_confirme` sont des statuts qui bloquent la suite), une
+  déclaration de paiement ne change JAMAIS `CropOrder.status` et ne bloque jamais les
+  transitions de livraison déjà existantes (éviter de casser le workflow confirmé/testé
+  depuis la Phase CropOrder) — plusieurs déclarations restent possibles (paiements
+  partiels en B2B), `amountPaid()` ne somme que les confirmées. `declarePayment()`
+  dispatche `CropOrderPaymentDeclared` → in-app + e-mail (fort enjeu, même patron que
+  `SendCollaborationPaymentDeclaredNotifications`) vers le producteur uniquement.
+  `declarePayment`/`confirmPayment`/`contestPayment` ajoutés à `$cropOrderPartyOnly`
+  (`AppServiceProvider`) — jamais l'admin à la place d'une partie.
+- **Avis étendus à `CropOrder`** (§16/§21) : `reviews.collaboration_id` devient nullable,
+  nouvelle colonne nullable `reviews.crop_order_id` (unique avec `rater_id`) —
+  `Review::booted()` exige exactement l'une des deux (même garde que
+  `ConnectionRequest::booted()` pour crop_offer_id/buyer_need_id). `App\Actions\
+  SubmitReview` et `App\Livewire\Connect\ReviewForm` acceptent maintenant
+  `Collaboration|CropOrder $subject` (renommé depuis `$collaboration` — les deux modèles
+  exposent la même API `isProducer()`/`canBeReviewedBy()`/`reviews()`, donc aucune branche
+  spécifique n'était nécessaire au-delà du choix de la colonne FK). `ReviewPolicy::
+  create()` généralisé de même. `Review::subject()`/`subjectProductLabel()`/
+  `subjectUrl()` (nouveaux) résolvent l'origine réelle pour un affichage générique
+  (notifications) sans que l'appelant ait à tester les deux FK lui-même.
+  `ProducerProfile::receivedReviews()`/`averageRating()` n'ont PAS eu besoin de changer
+  (keyed sur `ratee_id`/`direction`, jamais sur l'origine) — un avis déposé après un
+  `CropOrder` livré compte donc automatiquement dans la moyenne publique du producteur.
+- **Comparaison de devis multi-fournisseurs** (§7 — le morceau conceptuel manquant, le
+  plus proche du RFQ Alibaba) : `/besoins` permettait déjà à PLUSIEURS producteurs de
+  répondre à un même `BuyerNeed` (chacun via son propre `ConnectionRequest`, capturant un
+  chiffrage initial dans `initial_proposal_terms` dès le contact, Phase 5), mais rien
+  n'agrégeait ces réponses pour comparer côte à côte — l'acheteur devait ouvrir chaque
+  fil séparément. Purement additif, aucune nouvelle donnée : `BuyerNeed::
+  connectionRequests()` (nouvelle relation `hasMany`) + `App\Livewire\Buyer\NeedQuotes`
+  (`/mon-espace/acheteur/besoins/{need}/devis`, nouveau — `BuyerNeedPolicy::view()`
+  ajouté, propriétaire uniquement) affiche pour chaque producteur ayant répondu son
+  dernier chiffrage connu (`ConnectionRequest::latestProposal()` si la négociation a
+  avancé dans le chat, sinon `initial_proposal_terms`), avec un lien direct vers le fil.
+  Badge « N devis reçus » sur `Buyer\Needs` (`withCount('connectionRequests as
+  quotes_count')`, une seule requête pour toute la page) qui renvoie vers cet écran.
+- **Corrigé au passage** (bug d'égalité `created_at`, même piège déjà documenté pour
+  `CropOrder::latestDeliveryProposal()`) : `CropOrder::canRespondToPaymentBy()`/
+  `confirmPayment()`/`contestPayment()` utilisaient `payments()->latest()` (tri sur
+  `created_at`, granularité à la seconde) — deux déclarations rapprochées dans le même
+  test/la même requête pouvaient faire égalité et faire agir la confirmation sur la
+  MAUVAISE ligne. Extrait dans `CropOrder::latestPayment()`, trié par `id`.
+- **Volontairement non touché** (décision explicite, validée avec l'utilisateur) : pas de
+  modèle `Category` — `product_name`/`product_wanted` restent du texte libre, cohérent
+  avec la décision déjà actée en Phase 21 d'ouvrir à toute culture/élevage sans liste
+  fermée.
+
+Tests : `tests/Feature/CropOrder/{CropOrderDisputeTest,CropOrderPaymentTest,
+CropOrderReviewTest}.php` (nouveaux), `tests/Feature/Buyer/NeedQuotesTest.php` (nouveau),
+`tests/Feature/Admin/AdminCropOrdersTest.php` étendu (résolution de litige depuis la
+liste). `tests/Feature/Connect/ReviewTest.php`/`NotificationsTest.php` mis à jour
+(`ReviewForm::class, ['subject' => ...]`, suite au renommage du prop) — comportement
+inchangé, 702 tests verts.
+
+## Refonte visuelle Stitch + audit de correction (Phase Stitch)
+
+Refonte visuelle menée à partir de maquettes Stitch (dossier non versionné
+`stitch_le_roi_du_manioc/`, un sous-dossier par écran + un rapport d'export de design
+system) — introduit un **5ᵉ monde CSS/JS**, jusque-là absent de ce document, puis un audit
+en lecture seule exhaustif de tout le projet a identifié 19 constats (F01–F23, numérotation
+non continue) sur l'état réel de cette refonte, corrigés phase par phase ci-dessous.
+
+- **⚠️ Obsolète en partie depuis la Phase « Site unifié »** : `marketplace-layout` n'existe
+  plus, les 5 écrans publics du Marché passent par `public-layout` et `.mkt.mkt-page` n'est
+  plus utilisé (contenu en `.mkt.mkt-embedded.mkt-site` sous un `<x-page-hero>`). Le reste
+  (variables `--mkt-*` scopées sous `.mkt`, usage embarqué dans le back-office) est inchangé.
+- **5 mondes CSS/JS, pas 4** : `resources/{css/marketplace.css,js/marketplace.js}`
+  (nouveau) — catalogue produits B2B public (`/produits`, `/produits/{cropOffer}`),
+  `/producteurs`, `/producteurs/{id}`, `/besoins`, servis par un layout dédié
+  `components/marketplace-layout.blade.php` (jamais par `x-public-layout`). Design
+  system Stitch « AgriTrade B2B Pure » : Plus Jakarta Sans, palette verte institutionnelle,
+  toutes les variables (`--mkt-p700` etc.) scopées **uniquement** sous une classe `.mkt`
+  (jamais sur `:root`) — tout élément `.mkt-*` doit avoir un ancêtre portant la classe `mkt`
+  nue, sans quoi ses `var(--mkt-*)` ne résolvent à rien (bug réel trouvé et corrigé, voir
+  F06 ci-dessous). Deux usages : `.mkt.mkt-page` (page complète, header/footer fixes,
+  `padding-top:112px` pour les dégager) sur les 5 écrans publics ci-dessus, et
+  `.mkt.mkt-embedded` (`padding-top:0`, transparent, pas de header/footer) posé comme
+  fragment à l'intérieur d'un écran par ailleurs `admin.css`/`layouts.admin`/`layouts.learner` —
+  c'est le cas de la quasi-totalité du back-office et de l'espace apprenant/producteur/
+  acheteur (28 des 30 écrans admin, tous les écrans producteur/acheteur/apprenant sauf la
+  sidebar admin et la cloche de notifications, jamais migrées). `marketplace.css`/`.js` sont
+  donc chargés en **complément** de `vitrine.css`/`.js` (dans `public-layout`) et de
+  `admin.css`/`.js` (dans `layouts.admin` et `layouts.learner`), jamais seuls sauf sur
+  `marketplace-layout`. `vitrine.css` et `admin.css` (+ `auth.css`) ont par ailleurs été
+  **retintés** séparément — mêmes NOMS de variables qu'avant (`--soil`/`--leaf`/`--gold`/…),
+  mêmes valeurs hexadécimales que la palette `--mkt-*` (couleur unifiée), mais classes et
+  typographie propres à chaque monde restées distinctes. **F07 (décision : option
+  « aligner admin↔marketplace uniquement »)** : `admin.css` `.btn` a été reshapé en CSS
+  pur pour correspondre exactement à `.mkt-btn` (rayon 12px, padding `.65rem 1.2rem`,
+  poids 600, police `.86rem`, `.sm` en 8px, états `:active`/`:focus-visible`/`[disabled]`
+  ajoutés) — aucune classe renommée, aucun markup touché, seuls les modificateurs
+  sémantiques (`.ghost`/`.gold`/`.sm`/`.danger`) gardent leurs couleurs propres à
+  `admin.css`. `#confirmDialog` est explicitement exclu (`.confirm-dialog .btn{...}`,
+  règle « ne jamais changer sa forme ») et garde ses valeurs d'avant F07. `vitrine.css`
+  **reste volontairement distinct** (pilule 999px) — c'est un choix assumé documenté
+  dans le fichier lui-même depuis la refonte (« le reste du site public garde sa palette
+  Fraunces/Manrope chaleureuse, ce sous-espace a son propre langage visuel »), pas une
+  incohérence oubliée : la vitrine et le monde B2B/back-office ne coexistent jamais sur
+  le même écran (sauf `home.blade.php`, déjà traité par F04 en séparant les deux
+  sections plutôt qu'en unifiant leurs boutons).
+- **F11 (décision : option « modal seul, en CSS »)** : `<x-adm.modal>` a été harmonisé
+  avec le langage `.mkt` — son rayon (16px) était déjà identique à `--mkt-r-xl`,
+  seule son ombre (désormais aussi plate que `--mkt-shadow-md`) et son pied (fond
+  `var(--cream)` retiré, `.mkt-card` ne teinte jamais une sous-zone) ont changé. CSS
+  uniquement : structure HTML, attributs ARIA et JS (`bindModalA11y`, Phase 7)
+  inchangés. `#confirmDialog` partage `.modal`/`.modal-foot` avec `<x-adm.modal>` mais
+  est explicitement exclu (même motif que F07) et garde son ombre/pied d'avant F11. **La
+  barre latérale admin (`admin/nav.blade.php`) et la cloche de notifications restent en
+  l'état** — choix assumé, pas un oubli : ce sont les deux seuls éléments de chrome
+  présents sur littéralement chaque écran admin/apprenant, un changement visuel là
+  aurait le plus grand rayon d'impact de toute la refonte pour le bénéfice le plus
+  faible (couleur déjà unifiée, seule la forme diffère), et la cloche vient de recevoir
+  tout le travail d'accessibilité de la Phase 7 (F13) qu'un remaniement visuel risquerait
+  de fragiliser sans nécessité.
+- **F19 (décision : documenter, ne pas aligner)** : les trois mondes replient leur
+  navigation à des seuils différents, chacun pour sa propre raison — pas un oubli :
+  `vitrine.css` (`.nav`) replie à **1220px**, seuil délibérément haut car le lien de nav
+  structurel « Producteurs & Acheteurs » (Phase 12) a poussé la largeur nécessaire
+  au-delà du seuil « générique » ; `marketplace.css` (`.mkt-header-nav`) replie à
+  **960px**, une nav plus courte (3 liens) qui a besoin de moins de place ;
+  `admin.css` (sidebar) replie à **820px**, une barre latérale verticale (pas une nav
+  horizontale) qui répond à une contrainte différente (largeur de contenu du back-office,
+  pas nombre de liens). Aucun des trois n'a été retouché par cet audit. **À remesurer
+  manuellement dans un navigateur réel avant toute décision d'alignement** (indisponible
+  dans cet environnement) — en particulier vérifier si 1220px reste nécessaire pour
+  `vitrine.css` maintenant que la refonte Stitch a changé sa police (Plus Jakarta Sans a
+  une largeur de caractère différente de l'ancienne Fraunces/Manrope, ce qui peut avoir
+  déplacé le seuil réel).
+- **Typographie : Plus Jakarta Sans partout** (obsolète depuis la Phase « Design » : Fraunces est revenue pour les grands titres), y compris le corps de `vitrine.css` — corrige
+  la mention « Fraunces/Manrope inchangés » de la section Vitrine ci-dessus, exacte à
+  l'époque de la Phase « Mise à niveau design », obsolète depuis cette refonte.
+- **Pagination** : `vendor.pagination.marketplace` (nouveau — `<a href>` **et**
+  `wire:click.prevent`, cf. F09) pour les 5 pages publiques ci-dessus **et** certaines vues
+  producteur/acheteur (`producer/offers`, `producer/requests`, `buyer/needs`,
+  `buyer/requests`) ; `vendor.pagination.adm` reste le défaut (`Paginator::defaultView`,
+  `AppServiceProvider`) pour le reste du back-office/espace apprenant ;
+  `vendor.pagination.vitrine` **supprimé** (F05, plus aucun appelant — toutes les pages qui
+  l'utilisaient sont passées à `.marketplace`).
+- **`public-layout` ne charge ni `admin.js` ni `<x-adm.confirm-dialog>`** — un
+  `data-confirm` posé un jour sur une page publique (Marché compris) n'aurait aucun
+  gestionnaire (ni le dialogue maison, ni même le repli `window.confirm()`, puisque ce
+  code vit dans `admin.js`, non chargé là). Vérifier ce point avant d'ajouter la moindre
+  action destructive sur ces pages.
+- **Trois choses distinctes portent un nom voisin — ne pas confondre** : (1) `/marketplace`
+  (`marketplace/index.blade.php`, contrôleur classique, monde `vitrine.css`) est l'ancien
+  panneau d'annonces `MarketplaceListing`, entièrement épargné par cette refonte,
+  toujours en `.offer`/`.offers` ; (2) le « monde marketplace.css » désigne la feuille
+  `resources/css/marketplace.css` et tout ce qui porte `.mkt-*` ; (3) le catalogue B2B
+  public `/produits` (`App\Livewire\Public\Catalogue`/`ProductShow`) est la page qui
+  consomme réellement ce monde CSS pour le modèle `CropOffer`. Les deux modèles
+  (`MarketplaceListing` vs `CropOffer`) restent distincts et non fusionnés — Phase 22 les
+  traite déjà comme deux parcours volontairement séparés (achat direct vs devis/négociation).
+  Conséquence visuelle résolue par **F04 (décision : option « séparer clairement »)** :
+  chaque grille de cartes garde sa propre forme (`.offer`/`.offers` pour `MarketplaceListing`
+  dans la section « Marketplace », `.mkt-product-card` pour `CropOffer` dans la section
+  « Producteurs & acheteurs ») ; un sur-titre/titre CMS (`producteurs_section.
+  catalog_eyebrow`/`catalog_title`, défauts « Catalogue produits » / « Les derniers lots
+  publiés par nos producteurs ») introduit désormais explicitement la grille `.mkt-product-
+  card` dans `home.blade.php`, qui jusque-là suivait sans transition la section Marketplace
+  au-dessus. **Fusionner `MarketplaceListing` dans `CropOffer` (ou l'inverse) reste une
+  décision produit ouverte, non tranchée par cet audit** — les deux modèles répondent à des
+  besoins différents (annonces/boutique à prix fixe et paiement plateforme vs. catalogue
+  B2B avec devis/négociation, cf. Phase 22) et rien n'indique qu'ils doivent converger.
+- **`.rfb-*` (constructeur de formulaire d'inscription plein écran) et
+  `<x-adm.confirm-dialog>`** : autonomie **volontaire**, confirmée par l'audit — zéro classe
+  `.mkt-*` dans le premier, zéro couleur codée en dur dans le second (tous deux héritent
+  correctement de la palette partagée `--leaf`/`--gold`/`--soil`, seule leur forme reste
+  propre). **Ne pas les migrer vers `.mkt-*`.**
+- **Fonctionnalités des maquettes volontairement hors V1**, confirmées absentes du code par
+  recherche exhaustive (cohérent avec `MEMORY.md` et le §33 déjà audité en Phase 11) :
+  séquestre/escrow, portefeuille multi-devises (BIDC), gestion de transporteurs/flotte,
+  suivi télématique, contrat OHADA/signature électronique, arbitrage CCJA, laboratoire
+  tiers auditeur, centre de facturation/fiscalité, centre d'aide/FAQ, écran dédié de
+  gestion des droits.
+
+### Corrections appliquées (audit F01–F23)
+
+| # | Constat | Statut |
+|---|---|---|
+| F01 | `admin.css` `.lesson-body p` en ancienne couleur (`#33402f`) | Corrigé → `var(--ink-soft)` |
+| F02 | `vitrine.css` `.placali-tags span` — ancien `--gold-soft` figé en `rgba()` | Corrigé → `color-mix(in srgb, var(--gold-soft) 35%, transparent)` |
+| F03 | `admin.css` `.chip` défini deux fois (topbar **et** cloche de notifications, cascade non voulue) | Corrigé — second bloc renommé `.chip-btn`, un seul appelant (`notification-bell.blade.php`) mis à jour |
+| F04 | Deux systèmes de carte produit sur l'accueil (`.mkt-product-card` vs `.offer`) | Corrigé — sur-titre/titre CMS ajoutés (décision : séparer clairement, pas de fusion) |
+| F05 | CSS mort `vitrine.css` (`.catalog-layout`, `.catalog-filters*`, `.offer-tags*`, `.rating-row`, `.rating-stars*`, `.page-hero-badge`, `.badge-verified`, `.back-link`, `.producer-profile*`, `.vt-pagination`/`.vt-page*`) + `vendor/pagination/vitrine.blade.php` orphelin | Corrigé — supprimés (approuvé) |
+| F06 | `marketplace-layout.blade.php` : header/footer hors de tout ancêtre `.mkt`, `var(--mkt-*)` non résolues | Corrigé — enveloppés dans un `.mkt` nu |
+| F07 | Trois systèmes de bouton non réconciliés (pilule / 9px / 12px) | Corrigé — `admin.css` `.btn` aligné en CSS pur sur `.mkt-btn` (décision : option « admin↔marketplace uniquement », `vitrine.css` reste distinct, `#confirmDialog` exclu) |
+| F08 | `admin.css` `.stat`/`.k`/`.v`/`.d`/`.card.stat-card` orphelines (`<x-adm.stat>` émet du `.mkt-kpi*`) | Corrigé — supprimées, composant documenté (non renommé) |
+| F09 | `vendor/pagination/marketplace.blade.php` : `<a href>` + `wire:click` sans `.prevent` | Corrigé → `wire:click.prevent` |
+| F10 | `marketplace.js` : tiroir de filtres mobile ciblant des ids absents du DOM | Corrigé — implémenté sur `/produits` et `/producteurs` |
+| F11 | Sidebar admin / `<x-adm.modal>` / cloche restés en forme `admin.css` dans des pages `.mkt-embedded` | Corrigé pour `<x-adm.modal>` (ombre/pied alignés sur `.mkt`, CSS seul) ; sidebar et cloche laissées en l'état (décision : choix assumé) |
+| F12 | `<x-adm.modal>` sans rôle/aria/Échap/piège de focus | Corrigé — `role="dialog"`/`aria-modal`/`aria-labelledby` + gestion client dans `admin.js` (`bindModalA11y`) |
+| F13 | Cloche de notifications sans `aria-haspopup`/`aria-expanded`/Échap | Corrigé (Alpine) |
+| F14 | Menu mobile vitrine sans `aria-hidden`/Échap/retour de focus | Corrigé |
+| F15 | `quality_grade`/`min_order_quantity`/paliers de prix/photo de couverture/RCCM/showcase affichés publiquement sans formulaire producteur | Corrigé — `Producer\OfferForm` + `Learner\ProducerProfile` |
+| F16 | `Public\Catalogue`/`ProductShow` sans aucun test | Corrigé — `tests/Feature/Public/{CatalogueTest,ProductShowTest}.php` |
+| F17 | Couleurs hors token (`#b3432b`, `#fbf3de`/`#e9d9a8`, `#c0392b`, `#0b3d1e`) | Corrigé, voir tokens ci-dessus |
+| F18 | CSS mort `.pay-ref`/`.active-items`/`.active-item` ; `.mkt-steps*` inutilisée | `.pay-ref`/`.active-items` supprimés ; `.mkt-steps*` conservée (décision) pour un usage futur |
+| F19 | Seuils de repli de nav incohérents (1220/960/820px) | Documenté (décision : chaque seuil justifié séparément, non aligné — à remesurer manuellement) |
+| F21 | 13 composants Breeze morts + `app.css`/`app.js` | Corrigé — supprimés, retirés de `vite.config.js` |
+| F23 | Refonte Stitch totalement absente de `CLAUDE.md` | Corrigé — cette section |
+
+## Back-office Filament (`/admin`) + formations façon systeme.io (Phase Filament)
+
+Demande du client : un back-office « professionnel » et, pour les formations, le
+fonctionnement de **systeme.io** (sa préférence). Branche `feature/filament`.
+
+### Le panneau
+
+- **Filament 5** (`App\Providers\Filament\AdminPanelProvider`), servi sur **`/admin`**,
+  écrans dans `app/Filament/` (Resources, Pages, Widgets — découverte automatique). C'est un
+  **5ᵉ monde visuel**, distinct des 4 mondes CSS du site : thème Filament (Tailwind interne au
+  paquet) + petite feuille maison `resources/css/filament-admin.css` (entrée Vite chargée par
+  un render hook `HEAD_END` — classes `.rdm-*` : lignes non lues/atténuées, fil de
+  conversation, constructeur de programme `.rdm-curr*`). Assets Filament publiés dans
+  `public/{css,js,fonts}/filament` (ignorés par git, `php artisan filament:assets` — lancé
+  aussi par `post-autoload-dump`).
+- **Accès** : `User::canAccessPanel()` = admin **et** actif. Pas d'écran de connexion propre :
+  l'invité passe par `route('login')` (e-mail/téléphone/Google) puis revient. `EnsureUserIsActive`
+  est un middleware d'auth **persistant** du panneau (rejoué à chaque requête Livewire).
+  `SecurityHeaders` ajouté explicitement (les routes du panneau ne sont pas dans le groupe `web`).
+  Police Google Fonts (autorisée par la CSP), pas Bunny. **Avatar = initiales générées
+  localement** (`App\Filament\Support\InitialsAvatarProvider`) — jamais ui-avatars.com, qui
+  recevrait le nom de chaque membre.
+- `/dashboard` (`DashboardController`) envoie l'admin sur `filament.admin.pages.dashboard`.
+  Tableau de bord unique (`App\Filament\Pages\Dashboard`, « Vue d'ensemble ») : widgets
+  `PilotageStats`, `EnrollmentsChart`, `PendingPayments` (`poll 60s`), `ConnectStats`.
+- **Groupes de navigation** : Pilotage (Paiements, Commandes, Messages), Formations
+  (Formations, Questions des apprenants, Certificats), Mise en relation (Producteurs,
+  Acheteurs, Offres, Besoins, Demandes, Collaborations, Commandes producteur, Avis,
+  Conversations), Boutique & marketplace (Boutique, Annonces marketplace), **Contenu du
+  site** (« Pages & blocs » — la liste de tous les textes et images du site, voir Phase
+  « Liste » —, puis Témoignages, Distinctions, Partenaires, Événements, Communauté),
+  Campagnes (Formulaires d'inscription, Prospects), Gestion (Membres, Infolettre, Journal
+  d'activité, Paramètres de paiement). Les badges (paiements à vérifier, annonces en attente,
+  questions signalées, prospects nouveaux…) sont des `getNavigationBadge()` de chaque resource.
+- **Règles métier inchangées et jamais dupliquées** : les écrans Filament appellent les mêmes
+  points d'entrée que l'ancien back-office — `App\Actions\Admin\{DecidePayment, HandleOrder,
+  ManageMember}` (extraits des anciens composants `Payments`/`Orders`/`Members`, qui les
+  utilisent aussi), `Payment::confirm()`/`reject()`, `ProducerProfile::verify()`,
+  `Collaboration`/`CropOrder::markDisputed()`/`resolveDispute()` (actions partagées
+  `App\Filament\Support\DisputeActions`), `Review::hide()`… La case « j'ai vérifié la
+  réception » reste obligatoire avant de confirmer un paiement. `Gate::before` inchangé : les
+  abilities « une partie agit » restent exclues (l'admin consulte, n'agit jamais à la place
+  d'une partie) — c'est pourquoi `ReviewResource::canCreate()` est `false`.
+- **Fichiers du disque `public`** : `App\Filament\Support\ManagesPublicFiles` (trait des pages
+  d'édition) recopie sur le disque une photo d'exemple livrée avec le site (`img/...`, sinon le
+  champ d'upload la viderait au premier enregistrement) et supprime le fichier remplacé ou
+  retiré ; `ManagesPublicFiles::deletePublicFiles()` à la suppression. Utilisé par Formations,
+  Boutique, Événements, Formulaires de campagne (et Partenaires à la suppression).
+- **CMS « Contenu du site »** (`SiteContentResource`, liste `/admin/contenu`, édition
+  `/admin/contenu/{key}`) : UNE liste de tous les blocs du site (onglets, interrupteur
+  « Affiché », ordre de l'accueil, blocs ajoutés — détail dans la Phase « Liste » plus bas ;
+  l'ancienne « une entrée de menu par section » n'existe plus). Le stockage reste UNE table
+  `site_contents`, une ligne par bloc — volontairement pas une table par section : c'est ce
+  qui garde l'invalidation du cache public en un seul endroit (`SiteContent::booted()`). Le
+  **formulaire est construit depuis `app/Livewire/Admin/content-sections.php`** (toujours la
+  source de vérité, aussi lue par `SiteContent` — ne pas supprimer ce fichier avec l'ancien
+  back-office, le déplacer). Paires FR/EN (EN facultatif = repli FR), listes éditées ligne
+  par ligne (colonnes Français | English), images + texte alternatif, répéteurs (cartes,
+  chiffres, étapes, vues : ajout, suppression, ordre, case « Affiché sur le site »).
+  `EditSiteContent` : convertit `src` (`storage/...` ↔ chemin du disque, copie des
+  `img/...`), **nettoie le HTML** (`Str::sanitizeHtml`, affiché brut sur le site — d'où la
+  vue `/evenements` qui gère `<br />`/entités pour son `<title>`), **fusionne** sur la
+  donnée stockée (seuls les champs du schéma sont réécrits) et enregistre par l'instance
+  (`update()` → cache public invalidé). 4ᵉ élément facultatif d'un champ du schéma =
+  options Filament (`editor => 'rich'`, `max`, `options`/`default` d'un `select`, `other`
+  d'un `link`, `when` d'un `url`) : les 3 textes légaux ont un éditeur riche et acceptent
+  100 000 caractères (l'ancien écran les plafonnait à 600).
+- **Campagnes** : `RegistrationFormResource` — les blocs « à points » sont des répéteurs,
+  convertis par `App\Support\RegistrationFormItems` (seule implémentation, aussi utilisée par
+  l'ancien éditeur) ; aperçu de la vraie page publique dans une modale (`iframe srcdoc`,
+  mobile/ordinateur) ; suppression refusée si des prospects existent.
+  `RegistrationLeadResource` : suivi nouveau → contacté → inscrit/abandonné, note, WhatsApp,
+  **import CSV** (`ImportRegistrationLeads`) et export.
+- **Téléchargements CSV** (infolettre, prospects, modèle d'import) : routes Laravel classiques
+  sous **`/admin/exports/*`** (mêmes noms `admin.*.export`), hors du groupe `/admin-ancien`.
+- **Limite d'upload** : `config/livewire.php` (nouveau, surcharge partielle) relève le plafond
+  des fichiers temporaires Livewire (12 Mo par défaut, qui bloquait toute vidéo de leçon) au
+  plus gros média autorisé (`MEDIA_VIDEO_MAX_MB`) et la durée d'envoi à 30 min. Chaque champ
+  garde sa limite propre. Côté serveur, `upload_max_filesize`/`post_max_size` doivent suivre.
+
+### Ancien back-office en sursis : `/admin-ancien`
+
+Toujours joignable (mêmes noms de routes `admin.*`, mêmes tests `tests/Feature/Admin/`) le
+temps que le client valide, avec un bandeau « Ancien back-office → ouvrir le nouveau ».
+**Aucun lien hors de cet ancien back-office ne doit y pointer** (redirection post-connexion,
+e-mails admin — qui ouvrent désormais la fiche Filament exacte : membre, commande, paiement,
+prospect —, bandeaux « Vue administrateur » de `Connect\Show`/`Collaboration\Show`/
+`CropOrder\Show`, lien « Retour à l'administration » du layout apprenant). À la validation :
+supprimer le groupe de routes, `app/Livewire/Admin/*` (sauf `content-sections.php`, à
+déplacer), `resources/views/livewire/admin/*`, `components/layouts/admin.blade.php`, les
+composants `<x-adm.*>` qui ne servent plus à l'espace apprenant, et les tests
+`tests/Feature/Admin/*` qui ciblent ces composants (leurs scénarios sont rejoués dans
+`tests/Feature/Filament/`).
+
+### Formations façon systeme.io
+
+- **Modules > leçons** (`formation_modules`, `lessons.formation_module_id`, `position`
+  relative au module ; une migration a créé un module « Contenu de la formation » pour chaque
+  formation existante). Module ou leçon désactivable (`is_active`) sans être supprimé.
+- **Accès** : ouverture **programmée** (`lessons.drip_days` = N jours après l'inscription) et
+  parcours **séquentiel** (`formations.sequential_access` : leçon suivante ouverte quand la
+  précédente est terminée). **Une seule source de vérité : `App\Support\Curriculum`**
+  (`lock()`, `canAccess()`, `progress()`, `resumeLesson()`, `next()`/`previous()`, etc. —
+  l'aperçu admin n'a aucun verrou). `LessonMediaController::ensureUnlocked()` renvoie 403 sur
+  la vidéo/la pièce jointe d'une leçon verrouillée ou masquée — un verrou n'est jamais
+  seulement visuel. `progressFor()` ne compte que les leçons visibles.
+- **Quiz** (`lessons.quiz_questions` JSON, `quiz_pass_percent`, `quiz_attempts`) : une leçon
+  quiz ne se coche pas à la main, elle est validée quand le quiz est réussi
+  (`Lesson::gradeQuiz()`, rate limit 10/min).
+- **Commentaires** sous les leçons (`lesson_comments`, activables par leçon, rate limit 5/min) ;
+  l'admin répond depuis « Questions des apprenants » (`LessonCommentResource`, notification
+  cloche `LessonCommentRepliedNotification`) ou masque.
+- **Certificat** (`certificates`, option `formations.certificate_enabled`) : émis
+  automatiquement à 100 % (`Certificate::issueIfEligible()`), page imprimable publique
+  `/certificats/{code}` (code `RDM-XXXX-XXXX`, `noindex`, `throttle`) qui sert aussi de
+  vérification d'authenticité.
+- **Page de vente** (`formations/show.blade.php`) : sous-titre, « ce que vous allez apprendre »,
+  programme dépliable, formateur, FAQ, CTA final (`formations.subtitle`, `learning_outcomes`,
+  `faq`, `instructor_*`, `show_module_titles`). Textes structurels traduits
+  (`site.formation.*`), contenu en français comme le reste du catalogue.
+- **Côté admin** : `FormationResource` (fiche : Informations / Page de vente / Parcours &
+  certificat) + **`ManageCurriculum`** (`/admin/formations/{slug}/programme`) : constructeur de
+  programme, glisser-déposer des modules et des leçons (`reorderModules`/`reorderLessons`, avec
+  contrôle d'appartenance), ajout/édition de leçon en modale (`Schemas\LessonForm` : vidéo
+  lien/Bunny/fichier, texte riche, pièces jointes, quiz, ouverture programmée, commentaires),
+  duplication (fichiers copiés), activation. `EnrollmentsRelationManager` : donner/retirer/
+  rétablir un accès à la main, journalisé (`activity('enrollment')`).
+- **Côté apprenant** : `Learner\CourseViewer` (barre latérale modules/leçons avec coches et
+  cadenas, `?lecon=` pour un lien direct, quiz, commentaires, bandeau de fin + certificat) ;
+  `Learner\Catalog` en deux onglets « Mes formations » / « Explorer ».
+- **`php artisan formations:notify-unlocked-lessons`** (planifiée 07:00) : prévient l'apprenant
+  dans la cloche quand des leçons programmées s'ouvrent pour lui — regroupé par formation et
+  par jour, rattrapage sur 3 jours, jamais deux fois la même ouverture, comptes suspendus et
+  inscriptions non validées ignorés.
+- `App\Support\RichText::toHtml()` : texte de leçon ancien (texte brut → `nl2br(e())`) ou
+  nouveau (HTML de l'éditeur riche → `Str::sanitizeHtml`).
+
+Tests : `tests/Feature/Filament/` (`FormationResourceTest`, `ConnectResourcesTest`,
+`OperationsResourcesTest`, `ContentResourcesTest`, `SiteContentResourcesTest`,
+`DashboardTest`), `tests/Feature/Learner/CoursePlayerTest.php`,
+`tests/Feature/Learner/DripNotificationsTest.php`. Les relation managers se chargent en
+différé : les tester directement (`Livewire::test(RM::class, ['ownerRecord' => …,
+'pageClass' => …])`), pas via le HTML de la page.
+
+## Panneau Filament « Mon espace » (`/mon-espace`, Phase Espace)
+
+Demande du client après le back-office : « je veux tous les tableaux de bord en Filament,
+pour tout le monde ». Deuxième panneau `App\Providers\Filament\EspacePanelProvider` (id
+`espace`), écrans dans `app/Filament/Espace/` (Pages, Resources, Livewire, Concerns, Auth,
+Support), vues dans `resources/views/filament/espace/`.
+
+- **Connexion / inscription / mot de passe oublié = pages Filament du panneau**
+  (`/mon-espace/connexion`, `/inscription`, `/mot-de-passe/oublie`) : `Espace\Auth\Login`
+  (un seul champ `login`, e-mail OU téléphone normalisé — mêmes règles que `LoginRequest`,
+  compte suspendu refusé avec message) et `Espace\Auth\Register` (e-mail/téléphone
+  `required_without`, unicité sur la valeur normalisée, `account_type`). Bouton Google,
+  retour au site et bascule FR/EN ajoutés par render hook (`filament/espace/auth/
+  before-form.blade.php`). **Ces écrans restent bilingues** comme les anciens : les routes
+  du panneau ne passent pas par le groupe `web` (donc pas par `SetLocale`) — le trait
+  `Espace\Auth\Concerns\UsesVisitorLocale` (`bootUsesVisitorLocale()` →
+  `SetLocale::applyFrom()`) applique le cookie `locale` à chaque requête de Login/Register/
+  RequestPasswordReset/ResetPassword, textes dans `lang/{fr,en}/guest.php`. Le reste du
+  panneau reste en français (comme l'ancien espace) — ne pas mettre `SetLocale` dans les
+  middlewares du panneau, les libellés Filament passeraient en anglais autour de nos
+  libellés français. Les anciennes URL `GET /login`, `/register`, `/forgot-password`
+  redirigent vers ces pages (`routes/auth.php`, avec `session()->reflash()` pour garder un
+  message d'erreur flashé — compte suspendu, échec Google) ; les `POST` d'origine
+  (`login`, `register`, `password.email`…) restent en place. Après connexion :
+  `Espace\Auth\Responses\LoginResponse` (page demandée, sinon admin → `/admin`, membre →
+  `/mon-espace`) ; `route('dashboard')` (`DashboardController`) fait le même aiguillage.
+- **Accès** : `User::canAccessPanel()` — `espace` = compte actif (admins compris : ils y
+  voient un lien « Administration » dans le menu utilisateur). Pages producteur/acheteur
+  gardées par les traits `RequiresProducerProfile`/`RequiresBuyerProfile` (renvoient vers
+  l'onboarding, équivalent des middlewares `producer`/`buyer` de l'ancien espace).
+- **⚠️ Ordre des middlewares (les deux panneaux)** : Laravel remonte `Authenticate` en tête
+  (priorité des middlewares) — un compte suspendu, pour qui `canAccessPanel()` est faux,
+  prenait donc un 403 sec au lieu d'être déconnecté avec un message. `EnsureUserIsActive`
+  est placé dans `->middleware([...])` juste après `ShareErrorsFromSession` **et** déclaré
+  `->persistentMiddleware()` (rejoué à chaque requête Livewire) ; `authMiddleware` =
+  `[Authenticate::class]` seul. Ne pas le redescendre après `Authenticate`.
+- **`EspacePage`/`EspaceResource`** (`app/Filament/Espace/Support/`) : `getUrl()` vise
+  TOUJOURS le panneau `espace` par défaut (appelée depuis un e-mail, une notification, une
+  page publique ou le back-office, Filament prendrait sinon le panneau courant/par défaut
+  `admin`) ; `getRelativeRouteName()` retire les `{param}` du nom de route
+  (`filament.espace.pages.acheteur.offres.commander`, pas `…offres.{offer}.commander`).
+  Toute nouvelle page du panneau doit étendre `EspacePage`. Inversement, une URL du
+  back-office appelée hors de `/admin` passe `panel: 'admin'` (`XResource::getUrl(...,
+  panel: 'admin')`).
+- **⚠️ Une action rendue seule (`{{ $this->xxxAction }}`) ne vérifie PAS sa visibilité** —
+  bug réel (un producteur voyait « Déclarer un paiement »). Dans les vues du panneau,
+  toujours `<x-espace::action :action="$this->xxxAction" />`. Les actions d'en-tête
+  (`getHeaderActions()`) sont filtrées par Filament, elles.
+- **Règles métier jamais dupliquées** : les écrans appellent les mêmes points d'entrée que
+  l'ancien espace — `DeclarePayment`, `CreateConnectionRequest`, `SendConversationMessage`,
+  `SendConnectionProposal`, `SubmitReview`, `CreateCropOrder`, `Curriculum`, transitions de
+  modèle (`ConnectionRequest`/`Collaboration`/`CropOrder::…`) derrière `authorize()`. Trois
+  actions extraites des anciens composants à cette phase, utilisées par les deux espaces :
+  `App\Actions\PlaceShopOrder` (commande boutique, modes `online`/`on_delivery`, plafond
+  de 3 commandes à la livraison ouvertes, anti-abus `delivery_strikes`, stock vérifié, une
+  déclaration de paiement refusée annule la commande — transaction), `PlaceListingOrder`
+  (demande sur une annonce, une seule ouverte par acheteur et par annonce) et
+  `AcceptConnectionRequest` (accepter → négociation → proposition initiale éventuelle →
+  confirmation).
+- **Écrans** : tableau de bord (`App\Support\MemberDashboard`, mêmes chiffres que
+  `Learner\Dashboard`), formations (`Catalog`, `CoursePlayer` — `?lecon=`, quiz,
+  commentaires, certificat —, `Progress`, `FormationCheckout`), boutique/marketplace
+  (`Marketplace`, `ShopCheckout`, `ListingCheckout`, `Orders`), communauté, profils
+  producteur/acheteur, offres/besoins (`CropOfferResource`, `BuyerNeedResource` + devis
+  comparés), demandes (`ProducerRequests`/`BuyerRequests`, `ConnectionRequestDetail` avec
+  le chat `Espace\Livewire\Conversation` — `wire:poll.5s`, carte de proposition),
+  `CollaborationDetail`, `CropOrderDetail`, `ContactOffer`/`RespondToNeed`/`OrderOffer`,
+  favoris, cloche (`Espace\Livewire\NotificationBell`, render hook `TOPBAR_END`). Petits
+  composants Blade anonymes `<x-espace::…>` (status, stat, stepper, order-summary,
+  history, admin-banner, callout, pay-instructions, action…).
+- **« Mon compte » = une seule page servie dans les DEUX panneaux** : `Espace\Pages\Account`
+  (`/mon-espace/compte`), aussi enregistrée dans le back-office (`->pages([Account::class])`,
+  `/admin/compte`, menu utilisateur — `shouldRegisterNavigation()` la garde hors de la
+  barre latérale admin). `/mon-compte` (`AccountRedirectController`, route `account`)
+  renvoie chacun vers la sienne ; l'ancien écran Livewire est sur `/mon-compte-ancien`
+  (nom `account.edit` conservé pour les anciens layouts).
+- **Liens** : tout lien hors des anciens espaces (e-mails, notifications, pages publiques,
+  back-office Filament) pointe vers les pages du panneau (`Page::getUrl([...])`), jamais
+  vers `route('learner.*')`. **Pas de `wire:navigate`** sur un lien d'une page publique
+  vers le panneau (changement de mise en page complet).
+- **Thèmes Vite (Tailwind v4, `@tailwindcss/vite`)** : `resources/css/filament/espace/
+  theme.css` et `resources/css/filament/admin/theme.css` (les deux importent le thème de
+  Filament et ajoutent leurs `@source`) — les classes Tailwind des vues sur mesure ne sont
+  générées que si leur fichier est couvert par un `@source`. Tailwind ne sert qu'à ces
+  deux thèmes ; les 4 mondes CSS du site n'en utilisent toujours pas.
+
+- **Corrigé au passage** : `User::$attributes` porte maintenant les valeurs par défaut de
+  la base (`role` apprenant, `status` actif, `delivery_strikes` 0). Depuis le retrait de
+  `role`/`status` du `$fillable` (Phase 20), un compte créé par `User::create()` les avait
+  à `null` EN MÉMOIRE — l'e-mail « nouveau membre » (`$user->role->label()`) plantait en
+  silence (try/catch) et l'admin n'était jamais prévenu d'une inscription. Invisible avec
+  `Mail::fake()` seul (le message n'est pas rendu) : les tests rendent désormais l'e-mail
+  (`$mail->render()`).
+
+Tests : `tests/Feature/Espace/` (`EspaceTestCase` — fixtures apprenant/producteur/acheteur/
+admin/tiers —, `PagesRenderTest`, `AuthTest`, `ActionsTest`, `AccountRoutingTest`). Dans un
+test Livewire d'une page du panneau : `Filament::setCurrentPanel(Filament::getPanel('espace'))`.
+
+## Accès aux formations façon systeme.io + menu selon le profil (Phase Accès)
+
+Retour client après la Phase Espace : « quelqu'un qui achète une formation voit trop de choses
+qui n'ont rien à voir avec ce qu'il a acheté » + vérifier que l'ajout d'élèves fonctionne comme
+systeme.io. Analyse faite en rendant les pages réelles, puis tout corrigé.
+
+- **Menu et tableau de bord selon ce que le membre a VRAIMENT** : `App\Support\MemberSpaces`
+  (calculé une fois par requête, `request()->attributes`, `forget()` pour invalider) décide des
+  entrées de la barre latérale de « Mon espace » (`shouldRegisterNavigation()` de chaque page).
+  Groupes : **Espace producteur** / **Espace acheteur** (seulement si le profil est activé),
+  **Formations** (si le membre suit/a payé une formation, ou s'il n'est ni producteur ni
+  acheteur), **Marketplace** (Marketplace, Mes commandes, Communauté — pour les producteurs/
+  acheteurs, ou qui a déjà acheté en boutique/sur une annonce ; la communauté seulement pour
+  producteurs/acheteurs), **Compte**. Les « Devenir producteur/acheteur » (+ badge « Activer »)
+  ne sont **plus** dans le menu : ils vivent dans « Mon compte » (cartes existantes) et sur le
+  tableau de bord d'un compte tout neuf (3 portes « Me former / Vendre / Acheter »,
+  `MemberSpaces::isNewcomer()`). **On ne masque que des entrées de menu** : chaque page reste
+  joignable par son adresse avec ses propres règles d'accès. Bandeau d'accueil du tableau de
+  bord selon le profil (un producteur ne lit plus « reprenez votre apprentissage ») ; l'encart
+  « Vous produisez ou recherchez… » est supprimé ; les événements ne s'affichent que s'il y en
+  a. « Mon compte » propose « Découvrir nos formations » à qui ne voit pas le groupe Formations.
+  Le bouton « Rejoindre le royaume » de l'en-tête public devient « Mon espace » pour un membre
+  connecté (`site.nav.my_space`).
+- **« Mes paiements »** (`Espace\Pages\MyPayments`, `/mon-espace/paiements`, groupe Formations) :
+  les paiements de FORMATIONS. « Mes commandes » ne montre plus que les paiements d'achats
+  (`order_id`) — tableau partagé `filament/espace/partials/payments-table.blade.php`.
+- **Parcours d'achat sans page d'erreur** : la page de vente (`formations/partials/cta`) suit la
+  situation réelle du visiteur (accès → « Accéder à ma formation » ; paiement en vérification →
+  bouton inactif + note ; accès expiré → « Renouveler mon accès » ; sinon → achat). Bug corrigé :
+  un membre connecté qui n'avait PAS acheté voyait « Accéder à ma formation » → 403.
+  `formations.start` (`/formations/{slug}/commencer`) : invité → **création de compte** (plus la
+  connexion) avec retour mémorisé (`url.intended`) vers le paiement ou le cours ; membre →
+  directement à destination. `CoursePlayer`/`FormationCheckout` redirigent au lieu d'un 403/404
+  (paiement en vérification → « Mes formations » ; à acheter/expiré → paiement ; déjà acheté →
+  cours ; gratuite → cours) via `HttpResponseException` dans `mount()`. « Mes formations »
+  (`Catalog`) liste aussi les formations en vérification de paiement et les accès expirés (une
+  formation dépubliée reste visible pour qui la suit). `Formation::openFreeAccessFor()` : seul
+  point d'ouverture d'une formation gratuite (catalogue + lecteur, ancien espace compris).
+- **Décision sur un paiement = cloche ET e-mail** : `DecidePayment` envoie aussi
+  `PaymentConfirmedNotification`/`PaymentRejectedNotification` (un compte « téléphone seul »
+  n'avait jusque-là aucun avis). Le bouton de l'e-mail de confirmation ouvre le **cours**, plus
+  le tableau de bord.
+- **Types d'accès** (`enrollments.access_type`, `App\Enums\EnrollmentAccess`) — les 3 choix de
+  systeme.io : **progressif** (le programme tel que configuré, valeur par défaut, donné par tout
+  achat), **complet** (aucune attente d'ouverture programmée), **partiel** (seulement
+  `enrollments.module_ids`). Toujours tranché par `App\Support\Curriculum::lock()` (nouveau
+  verrou `partial` ; en accès séquentiel, la leçon « précédente » se cherche parmi les leçons
+  ACCESSIBLES, sinon un module fermé bloquerait tout) — le verrou protège donc aussi les médias.
+  `Curriculum::lockHint()` = infobulle commune aux deux lecteurs.
+- **Durée d'accès** (`formations.access_days`, vide = à vie ; jamais pour une formation
+  gratuite) → `enrollments.expires_at`. **« A accès » = `Enrollment::scopeActive()`** (validée ET
+  non expirée) — `User::validEnrollments()`/`isEnrolledIn()` (donc `FormationPolicy::follow`),
+  `Curriculum`, le tableau de bord, « Ma progression » et la commande des leçons programmées s'y
+  appuient. Un accès expiré peut être racheté (`enroll` le permet) : `Enrollment::markValidated()`
+  ouvre une NOUVELLE période (`access_days` à partir d'aujourd'hui) mais **ne déplace jamais
+  `enrolled_at`** (= première ouverture, point de départ des leçons programmées) — un élève qui
+  renouvelle ne re-attend pas ses leçons. Un achat redonne toujours un accès « progressif » complet.
+- **Ajout manuel d'un élève** (`Formations\RelationManagers\EnrollmentsRelationManager`, règle
+  dans `App\Actions\Admin\GrantFormationAccess`) : membre existant OU **nouveau compte créé à la
+  volée** (nom + e-mail ou téléphone, via `ManageMember::create(..., sendWelcome: false)`, rôle
+  apprenant forcé), type d'accès, modules (partiel — toujours filtrés sur ceux de la formation),
+  fin d'accès (par défaut `access_days`), « Envoyer l'accès » (cloche
+  `FormationAccessGrantedNotification` + `FormationAccessGrantedMail`, un seul e-mail qui contient
+  le mot de passe temporaire d'un compte neuf). Actions de ligne : **Modifier l'accès**, **Renvoyer
+  l'accès** (option nouveau mot de passe temporaire — `ManageMember::resetPassword(...,
+  sendMail: false)`), retirer/rendre. Mot de passe temporaire toujours montré une fois à l'admin
+  (notification persistante). Colonnes type d'accès + fin d'accès (« Illimité »/« Expiré »).
+- **Leçons programmées** : `formations:notify-unlocked-lessons` ignore les accès expirés et
+  « complets », filtre par modules pour un accès partiel, et envoie aussi `LessonsUnlockedMail`
+  si l'élève a un e-mail (try/catch).
+- **Publication** : impossible de PASSER une formation en « publiée » sans au moins une leçon
+  active (`Formation::hasVisibleLessons()`, règle sur le champ statut + action « Publier » de la
+  liste). Une formation déjà en ligne reste modifiable.
+
+Tests : `tests/Feature/Espace/MemberMenuTest.php`, `tests/Feature/Espace/FormationAccessTest.php`.
+
+## Site public unifié — un seul site, un Marché, un accueil court (Phase « Site unifié »)
+
+Retour client : « si je vais sur marketplace j'ai l'impression d'avoir quitté le site », des
+héros tous différents (certaines pages sans héros), un accueil trop long alors qu'il doit
+présenter le site et renvoyer vers les vraies pages. Plan validé et appliqué tel quel
+(back-office, espace membre, données et règles métier hors périmètre).
+
+- **Un seul site** : `marketplace-layout` et `catalog-mode-tabs` supprimés ; les 5 écrans
+  du Marché utilisent `public-layout`. **Le Marché = une section à onglets** :
+  `<x-market-nav active="products|producers|needs|shop">` (Produits · Producteurs · Besoins
+  des acheteurs · Boutique officielle `/marketplace`), posé dans l'emplacement `top` du
+  bandeau des 4 pages, + bouton « Comment ça marche » qui ouvre une fenêtre (`#marketHowModal`,
+  `marketplace.js` : Échap, clic dehors, piège de focus, `aria-hidden`). Le lien « Marché »
+  de l'en-tête (`site.nav.connect`, `.nav-highlight`) reste allumé sur les quatre. Pied de
+  page : colonne « Le Marché » dédiée.
+- **Une famille de bandeaux** : `<x-page-hero>` (`resources/views/components/page-hero.blade.php`)
+  sur TOUTES les pages publiques sauf l'accueil (qui garde sa grande photo plein cadre).
+  Variantes `default` (pages principales : texte + photo encadrée + boutons + chiffres réels),
+  `search` (catalogues : barre de recherche à la place des boutons), `detail` (fiches
+  formation/produit/producteur), `compact` (Contact, textes légaux, 403/404 — sans photo).
+  Fil d'Ariane commun (« Accueil » ajouté d'office, `site.crumbs`). Emplacements `top`,
+  `heading` (titre HTML, ex. Événements), défaut, `actions`, `stats`, `after` (ex. compte à
+  rebours des événements), `media` (ex. galerie de la fiche produit, sceau Placali). La
+  section qui suit un bandeau prend `.section.after-hero` (padding réduit). Les anciens
+  héros propres à chaque page (`.mkt-hero`, `.events-hero`, `.contact-hero`, `.error-page`,
+  sections `.placali`/`.founder`) et leur CSS sont supprimés.
+- **Accueil en 8 blocs** (`HomeController` ne charge plus que 3 formations, 3 témoignages et
+  les 2 compteurs réels) : héros (boutons → `/formations` et `/produits`), bandeau
+  « Ils nous distinguent », les 4 portes (piliers CMS ; liens fixes dans la vue : Formations,
+  Le Marché `/produits`, Boutique officielle `/marketplace`, Placali), mission + chiffres +
+  lien vers le fondateur, 3 formations + « Voir toutes les formations », **Le Marché**
+  (`id="marche"`, fond sombre, compteurs §8.1, boutons Je suis producteur/acheteur, les 4
+  étapes `<x-market-steps>` lues dans `marche.steps` — plus de grille de produits), 3
+  témoignages + lien vers `/communaute`, appel final. Placali, fondateur, distinctions et
+  boutique ne sont plus sur l'accueil, ils gardent leurs pages.
+- **CMS** (`content-sections.php`) : nouvelle section **`marche`** (groupe **« Contenu du site ·
+  Pages »**, nouveau — `SiteContentResource::NAV_GROUPS['pages']`) : titres/accroches des
+  pages Produits/Producteurs/Besoins, titre/accroche de « Comment ça marche » et étapes
+  (répéteur libre). `producteurs_section` (section « Le Marché » de l'accueil) perd
+  `opportunities`/`relation_text`/`catalog_*` ; `marketplace_section` devient les titres de
+  la Boutique officielle (plus d'image) ; le bouton de `placali` mène désormais à Contact
+  depuis la page `/placali` (un ancien audit interdit d'y promettre une commande en ligne).
+  Migration `2026_12_28_000001_restructure_public_site_content` : crée `marche` si absente
+  et ne remplace un texte que s'il est encore la valeur d'origine (un texte personnalisé
+  par l'équipe est gardé), écriture par instance (`save()`) pour invalider le cache.
+  `placali.image_bg` n'est plus affichée nulle part (champ laissé en place).
+- **Textes structurels** (jamais en dur) : `lang/{fr,en}/site.php` → `crumbs`, `market.*`
+  (onglets, « Comment ça marche », compteurs `trans_choice`, badge « Producteur vérifié »),
+  `home.*`, `errors.*` (403/404), `legal.pending`, `founder.*`, `placali.contact_button`,
+  `footer.*`. Les pages 403/404 sont désormais traduites (repli FR si la route n'a pas
+  traversé `SetLocale`).
+- **Boutons** : même pilule partout sur le site public — `.btn` (vitrine) et
+  `.mkt-site .mkt-btn` (contenu du Marché, rayon 999px).
+- Corrigés au passage : cartes témoignages rétrécies par la marge par défaut de `<figure>`
+  (`.quote{margin:0}`) ; onglets du Marché en grille 2 × 2 sous 640px.
+- **Captures d'écran sans fenêtre** (outil de vérification, pas le site) : Chrome headless
+  impose une largeur minimale (~500px) — pour un rendu mobile 390px, capturer la page dans
+  une `<iframe>` de 390px ; un profil Chrome réutilisé peut garder une image corrompue en
+  cache (portrait vide) — utiliser un profil neuf.
+
+Tests : `tests/Feature/PublicPagesTest.php` (`test_the_market_pages_share_one_tab_bar`,
+`test_every_public_page_opens_with_the_shared_page_hero`, liens du héros et des 4 portes de
+l'accueil, bouton Placali → Contact), `tests/Feature/HomePageTest.php`
+(`test_home_is_trimmed_to_its_presentation_blocks` — ordre des 8 blocs, sections retirées,
+≤ 3 formations/témoignages, étapes du Marché), `tests/Feature/Public/ProductShowTest.php`
+(en-tête/pied de page communs), `tests/Feature/RestructureSiteContentMigrationTest.php`.
+
+## Un bandeau modifiable par page (Phase « Bandeaux »)
+
+Demande client : « chaque page du site doit avoir un hero, modifiable dans le back-office ».
+Toutes les pages publiques avaient déjà `<x-page-hero>` (Phase Site unifié), mais une partie
+de leurs textes (boutons, sur-titres de secours, Contact, textes légaux, erreurs) restait
+dans les vues ou dans `lang/`.
+
+- **Une entrée par page dans Contenu du site · Pages** (depuis la Phase « Liste » : une ligne
+  par page dans l'onglet « Pages du site » de la liste « Contenu du site »), dans l'ordre du menu du site :
+  Page Formations (`formations_page`, nouvelle), Pages du Marché (`marche`), Page Boutique
+  officielle (`marketplace_section`), Page Communauté (`communaute_page`, nouvelle), Page
+  Événements (`evenements_section`), Page Placali du Roi, Page du fondateur, Distinctions
+  (titres), Page Contact (`contact`, nouvelle), Textes légaux (`legal`), Pages d'erreur
+  (`erreurs`, nouvelle). Les champs du bandeau sont libellés « Bandeau — … ». La destination
+  d'un bouton reste fixe dans la vue, seul son texte change. Les fiches (formation, produit,
+  producteur) prennent leur bandeau dans l'élément lui-même ; la page de campagne
+  `/inscription/{slug}` se règle dans « Formulaires d'inscription ».
+- **Accueil et page dédiée séparés** : `formations_section` (sans photo) et `communaute`
+  (sur-titre + titre seulement) ne servent plus qu'aux blocs de l'accueil ; avant, ils
+  pilotaient aussi les bandeaux de /formations et /communaute, si bien qu'une modification
+  touchait deux endroits.
+- **Secours** : dans chaque vue, un champ vide affiche le texte par défaut des fichiers de
+  langue (`site.pages.*`, `site.contact.*`, `site.legal.*_title`, `site.errors.*`,
+  `site.founder.formations_button`, `site.placali.contact_button`) — motif
+  `filled($x[$f] ?? null) ? $x[$f] : __('…')`, jamais `??` (une chaîne vide ne déclencherait
+  pas le secours).
+- **`SiteContent::LANG_DEFAULTS`** (champ → clé de langue) + `SiteContent::bilingualFromLang()` :
+  ces champs sont pré-remplis en français ET en anglais (entités décodées) par
+  `SiteContentSeeder` et par la migration `2026_12_28_000002_add_page_hero_content`. Celle-ci
+  crée les sections manquantes en RECOPIANT les textes et la photo déjà saisis dans les
+  sections de l'accueil (traduction comprise), retire de l'accueil ce qui n'y est plus
+  affiché, ne remplit un champ que s'il est vide, et écrit par instance (`save()`).
+- **Pages d'erreur** : composant `<x-error-page code kind>` (bandeau compact, boutons dans
+  l'emplacement par défaut, `rescue()` autour de la lecture CMS) pour 403, 404 et les
+  nouvelles 419 (page expirée) et 429 (trop de tentatives). 500/503 restent celles de Laravel :
+  elles doivent s'afficher même base de données en panne. `erreurs` n'a pas d'adresse :
+  `nav.preview => null`, et `SiteContentResource::previewUrlFor()` renvoie alors `null`, ce
+  qui masque le bouton « Voir sur le site ».
+
+Tests : `tests/Feature/PageHeroContentTest.php` (chaque texte de bandeau modifié par
+l'instance apparaît dans le bandeau de sa page, 33 cas ; secours si champ vide ; anglais
+pré-rempli ; 419/429 dans le layout du site), `tests/Feature/PageHeroContentMigrationTest.php`,
+`SiteContentResourcesTest` (aperçu par page, pas de bouton « Voir sur le site » sur les pages
+d'erreur).
+
+## Mise en relation en 4 étapes + bandeaux façon accueil (Phase « Simple »)
+
+Retour client : « je trouve ça très sophistiqué et très long, rends-le facile et très
+simple » + « fais les héros pro, comme pour l'accueil — trop de héros différents, le site
+fait bizarre ». Option choisie par le client : **parcours en 4 étapes**.
+
+### Le parcours : Demande → Discussion → Accord → Reçu (+ avis)
+
+- **Un seul bouton « Commander »** sur chaque offre (`site.market.order_button` — fiche
+  produit, fiche producteur, catalogue, cartes d'offre de « Mon espace », ancien tableau de
+  bord) → `Espace\Pages\ContactOffer` (titre « Commander », bouton « Envoyer ma
+  commande »), qui ouvre une `ConnectionRequest` avec discussion. Les anciens « Demander un
+  devis » / « Passer une commande » / « Négocier » n'existent plus. `OrderOffer` (page) et
+  la route `learner.buyer.crop-orders.create` **redirigent** vers `ContactOffer`.
+- **Une seule page par affaire** : `Espace\Pages\ConnectionRequestDetail`. Stepper à 4
+  étapes (`ConnectionRequest::STAGES` + `stage()` → `['index', 'terminal']`, l'accord et sa
+  réception compris), une phrase « prochaine étape » (`nextStep()`), le chat, puis, une fois
+  l'accord conclu, un **bouton WhatsApp vers l'autre partie** (paiement et livraison se
+  règlent entre eux, hors du site), « J'ai bien reçu la marchandise » (acheteur), « Annuler
+  l'accord », l'avis une fois terminé. Admin : lecture seule + « Signaler un litige » (sur
+  l'accord). `CollaborationDetail` n'est plus qu'une **redirection** vers cette page (les
+  anciens liens d'e-mails/notifications continuent de marcher).
+- **`Collaboration` = « l'accord »** (le nom de table reste) : statuts réduits à
+  `en_cours` (« Accord conclu ») / `terminee` / `litige` / `annulee`. **Retirés** : la
+  déclaration/confirmation/contestation de paiement et les 4 étapes de livraison
+  (`CollaborationPayment`, `CollaborationDelivery`, `CollaborationDeliveryStatus`, leurs
+  events/listeners/notifications/mail `CollaborationPaymentDeclared*`/
+  `CollaborationDeliveryStepMarked*`). À la place : `Collaboration::markReceived(User)`
+  (acheteur seul, depuis `en_cours`) → `terminee` + `completed_at` + event
+  `CollaborationReceived` → `CollaborationReceivedNotification` (cloche du producteur, pas
+  d'e-mail) ; `whatsappLinkFor(User)` (partie seulement, pas une fois annulé).
+  `CollaborationPolicy::markReceived` ; `Gate::before` exclut `markReceived`/`cancel` sur un
+  accord (`$collaborationPartyOnly`). `CollaborationPaymentStatus` est **gardé** (utilisé par
+  `CropOrderPayment`). Migration `2026_12_28_000003_simplify_collaborations` : anciens
+  statuts → `en_cours` (livraison confirmée → `terminee`) ; tables
+  `collaboration_payments`/`collaboration_deliveries` **gardées en archive**, plus lues.
+  Les sections « Collaboration » et « Notifications » plus haut décrivent l'ancien parcours :
+  ce qui concerne paiement/livraison n'est plus vrai.
+- **`CropOrder` en sursis** : plus aucune commande structurée ne peut être créée
+  (formulaire supprimé, `CreateCropOrder` gardé pour les tests et les commandes
+  existantes). Les commandes déjà en cours restent consultables (`CropOrderDetail`, « Mes
+  commandes » — sections « Anciennes commandes » affichées seulement s'il y en a, tuile
+  « Anciennes commandes » du tableau de bord idem). À supprimer quand il n'y en a plus.
+- **Vocabulaire** : statuts de demande « En discussion », « Proposition à valider »,
+  « Accord conclu » ; tableau de bord « Accords en cours », « Mes affaires en cours » ;
+  back-office « Accords conclus » (`CollaborationResource`, lien « Ouvrir l'affaire »).
+- **Bugs corrigés au passage** : (1) liens WhatsApp — l'ancien code retirait le 0 initial,
+  or les numéros ivoiriens ont 10 chiffres depuis 2021 et gardent ce 0 à l'international
+  (+225 07…) : lien vers un mauvais numéro. Un seul helper `PhoneNumber::whatsappNumber()`/
+  `whatsappUrl()`, utilisé par `Order`, `PlaceListingOrder`, `ContactMessage`,
+  `RegistrationLead`, `CropOrder`, `Collaboration`. (2) « Commander » pré-remplissait le
+  prix UNITAIRE comme prix TOTAL : `CropOffer::indicativeTotalFor($qty)` (palier de prix
+  applicable, sinon prix indicatif × quantité).
+- **« Comment ça marche »** (`marche.steps`) : les 4 étapes Commandez / Discutez /
+  Mettez-vous d'accord / Confirmez la réception (seeder + migration
+  `2026_12_28_000004_update_market_steps`, qui ne remplace que des étapes jamais modifiées).
+
+### Tous les bandeaux dans le style de l'accueil
+
+- `<x-page-hero>` : **grande photo plein cadre + même voile sombre (`.hero-scrim`) + texte
+  clair ancré en bas**, sur TOUTES les pages (plus de photo encadrée ni de fond crème). La
+  variante ne change que la hauteur/la taille du titre (`default`, `detail`, `search`,
+  `compact`). Sans photo, une photo du site par défaut. Emplacements : `top`, `heading`,
+  défaut, `actions`, `stats`, `after`, **`background`** (remplace la photo — galerie de la
+  fiche produit, dont les vignettes dans `after` changent la photo de fond) et **`aside`**
+  (élément décoratif à droite, masqué sur mobile — sachet + sceau du Placali). L'ancien
+  emplacement `media` n'existe plus. Boutons `.btn.ghost`, pastilles de filtre, fil
+  d'Ariane, chiffres et infos clés ont leur version claire sous `.page-hero`.
+- **Nouvelles photos de fond modifiables** (Contenu du site · Pages) : `marche.products_image`
+  / `producers_image` / `needs_image`, `marketplace_section.image`, `contact.image`,
+  `legal.image` (les 3 pages), `erreurs.image` ; `placali.image_bg` est de nouveau affichée
+  (fond du bandeau), `image_product` = le sachet à droite. Photos par défaut dans le seeder
+  et la migration `2026_12_28_000005_add_page_hero_images` (seulement si le champ est vide).
+
+Tests : `tests/Feature/Espace/FourStepJourneyTest.php` (étapes, WhatsApp après l'accord,
+prix total pré-rempli, paliers), `tests/Feature/Connect/CollaborationTest.php` (réécrit :
+réception, WhatsApp, admin jamais à la place d'une partie), `tests/Unit/PhoneNumberTest.php`
+(format WhatsApp), `tests/Feature/MarketStepsMigrationTest.php`,
+`tests/Feature/PageHeroImagesTest.php`.
+
+## Refonte visuelle « Terre & prestige » (Phase « Design »)
+
+Retour client : « moi j'aime pas trop ce que je vois » (polices, couleurs, animations). Trois
+maquettes montrées (A « Terre royale », B « Agritech moderne », C « Prestige ») ; consigne :
+« prenez les bonnes choses ». Mélange appliqué — aucune donnée, route ni règle métier touchée.
+
+- **Typographie** : retour de **Fraunces** pour les grands titres (`h1`/`h2`, titres des
+  piliers, chiffres, citations, prix, nom de marque), **Plus Jakarta Sans** pour tout le reste
+  (texte, boutons, menus, titres de cartes). Variables `--serif`/`--sans` dans `vitrine.css`.
+  Le lien Google Fonts de `public-layout` ne charge plus que ces deux familles (Manrope retiré).
+  L'italique `<em>` saisi dans le CMS ressort en doré dans les bandeaux.
+- **Couleurs** (`vitrine.css` `:root`) : fond de page plus clair (`--cream:#faf6ec`), cartes
+  blanches (`--paper:#fff`), sections alternées `.section.tint` (`--tint`). **`--gold-ink`
+  (#8a5f14)** pour tout TEXTE doré sur fond clair (sur-titres, libellés) — le doré d'origine
+  `--gold` ne fait que 2,5:1 sur fond clair ; il reste pour boutons/filets/texte sur fond
+  sombre. Sur fond sombre les chiffres et `<em>` utilisent `#e9c46a`.
+- **Signature « pagne »** (`--pagne`, bandes terre/or/vert) : sous le bandeau de l'accueil et
+  de chaque `<x-page-hero>` (`::after`), en haut du pied de page (`::before`, retiré quand la
+  page n'est faite que du bandeau) et en miniature devant chaque sur-titre (`.eyebrow::before`).
+  Ne pas l'utiliser ailleurs : elle doit rester un repère.
+- **Cartes** (`.pillar`, `.course`, `.offer`, `.quote`, `.event-row`, et `.mkt-site
+  .mkt-product-card`/`.mkt-supplier-card` dans `marketplace.css`) : blanches, rayon ~20-22px,
+  ombre douce `--shadow-sm`, se soulèvent au survol et leur photo zoome. Toute la carte
+  pilier est cliquable (lien étendu). Rien de tout ça sous `prefers-reduced-motion`.
+- **En-tête** : transparent (léger dégradé sombre) au-dessus d'un bandeau photo
+  (`body:has(.hero,.page-hero)`), plein dès qu'on fait défiler — reste plein sans `:has()`.
+  Toute nouvelle page publique doit donc commencer par un bandeau sombre.
+- **Animations** : la frappe du titre de l'accueil (`typeHero`, demande explicite d'origine)
+  ne tape plus qu'**une fois** (plus de boucle effacer/retaper toutes les 2 s, qui rendait le
+  titre illisible) ; `aria-label` garde le titre complet pour les lecteurs d'écran. Photo des
+  bandeaux qui recule doucement à l'arrivée, texte des bandeaux en cascade, cartes des grilles
+  qui arrivent l'une après l'autre (`.reveal.stagger`, animation en remplissage `backwards`
+  pour ne pas bloquer le survol). Tout est coupé sous `prefers-reduced-motion`.
+- **Espacements** : `--section` réduit (clamp 3,75 → 6,5rem), textes des cartes agrandis.
+- **Panneaux Filament** (admin + Mon espace) : `App\Filament\Support\BrandColors::primary()`
+  remplace `Color::hex('#2f7a41')` — Filament recalculait la gamme et le vert des boutons
+  sortait plus clair et plus « fluo » que celui du site ; la nuance 600 est maintenant
+  exactement `--leaf`. `filament-admin.css` (chargé par les deux panneaux) : titres de page et
+  nom de marque en Fraunces, pages de connexion/inscription sur fond crème avec la bande
+  pagne en haut de la carte.
+- Corrigé au passage : sous `prefers-reduced-motion`, les noms du bandeau « Ils nous
+  distinguent » se collaient (`.marquee` sans `gap`).
+- **Visionneuse du sachet de Placali** (demande client : « voir tous les côtés du produit »)
+  — emplacement `aside` du bandeau de `/placali` : les photos du sachet sous plusieurs
+  angles, empilées ; on passe de l'une à l'autre par une rotation 3D (`rotateY`, sens
+  `--pv-dir`) comme si on tournait le sachet dans la main, + léger basculement qui suit la
+  souris. Vignettes, flèches, flèches du clavier, glisser du doigt ; rotation automatique
+  toutes les 4,5 s (pause au survol/focus/onglet caché, arrêtée dès que le visiteur prend la
+  main, jamais sous `prefers-reduced-motion` où ce n'est plus qu'un fondu). La légende n'est
+  annoncée aux lecteurs d'écran (`aria-live`) qu'après une action du visiteur. Code :
+  `[data-product-viewer]` dans `vitrine.js`, `.product-viewer`/`.pv-*` dans `vitrine.css`.
+  Photos = **répéteur CMS `placali.views`** (nom de la vue + photo, ordre = ordre
+  d'affichage), qui remplace l'ancien champ unique `image_product` (encore lu en secours si
+  aucune vue). Migration `2026_12_28_000006_add_placali_product_views` : 3 vues par défaut
+  (Face avant / En main / Au champ — les seules photos du sachet livrées), une photo du
+  sachet déjà téléversée devient la 1re vue ; ne touche pas des vues déjà saisies. Pour le
+  vrai effet « tous les côtés », l'équipe doit ajouter des photos du dos et des côtés. Le
+  composant `<x-page-hero>` ne met plus `aria-hidden` sur `aside` (contenu interactif) et
+  l'affiche sous le texte sur mobile au lieu de le masquer.
+- **Dos du sachet + fiche produit** (à partir de la photo de l'étiquette du dos fournie par
+  le client) : vue **« Dos »** (`img/placali-dos.jpg`) insérée après « Face avant » — c'est
+  un **montage** (photo de face retournée, étiquette du dos posée en perspective à la place
+  de celle de devant), à remplacer par une vraie photo du dos quand l'équipe en a une. Le
+  texte de l'étiquette, illisible sur une petite photo, est repris en **fiche produit** sous
+  le bandeau (`#fiche`, `.placali-info*` dans `vitrine.css`) : champs CMS `placali.
+  info_eyebrow`/`info_title`/`description`/`ingredients` (liste)/`conservation`/`origin`/
+  `prep_title`/`prep_steps` (liste)/`water`, intitulés « Fiche produit — … » ; chaque bloc
+  vide est masqué, toute la fiche l'est si description ET étapes sont vides. Intitulés fixes
+  (Ingrédients, Conservation, Origine, Quantité d'eau) dans `site.placali.*`. Le téléphone et
+  les logos partenaires de l'étiquette ne sont volontairement pas repris. Migration
+  `2026_12_28_000007_add_placali_back_and_product_sheet` : remplit la fiche en FR + EN
+  champ par champ si vide, et n'insère « Dos » que si les vues 2 et 3 sont encore celles
+  d'origine (comparées par **nom de fichier** : un enregistrement dans le back-office recopie
+  `img/…` en `storage/site-content/seed-…-<nom>`).
+- **Sachet en 3D, construit avec Blender** (demande client : « que ça marche avec Blender +
+  Claude », comme les sachets animés vus sur TikTok) — une vue **« En 3D »** en tête de la
+  visionneuse de `/placali`, avant les photos du CMS : le vrai modèle du sachet, que le
+  visiteur fait tourner du doigt/à la souris (avec élan) ou aux flèches gauche/droite quand
+  il a le focus ; sinon il tourne lentement en flottant (ombre au sol qui suit,
+  `--pv-lift`). Sous `prefers-reduced-motion` : ni rotation automatique, ni flottement, ni
+  élan. Tant que la vue 3D existe, la visionneuse ne change plus de vue toute seule et
+  glisser tourne le sachet au lieu de changer de photo.
+  - **Modèle** : `public/models/placali-du-roi.glb` (≈ 1 Mo, textures JPEG intégrées) +
+    **affiche** `placali-du-roi.webp` (rendu Blender, même cadrage que la caméra 3D :
+    montrée pendant le chargement, et seule si le navigateur n'a pas de WebGL2 ou si le
+    chargement échoue — la visionneuse retrouve alors son défilement de photos). Réglage
+    `config/media.php` → `placali_model`/`placali_model_poster` ; la vue n'apparaît que si
+    le fichier existe (vider le réglage la retire). C'est un **fichier livré avec le site**,
+    pas un contenu du CMS — les photos, elles, restent dans Contenu du site.
+  - **Sources versionnées** dans `resources/3d/placali/` (`build_pouch.py` + `tex-front.jpg`/
+    `tex-back.jpg` + `README.md`) : tout est généré par script (`blender -b
+    --factory-startup -P resources/3d/placali/build_pouch.py -- <sortie> glb stills
+    turntable`), reproductible à l'octet près ; le README explique comment changer
+    l'étiquette et refaire l'affiche (recadrage `ZOOM` 1,15). Le même script produit les
+    rendus PNG transparents et la vidéo 360° (`placali-du-roi-360.mp4`) pour les réseaux.
+  - **three.js** (`npm`, dépendance comme Leaflet) chargé par **import dynamique**
+    (`resources/js/product-3d.js`, morceau séparé d'environ 160 Ko compressés) seulement si
+    `[data-product-3d]` est dans la page et après l'événement `load` — jamais sur les autres
+    pages. Boucle d'affichage arrêtée hors écran, onglet caché ou vue 3D non active ;
+    nettoyage WebGL si la page est quittée.
+  - **CSP** : `connect-src 'self' blob:` (au lieu de `'self'`) — `GLTFLoader` lit les images
+    intégrées au modèle par `fetch()` sur une adresse `blob:` créée par la page elle-même.
+    Rien d'autre n'a changé dans la CSP.
+  - Vérifier en vrai : Chrome sans fenêtre n'a pas de carte graphique (rendu logiciel
+    SwiftShader, `--use-angle=swiftshader --enable-unsafe-swiftshader`) → le modèle y met
+    ~15 s à s'afficher (≈ 1 s sur un vrai téléphone ou ordinateur) ; attendre ~30 s avant
+    la capture.
+
+## « Contenu du site » en liste : modifier, masquer, ajouter (Phase « Liste »)
+
+Demande client : « les contenus du site devraient être en liste, comme ça je peux modifier,
+masquer du site ou encore ajouter d'autres ». Avant : une entrée de menu par section
+(~22 entrées dans 3 groupes), chacune ouvrant un formulaire ; impossible de masquer quoi que
+ce soit, d'ajouter un bloc, ou de changer le nombre de cartes/chiffres (répéteurs « fixes »).
+
+- **Une seule entrée de menu**, « Pages & blocs » (groupe « Contenu du site », avec les
+  listes Témoignages/Distinctions/Partenaires/Événements/Communauté). La liste
+  (`ListSiteContents`) a 3 onglets (`SiteContentResource::TABS`) : **Accueil**, **Pages du
+  site** (colonne Page), **Réglages généraux** (SEO, en-tête, pied de page, pages
+  d'erreur). Chaque ligne : interrupteur **« Affiché »**, Modifier, Voir sur le site ;
+  Supprimer pour un bloc ajouté seulement. Une ligne masquée est grisée.
+- **Colonnes ajoutées à `site_contents`** (migration `2026_12_28_000008_add_layout_columns_to_site_contents`) :
+  `page` (`SiteContent::PAGES`), `kind` (`section` = prévu par le site, schéma dans
+  content-sections.php ; `bloc` = bloc libre, clé `bloc-…`, schéma
+  `SiteContent::blockSchema()`), `is_visible`, `placement` (bloc libre hors accueil : `top`
+  sous le bandeau / `bottom` en bas de page). `position` = ordre dans la liste ; sur l'accueil
+  c'est l'ordre de la page. La migration donne à chaque section sa page et sa position par
+  défaut (`SiteContent::defaultPage()`/`defaultPosition()`, l'ordre du site ne bouge pas).
+- **Qui peut être masqué** : seules les sections marquées `hideable` dans le schéma
+  (bandeau « Ils nous distinguent », portes, raison d'être, chiffres, sections Formations /
+  Le Marché / Communauté de l'accueil, appel à l'action, distinctions de la page du
+  fondateur) et les blocs libres. Jamais un bandeau de page, l'en-tête, le pied de page ni
+  un réglage. Garde-fou dans `SiteContent::booted()` (`saving`), quel que soit le chemin
+  d'écriture, et interrupteur désactivé côté serveur dans la liste. Masquer ne perd rien :
+  le contenu reste en base.
+- **Ordre de l'accueil** : bouton « Changer l'ordre » de l'onglet Accueil seulement
+  (`reorderable` conditionnel) ; le glisser-déposer de Filament écrit en masse, donc
+  `afterReordering` appelle `SiteContent::normalizeHomeOrder()`, qui renumérote 10, 20, 30…
+  par l'instance (cache vidé) et remet le bandeau principal en tête. `home.blade.php` n'est
+  plus qu'une boucle : bandeau principal, puis `SiteContent::homeLayout()` (blocs affichés
+  dans l'ordre, sections ET blocs libres) ; chaque section = `resources/views/home/sections/{clé}.blade.php`.
+- **« Ajouter un bloc »** (page, emplacement, titre → `SiteContent::createBlock()`, puis la
+  page d'édition) : sur-titre, titre, texte riche, photo à gauche/droite, fond clair / crème /
+  vert foncé, bouton vers une page du site (`SiteContent::LINK_TARGETS`) ou « Autre
+  adresse » (`/chemin` ou `http(s)://…` seulement : règle `regex` du champ ET
+  `SiteContent::safeUrl()`/`linkUrl()` à l'affichage — jamais `javascript:`, jamais
+  `//autre-site`). Sur l'accueil, un nouveau bloc se range juste avant l'appel à l'action.
+  Changer la page d'un bloc le range à la fin de sa nouvelle page (`SiteContent::moveBlock()`).
+  Supprimer un bloc supprime sa photo téléversée. Affichage : `<x-custom-block>` (texte
+  re-nettoyé à l'affichage), `<x-custom-blocks page placement>` posé sous le bandeau et en
+  bas de page de Formations, Produits, Producteurs, Besoins, Boutique officielle, Communauté,
+  Événements, Placali, fondateur, Contact (`:reveal="false"` dans les 3 pages Livewire :
+  l'animation d'apparition ajoute une classe côté navigateur qu'un rafraîchissement Livewire
+  retirerait). CSS `.custom-block*` dans `vitrine.css`.
+- **Éléments de liste** (répéteurs) : ajoutables, supprimables, réordonnables (glisser ou
+  flèches), plafonnés (`max` du schéma : 8 cartes, 6 chiffres, 8 étapes, 12 vues), et chacun
+  a sa case « Affiché sur le site » (clé `visible`, filtrée par `SiteContent::payload()`).
+  Les **portes de l'accueil** ont maintenant leur page de destination (`link`) et le texte
+  de leur lien (`link_label`) — avant, fixés dans la vue selon le rang de la carte, ce qui
+  rendait impossible d'en ajouter/réordonner une ; la migration les a remplis rang par rang
+  (un lien déjà choisi n'est jamais remplacé), la vue garde l'ancien lien par rang en secours.
+- **Champs « liste »** (menu, ligne de confiance, mentions, atouts, ingrédients, étapes de
+  préparation) : un tableau Français | English, une ligne par entrée, au lieu de deux zones
+  « une entrée par ligne ». Stockage inchangé (`{"fr": [...], "en": [...]}`, colonnes
+  alignées) ; `SiteContent::localizeList()` reprend désormais le français **ligne par
+  ligne** quand une traduction manque (avant : liste anglaise entière ou rien).
+- **Nouveaux types de champ du schéma** : `link` (une page du site), `url` (adresse
+  saisie), `select` (choix fixe) — valeurs simples, jamais traduites. L'ancien back-office
+  (`cms-field.blade.php`) sait les afficher.
+- **Corrigés au passage** : (1) les liens « Modifier » de l'ancienne liste pointaient vers
+  `/admin/contenu/{id}` alors que la page d'édition est liée par `key` → 404 ;
+  `SiteContent::getRouteKeyName()` = `key`. (2) La CSP bloquait le « worker » que le champ
+  photo de Filament (FilePond) crée depuis une adresse `blob:` pour l'aperçu → ajout de
+  `worker-src 'self' blob:` (`SecurityHeaders`, testé dans `HardeningTest`). (3) Le titre
+  de la liste s'affichait « Contenu Du Site » (`$hasTitleCaseModelLabel = false`).
+
+Tests : `tests/Feature/Filament/SiteContentResourcesTest.php` (menu unique, onglets,
+masquer/afficher et effet sur le site, bandeau jamais masquable, glisser-déposer → ordre de
+l'accueil, réordonnancement seulement sur l'onglet Accueil, ajout d'un bloc avant l'appel à
+l'action, bloc complet sur sa page, adresse du bouton refusée si dangereuse, bloc masqué /
+déplacé / supprimé avec sa photo, seuls les blocs se suppriment, éléments ajoutés / masqués /
+plafonnés, listes ligne par ligne avec repli FR, portes vers la page choisie),
+`tests/Feature/SiteContentLayoutMigrationTest.php`.
+
+## Sécurisation du site (Phase « Sécurité »)
+
+Demande client : « sécurise le site ». Audit complet (routes et protections, configuration,
+envois de fichiers, HTML affiché, SQL, droits d'accès, redirections, dépendances), puis
+correctifs. Rien trouvé côté SQL (tout est lié par paramètres), droits d'accès des espaces
+(chaque page revérifie la propriété, modèles Livewire verrouillés) ni `composer audit`.
+
+- **Photos : jamais de SVG** — `FileUpload::image()` de Filament accepte `image/*`, donc le
+  SVG (qui peut contenir du script, exécuté sur le domaine du site si on ouvre le fichier).
+  Tous les champs photo des deux panneaux : `->image()->acceptedFileTypes(Uploads::IMAGE_TYPES)`
+  (`App\Support\Uploads`, jpeg/png/webp/gif). **Tout nouveau champ photo doit faire de même.**
+  La règle `image` de Laravel (ancien back-office) refuse déjà le SVG. `svg` retiré aussi des
+  `preview_mimes` de Livewire.
+- **Fichiers en cours d'envoi sur le disque PRIVÉ** — `config/livewire.php`
+  `temporary_file_upload.disk` = `local` par défaut : avant, le disque par défaut
+  (`FILESYSTEM_DISK=public`) gardait captures de paiement et vidéos de leçon lisibles à
+  `/storage/livewire-tmp/…` jusqu'à leur enregistrement (24 h si abandonnées). **En
+  production : supprimer le dossier `storage/app/public/livewire-tmp`** (plus nettoyé
+  automatiquement depuis le changement de disque).
+- **Disque privé servi seulement par lien signé** — `filesystems.disks.local.serve = true`
+  (routes `storage/{path}` GET/PUT) : vérifié dans le code de Laravel, ces routes exigent une
+  signature (créée par l'application, 5 min) ; elles servent aux aperçus Filament des vidéos
+  de leçon. Ne pas passer ce disque en `visibility => public`.
+- **Recopie des photos d'exemple** (`img/...`) : `Uploads::bundledImage()` (chemin réel
+  contrôlé sous `public/img`) — `img/../../.env` aurait recopié la configuration dans un
+  dossier public depuis l'état du formulaire (`EditSiteContent`, `ManagesPublicFiles`).
+- **HTML du back-office re-nettoyé à l'affichage** (`Str::sanitizeHtml`) : textes légaux,
+  titre du bandeau d'accueil (`title_html`), titre de /evenements — l'ancien back-office
+  enregistrait ce HTML tel quel. Tout texte saisi par les visiteurs reste échappé (`{{ }}`).
+- **Domaine de confiance** (`bootstrap/app.php`, `trustHosts`) : en production, un en-tête
+  Host qui n'est pas celui d'APP_URL (avec ou sans « www », sous-domaines compris) est refusé
+  — sinon les liens des e-mails (mot de passe oublié) pouvaient pointer vers un autre site.
+  **APP_URL doit donc être exact en production.** Sans effet en local et en test.
+- **Proxy de l'hébergeur** : `config/trustedproxy.php` (`TRUSTED_PROXIES`, vide = aucun).
+  À renseigner derrière Cloudflare / un équilibreur, sinon HTTPS n'est pas reconnu (pas de
+  HSTS) et toutes les limites de tentatives visent l'adresse du proxy.
+- **Cookie de session « Secure »** par défaut dès qu'APP_URL est en `https://`
+  (`config/session.php`).
+- **Mot de passe changé = autres appareils déconnectés partout** :
+  `$middleware->authenticateSessions()` (les panneaux avaient déjà `AuthenticateSession`,
+  les routes du site — vidéos, preuves — non). « Changer le mot de passe » de « Mon compte »
+  limité à 5 essais/min.
+- **Limites de tentatives** : les POST historiques `register`, `forgot-password`,
+  `reset-password`, `confirm-password`, `PUT password` ont désormais `throttle:6,1,<usage>`.
+  ⚠️ Sans 3ᵉ paramètre, toutes les routes `throttle:6,1` d'un même visiteur partagent UN
+  compteur (clé = IP ou id du compte) — contact, infolettre et inscription de campagne le
+  partagent encore (existant, gardé tel quel).
+- **Retour après changement de langue** (`locale.switch`) : seulement vers une page de ce
+  site (la page précédente vient du Referer, qu'un autre site peut choisir), sinon l'accueil.
+- **Fichiers servis par Laravel** (`SecurityHeaders`) : nosniff + `X-Frame-Options` aussi sur
+  les réponses `Content-Disposition`. **`public/.htaccess`** (Apache) : fichiers cachés
+  refusés (sauf `/.well-known`), aucun script exécutable sous `/storage`, nosniff sur les
+  fichiers statiques, SVG servis avec une CSP `sandbox`. Sur Nginx, reprendre ces règles
+  dans la configuration du serveur (`.htaccess` y est ignoré).
+- **Connexion en deux étapes (administrateurs, facultative)** : application
+  d'authentification (Google/Microsoft Authenticator), fournie par Filament
+  (`AppAuthentication`, codes de secours) — `pragmarx/google2fa` et `chillerlan/php-qrcode`
+  étaient déjà installés, aucun paquet ajouté. Déclarée sur les DEUX panneaux (la connexion
+  passe toujours par la page de « Mon espace », qui demande le code) ; bloc « Connexion en
+  deux étapes » dans « Mon compte » pour les admins seulement (activer / désactiver /
+  nouveaux codes de secours, mot de passe actuel demandé). Colonnes
+  `users.app_authentication_secret` / `app_authentication_recovery_codes` (chiffrées par
+  APP_KEY, masquées dans `toArray()`, migration `2026_12_28_000009`). **Aucun autre chemin
+  de connexion ne s'en passe** : `GoogleController` et l'ancien `LoginRequest` (désormais
+  `Auth::validate()` puis `Auth::login()`) refusent un compte protégé
+  (`User::hasTwoFactorLogin()`) et renvoient vers la page de connexion. Tout nouveau point
+  de connexion doit faire de même.
+- **Dépendances** : `composer audit` propre ; `npm audit fix` (es-toolkit, ws — outils de
+  développement, jamais envoyés au navigateur ; Vite 8.4 au passage).
+- **Laissé tel quel, volontairement** : `script-src 'unsafe-inline' 'unsafe-eval'` (requis
+  par Livewire/Alpine) ; `currentLessonId` du lecteur de cours non verrouillé (`#[Url]` +
+  retour navigateur), chaque usage repasse par `Curriculum` ; recherches publiques non
+  plafonnées en longueur (lecture seule, requêtes liées).
+
+**Avant la mise en ligne** : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` exact en
+`https://`, `LOG_LEVEL=warning` ou plus, `TRUSTED_PROXIES` si proxy, `php artisan migrate`,
+supprimer `storage/app/public/livewire-tmp`, `php artisan config:cache route:cache`.
+
+Tests : `tests/Feature/Espace/UploadSecurityTest.php` (SVG refusé, photo normale acceptée,
+disque privé des envois), `tests/Feature/Espace/TwoFactorLoginTest.php` (mot de passe seul
+insuffisant, bon / mauvais code, ancien formulaire, secret chiffré, bloc réservé aux
+admins), `GoogleLoginTest::test_google_cannot_skip_the_login_code_of_a_protected_account`,
+`HardeningTest` (en-têtes des fichiers servis, domaine de confiance, limites des anciens
+formulaires, HTML re-nettoyé, `bundledImage`), `LocaleSwitchTest`
+(`test_locale_switch_returns_to_the_page_of_this_site_only`).
+
+## Guides d'utilisation (PDF)
+
+`docs/guides/` : 4 guides illustrés destinés à l'équipe et aux membres (administrateur,
+apprenant, producteur, acheteur). Captures faites sur une base séparée à données fictives
+(`GuideDemoSeeder`, qui refuse toute base dont le nom ne contient pas « guide »). À refaire
+quand les écrans décrits changent.
+
+**⚠️ `@js(...)` n'est PAS compilé dans un attribut de composant Blade** (`<x-filament::button
+wire:click="… @js(…)">`) : le texte part tel quel et le clic ne fait rien. C'était le cas de
+11 boutons du constructeur de programme (dont « + Leçon »), invisible en test car `callAction()`
+ne passe pas par le bouton. Utiliser `{{ Js::from(…) }}` — couvert par
+`FormationResourceTest::test_the_curriculum_buttons_carry_a_working_click`.
+
 ## Gotcha environnement
 
 `NODE_ENV=production` peut être défini globalement → `npm install` saute les devDependencies.
@@ -1360,7 +2515,7 @@ La connexion Google est donc implémentée à la main (`App\Services\GoogleOAuth
 
 ## Tests
 
-`php artisan test` — 560 verts. Vitrine + contact : `HomePageTest`, `ContactFormTest`
+`php artisan test` — 1013 verts (fin de la Phase « Sécurité » — `UploadSecurityTest`, `TwoFactorLoginTest`, `HardeningTest`). Vitrine + contact : `HomePageTest`, `ContactFormTest`
 (dont carte de contact pilotée par le CMS — affichée/masquée selon `map_lat`/`map_lng`).
 États vides + page 404 des pages publiques : `tests/Feature/PublicEmptyStatesTest.php`
 (délibérément séparé de `PublicPagesTest` — base non seedée par `DemoSeeder`, pour ne pas

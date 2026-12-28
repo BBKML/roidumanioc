@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\CropOrderDetail;
 use App\Models\CropOrder;
 use Illuminate\Notifications\Notification;
 
@@ -28,7 +29,7 @@ class CropOrderCreatedNotification extends Notification
                 rtrim(rtrim(number_format((float) $this->cropOrder->requested_quantity, 2, '.', ' '), '0'), '.'),
                 $this->cropOrder->requested_unit,
             ),
-            'url' => route('learner.crop-orders.show', $this->cropOrder),
+            'url' => CropOrderDetail::getUrl(['cropOrder' => $this->cropOrder]),
         ];
     }
 }

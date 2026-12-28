@@ -115,7 +115,7 @@ class ConnectCollaborationsTest extends TestCase
             ->assertOk();
 
         $response->assertSee('Vue administrateur — lecture seule.')
-            ->assertSee(route('admin.collaborations'), false)
+            ->assertSee(\App\Filament\Resources\Collaborations\CollaborationResource::getUrl(), false)
             ->assertSee('Administrateur')
             ->assertDontSee('Devenir producteur')
             ->assertDontSee('Devenir acheteur');

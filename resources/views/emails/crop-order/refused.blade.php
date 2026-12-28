@@ -12,7 +12,7 @@ Motif indiqué : {{ $cropOrder->refusal_reason }}
 </x-mail::panel>
 @endif
 
-<x-mail::button :url="route('learner.crop-orders.show', $cropOrder)">
+<x-mail::button :url="\App\Filament\Espace\Pages\CropOrderDetail::getUrl(['cropOrder' => $cropOrder])">
 Voir la commande
 </x-mail::button>
 

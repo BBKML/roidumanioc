@@ -10,6 +10,12 @@ use App\Models\User;
  */
 class BuyerNeedPolicy
 {
+    /** Écran « devis reçus » (Phase RFQ) — propriétaire uniquement. */
+    public function view(User $user, BuyerNeed $need): bool
+    {
+        return $need->buyerProfile->user_id === $user->id;
+    }
+
     public function update(User $user, BuyerNeed $need): bool
     {
         return $need->buyerProfile->user_id === $user->id;

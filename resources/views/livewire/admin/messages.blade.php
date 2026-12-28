@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Messages reçus</h2>
       <p>Messages envoyés depuis le formulaire de contact du site. Chaque message est aussi
@@ -24,9 +24,9 @@
 
   <div style="display:flex;flex-direction:column;gap:.7rem">
     @forelse ($messages as $m)
-      <div class="card" wire:key="msg-{{ $m->id }}" style="{{ $m->status->value === 'nouveau' ? 'border-color:var(--leaf)' : '' }}">
+      <div class="mkt-card" wire:key="msg-{{ $m->id }}" style="{{ $m->status->value === 'nouveau' ? 'border-color:var(--leaf)' : '' }}">
         <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start">
-          <button class="link-btn" style="text-align:left" wire:click="open({{ $m->id }})">
+          <button class="link-btn card-title-btn" style="text-align:left" wire:click="open({{ $m->id }})">
             <b style="font-size:.95rem">{{ $m->subject ?: '(sans sujet)' }}</b>
             <div class="muted" style="font-weight:500;font-size:.82rem">
               {{ $m->name }} · {{ $m->email }}@if ($m->phone) · {{ $m->phone }}@endif
@@ -47,17 +47,17 @@
             <p style="white-space:pre-line;font-size:.9rem;margin:0 0 1rem">{{ $m->message }}</p>
 
             <div class="row-actions" style="justify-content:flex-start;margin-bottom:1rem">
-              <a class="btn sm ghost" href="{{ $m->mailtoLink() }}">Répondre dans ma boîte</a>
+              <a class="mkt-btn sm secondary" href="{{ $m->mailtoLink() }}">Répondre dans ma boîte</a>
               @if ($m->whatsappLink())
-                <a class="btn sm ghost" href="{{ $m->whatsappLink() }}" target="_blank" rel="noopener">WhatsApp</a>
+                <a class="mkt-btn sm secondary" href="{{ $m->whatsappLink() }}" target="_blank" rel="noopener">WhatsApp</a>
               @endif
               @if ($m->status->value !== 'traite')
-                <button class="btn sm" wire:click="markHandled({{ $m->id }})">Marquer traité</button>
+                <button class="mkt-btn sm" wire:click="markHandled({{ $m->id }})">Marquer traité</button>
               @else
-                <button class="btn sm ghost" wire:click="reopen({{ $m->id }})">Rouvrir</button>
+                <button class="mkt-btn sm secondary" wire:click="reopen({{ $m->id }})">Rouvrir</button>
               @endif
               @if ($m->status->value !== 'spam')
-                <button class="btn sm danger" wire:click="markSpam({{ $m->id }})" data-confirm="Classer ce message en spam ?">Spam</button>
+                <button class="mkt-btn sm danger" wire:click="markSpam({{ $m->id }})" data-confirm="Classer ce message en spam ?">Spam</button>
               @endif
               <button class="iact danger" wire:click="delete({{ $m->id }})" data-confirm="Supprimer définitivement ce message ?" title="Supprimer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
@@ -70,7 +70,7 @@
               <textarea wire:model="replyBody" rows="4" placeholder="Bonjour {{ \Illuminate\Support\Str::of($m->name)->explode(' ')->first() }}, …"></textarea>
               @error('replyBody') <span class="inline-err">{{ $message }}</span> @enderror
             </div>
-            <button class="btn sm" style="margin-top:.5rem" wire:click="reply({{ $m->id }})" wire:loading.attr="disabled" wire:target="reply">
+            <button class="mkt-btn sm" style="margin-top:.5rem" wire:click="reply({{ $m->id }})" wire:loading.attr="disabled" wire:target="reply">
               Envoyer la réponse
             </button>
 
@@ -79,7 +79,7 @@
               <label>Note interne (non envoyée)</label>
               <textarea wire:model="note" rows="2" placeholder="Suivi, contexte…"></textarea>
             </div>
-            <button class="btn sm ghost" style="margin-top:.4rem" wire:click="saveNote({{ $m->id }})">Enregistrer la note</button>
+            <button class="mkt-btn sm secondary" style="margin-top:.4rem" wire:click="saveNote({{ $m->id }})">Enregistrer la note</button>
 
             @if ($m->handledBy)
               <p class="muted" style="font-size:.76rem;margin:.8rem 0 0">Traité par {{ $m->handledBy->name }} le {{ $m->handled_at?->format('d/m/Y H:i') }}</p>
@@ -88,7 +88,7 @@
         @endif
       </div>
     @empty
-      <div class="card"><div class="empty">
+      <div class="mkt-card"><div class="empty">
         @if ($search !== '')
           <p>Aucun message ne correspond à cette recherche.</p>
           <button type="button" class="link-btn" wire:click="resetFilters">Réinitialiser la recherche</button>

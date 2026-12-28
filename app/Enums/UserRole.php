@@ -2,8 +2,14 @@
 
 namespace App\Enums;
 
-enum UserRole: string
+use App\Enums\Concerns\HasFilamentPresentation;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum UserRole: string implements HasColor, HasLabel
 {
+    use HasFilamentPresentation;
+
     case Admin = 'admin';
     case Apprenant = 'apprenant';
 

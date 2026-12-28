@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Filament\Espace\Pages\ConnectionRequestDetail;
 use App\Models\ConnectionRequest;
 use Illuminate\Notifications\Notification;
 
@@ -31,7 +32,7 @@ class NewConnectionRequestNotification extends Notification
                 $this->connectionRequest->requester->name,
                 $this->connectionRequest->productLabel(),
             ),
-            'url' => route('learner.requests.show', $this->connectionRequest),
+            'url' => ConnectionRequestDetail::getUrl(['connectionRequest' => $this->connectionRequest]),
         ];
     }
 }

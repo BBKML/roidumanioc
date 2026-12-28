@@ -30,7 +30,7 @@ Paiement à encaisser **à la remise** : {{ number_format($order->total(), 0, ',
 @endif
 @endif
 
-<x-mail::button :url="route('admin.orders')">
+<x-mail::button :url="\App\Filament\Resources\Orders\OrderResource::getUrl('view', ['record' => $order], panel: 'admin')">
 Ouvrir les commandes
 </x-mail::button>
 </x-mail::message>

@@ -10,10 +10,65 @@ return [
     'skip_to_content' => 'Aller au contenu',
     'nav' => [
         'home' => 'Accueil',
+        'my_space' => 'Mon espace',
         'login' => 'Connexion',
         'open_menu' => 'Ouvrir le menu',
         'contact' => 'Contact',
-        'connect' => 'Producteurs & Acheteurs',
+        // Renommé depuis "Producteurs & Acheteurs" (trop long dans le header, demande
+        // explicite de trouver un mot qui regroupe les deux) — volontairement PAS
+        // "Marketplace" : ce mot désigne déjà autre chose dans ce projet (/marketplace,
+        // l'ancien panneau d'annonces MarketplaceListing, cf. CLAUDE.md "trois choses
+        // distinctes portent un nom voisin") alors que ce lien pointe vers /produits.
+        // "Marché" reste intuitif sans créer cette confusion.
+        'connect' => 'Marché',
+        'events' => 'Événements',
+    ],
+    // Fil d'Ariane des bandeaux de page (composant <x-page-hero>).
+    'crumbs' => "Fil d'Ariane",
+    // Rubriques du Marché (composant <x-market-nav>) : structure de navigation, pas du
+    // contenu éditorial — les titres et textes des pages viennent du CMS (section `marche`).
+    'market' => [
+        'order_button' => 'Commander',
+        'order_hint' => "La quantité et le prix sont confirmés avec le producteur avant l'accord. Aucun paiement sur le site.",
+        'tabs_label' => 'Rubriques du marché',
+        'products' => 'Produits',
+        'producers' => 'Producteurs',
+        'needs' => 'Besoins des acheteurs',
+        'shop' => 'Boutique officielle',
+        'how_it_works' => 'Comment ça marche',
+        'close' => 'Fermer',
+        'go' => 'Aller au marché',
+        'search' => 'Rechercher',
+        'all_zones' => 'Toutes zones',
+        'verified_producers' => 'producteur vérifié|producteurs vérifiés',
+        'completed_collaborations' => 'collaboration terminée|collaborations terminées',
+        'verified_badge' => 'Producteur vérifié',
+        'verified_badge_hint' => "Identité confirmée par l'équipe",
+    ],
+    'errors' => [
+        'eyebrow' => 'Erreur :code',
+        'not_found_title' => "Cette page s'est égarée en chemin.",
+        'not_found_lead' => "Le lien est peut-être ancien, ou l'adresse mal orthographiée. Reprenons depuis l'accueil.",
+        'forbidden_title' => "Vous n'avez pas l'autorisation d'accéder à cette page.",
+        'forbidden_lead' => "Si vous pensez qu'il s'agit d'une erreur, contactez l'administrateur. En attendant, revenez vers un espace accessible.",
+        'back_home' => "Retour à l'accueil",
+        'back_space' => 'Retour à mon espace',
+        'back_previous' => 'Revenir à la page précédente',
+        'report' => 'Nous signaler le problème',
+        'expired_title' => 'Cette page a expiré.',
+        'expired_lead' => 'Pour votre sécurité, un formulaire resté ouvert trop longtemps doit être rechargé. Revenez à la page précédente et renvoyez-le.',
+        'too_many_title' => 'Trop de tentatives en peu de temps.',
+        'too_many_lead' => 'Merci de patienter une minute avant de réessayer.',
+    ],
+    'legal' => [
+        'pending' => "Cette page sera complétée prochainement par l'équipe du Roi du Manioc.",
+        'notice_title' => 'Mentions légales',
+        'privacy_title' => 'Politique de confidentialité',
+        'charter_title' => "Charte d'utilisation",
+    ],
+    'home' => [
+        'founder_link' => 'Découvrir le fondateur',
+        'community_link' => 'Voir toute la communauté',
     ],
     'press' => [
         'trusted_by' => 'Ils nous distinguent',
@@ -21,8 +76,50 @@ return [
     'placali' => [
         'seal' => 'Qualité<br>royale',
         'learn_more_button' => 'Découvrir le Placali du Roi',
+        'contact_button' => 'Nous contacter pour commander',
+        // Visionneuse du sachet (bandeau de /placali).
+        'viewer' => 'Le Placali du Roi sous tous ses angles',
+        'viewer_prev' => 'Vue précédente',
+        'viewer_next' => 'Vue suivante',
+        'viewer_view' => 'Vue :n',
+        'viewer_hint' => 'Glissez ou touchez une vignette pour faire tourner le sachet',
+        'viewer_3d' => 'En 3D',
+        'viewer_3d_alt' => 'Le sachet de Placali du Roi en 3D. Faites-le tourner avec les flèches gauche et droite.',
+        'viewer_hint_3d' => 'Faites tourner le sachet du doigt ou à la souris',
+        // Fiche produit sous le bandeau : intitulés des blocs (le contenu vient du CMS).
+        'ingredients' => 'Ingrédients',
+        'conservation' => 'Conservation',
+        'origin' => 'Origine',
+        'water' => "Quantité d'eau",
+    ],
+    // Bandeaux des pages : textes de secours, affichés seulement si le champ correspondant
+    // est vide dans « Contenu du site » (le texte réel se modifie dans le back-office).
+    'pages' => [
+        'formations_eyebrow' => 'Formations',
+        'formations_title' => 'Apprendre le manioc, sérieusement.',
+        'formations_catalogue_button' => 'Voir le catalogue',
+        'formations_events_button' => 'Formations en présentiel',
+        'formations_count' => '{1} Formation au catalogue|[2,*] Formations au catalogue',
+        'formations_free_count' => '{1} Gratuite pour débuter|[2,*] Gratuites pour débuter',
+        'community_eyebrow' => 'La communauté',
+        'community_title' => 'On avance mieux ensemble.',
+        'community_join_button' => 'Rejoindre le royaume',
+        'community_testimonials_button' => 'Lire les témoignages',
+        'community_partners_title' => 'Ils nous accompagnent',
+        'community_testimonials_eyebrow' => 'Témoignages',
+        'community_testimonials_title' => "Ce qu'en dit la communauté.",
+        'community_testimonials_lead' => 'Témoignages publics, visibles par tous. Une fois votre compte créé, retrouvez aussi le forum de la communauté dans votre espace membre pour poser vos questions et échanger.',
+        'community_empty' => 'Aucun témoignage pour le moment.',
+        'community_empty_hint' => 'Les premiers retours de la communauté arrivent bientôt.',
+        'events_eyebrow' => 'Événements & rencontres',
+        'events_title' => 'Les prochains<br><em>rendez-vous</em> du royaume.',
+        'events_list_button' => 'Voir les événements',
+        'events_contact_button' => 'Nous contacter',
     ],
     'founder' => [
+        'formations_button' => 'Découvrir ses formations',
+        'awards_empty' => 'Aucune distinction pour le moment.',
+        'awards_empty_hint' => 'Les prochaines reconnaissances seront affichées ici.',
         'read_more_button' => 'Lire son histoire',
     ],
     'formation' => [
@@ -32,6 +129,22 @@ return [
         'lessons_singular' => 'leçon',
         'access_button' => 'Accéder à ma formation',
         'see_all_button' => 'Voir toutes les formations',
+        'outcomes_title' => 'Ce que vous allez apprendre',
+        'programme_title' => 'Programme de la formation',
+        'programme_summary' => ':modules module(s) · :lessons leçon(s)',
+        'module_label' => 'Module :n',
+        'instructor_title' => 'Votre formateur',
+        'faq_title' => 'Questions fréquentes',
+        'certificate_badge' => 'Certificat de réussite inclus',
+        'drip_hint' => 'ouvre à J+:days',
+        'quiz_tag' => 'Quiz',
+        'cta_title' => 'Prêt à commencer ?',
+        'free_cta' => 'Commencer gratuitement',
+        'buy_cta' => 'S\'inscrire à cette formation',
+        'pending_cta' => 'Paiement en cours de vérification',
+        'pending_note' => 'Votre accès s\'ouvrira dès que l\'équipe aura confirmé votre paiement. Vous serez prévenu.',
+        'renew_cta' => 'Renouveler mon accès',
+        'back_to_all' => '← Toutes les formations',
     ],
     'marketplace' => [
         'order_button' => 'Commander',
@@ -43,11 +156,9 @@ return [
     ],
     'pillar_links' => [
         'formations' => 'Voir les formations →',
-        'marketplace' => 'Explorer les offres →',
-        // Même destination que 'marketplace' ci-dessus (boutures/intrants font partie du
-        // même catalogue) — le libellé le dit explicitement pour ne pas laisser croire à
-        // une deuxième boutique séparée.
-        'shop' => 'Voir sur la marketplace →',
+        'marketplace' => 'Aller au marché →',
+        // Boutures et intrants : la boutique officielle, rubrique du Marché (/marketplace).
+        'shop' => 'Voir la boutique officielle →',
         'placali' => 'Goûter le Placali du Roi →',
         'default' => 'En savoir plus →',
     ],
@@ -56,7 +167,7 @@ return [
         'description' => "Écrivez au Royaume du Manioc d'Afrique : formations, marketplace, boutique et Placali du Roi.",
         'eyebrow' => 'Contact',
         'heading' => 'Écrivez-nous',
-        'lead' => 'Une question sur les formations, la marketplace, la boutique ou le Placali du Roi&nbsp;? Laissez-nous un message, nous répondons sous 48&nbsp;h ouvrées.',
+        'lead' => 'Une question sur les formations, le Marché, la boutique officielle ou le Placali du Roi&nbsp;? Laissez-nous un message, nous répondons sous 48&nbsp;h ouvrées.',
         'honeypot_label' => 'Ne pas remplir',
         'full_name' => 'Nom complet',
         'email' => 'E-mail',
@@ -75,6 +186,11 @@ return [
     ],
     'footer' => [
         'explore' => 'Explorer',
+        'market' => 'Le Marché',
+        'formations' => 'Formations',
+        'placali' => 'Placali du Roi',
+        'founder' => 'Le fondateur',
+        'community' => 'Communauté',
         'write_to_us' => 'Nous écrire',
         'member_area' => 'Espace membre',
         'email_placeholder' => 'Votre e-mail',

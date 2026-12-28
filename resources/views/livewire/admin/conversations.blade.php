@@ -1,6 +1,6 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Conversations signalées</h2>
       <p>Messages où une tentative d'échange de coordonnées a été détectée (§16) — modération en lecture seule.</p>

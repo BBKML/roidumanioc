@@ -17,12 +17,21 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
+        static::applyFrom($request);
+
+        return $next($request);
+    }
+
+    /**
+     * Aussi appelée par les écrans de connexion/inscription Filament
+     * (`App\Filament\Espace\Auth\Concerns\UsesVisitorLocale`), hors du groupe `web`.
+     */
+    public static function applyFrom(Request $request): void
+    {
         $locale = $request->cookie('locale');
 
         if (in_array($locale, config('locales.supported'), true)) {
             App::setLocale($locale);
         }
-
-        return $next($request);
     }
 }

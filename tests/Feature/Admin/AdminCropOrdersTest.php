@@ -64,4 +64,23 @@ class AdminCropOrdersTest extends TestCase
             ->set('filter', 'livree')
             ->assertDontSee('Manioc frais');
     }
+
+    public function test_the_admin_can_resolve_a_dispute_from_the_list(): void
+    {
+        $order = app(CreateCropOrder::class)->handle(
+            $this->buyerUser, $this->offer, 10.0, 'kg', 'Cocody', null, null, 'Mobile Money', null, null,
+        );
+        $order->markDisputed($this->admin, 'Marchandise abîmée');
+
+        Livewire::actingAs($this->admin)->test(CropOrders::class)
+            ->set('filter', 'litige')
+            ->assertSee('Manioc frais')
+            ->call('startResolving', $order->id)
+            ->set('resolution', 'Remplacement envoyé, accord trouvé')
+            ->call('resolveDispute');
+
+        $order->refresh();
+        $this->assertSame('en_attente_producteur', $order->status->value);
+        $this->assertNull($order->disputed_from_status);
+    }
 }

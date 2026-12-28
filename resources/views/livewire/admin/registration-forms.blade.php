@@ -1,13 +1,13 @@
-<div style="display:flex;flex-direction:column;gap:1.4rem">
+<div class="mkt mkt-embedded" style="display:flex;flex-direction:column;gap:1.4rem">
 
-  <div class="page-intro">
+  <div class="mkt-page-intro">
     <div>
       <h2>Formulaires d'inscription</h2>
       <p>Créez une page d'inscription publique par campagne (formation, session…) et partagez son
         lien en bio ou sous vos vidéos TikTok/Facebook. Le contenu est entièrement modifiable ;
         les inscrits arrivent ensuite dans <a href="{{ route('admin.registration-leads') }}" wire:navigate>Prospects</a>.</p>
     </div>
-    <a class="btn" href="{{ route('admin.registration-forms.create') }}" wire:navigate>
+    <a class="mkt-btn" href="{{ route('admin.registration-forms.create') }}" wire:navigate>
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       Nouveau formulaire
     </a>

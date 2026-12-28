@@ -13,6 +13,12 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
+    # Fichiers cachés (.env, .git…) : jamais servis (sauf /.well-known, certificats HTTPS).
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
+    # Fichiers envoyés (photos du site et des membres, /storage) : aucun script exécuté.
+    RewriteRule ^storage/.*\.(php\d?|phtml|phar|phps|cgi|pl|py|sh)$ - [F,L,NC]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
@@ -22,4 +28,14 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+# En-têtes aussi pour les fichiers servis directement par Apache (images, /storage…), qui ne
+# passent pas par Laravel : le navigateur ne « devine » jamais le type d'un fichier, et une
+# image SVG ne peut exécuter aucun script si on l'ouvre seule.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    <FilesMatch "\.svgz?$">
+        Header always set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    </FilesMatch>
 </IfModule>

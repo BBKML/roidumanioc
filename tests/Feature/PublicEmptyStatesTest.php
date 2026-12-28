@@ -62,6 +62,6 @@ class PublicEmptyStatesTest extends TestCase
         $this->get('/une-page-qui-n-existe-pas')
             ->assertNotFound()
             ->assertSee('404')
-            ->assertSee("Retour à l'accueil", false);
+            ->assertSee("Retour à l'accueil");
     }
 }
